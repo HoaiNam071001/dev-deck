@@ -7,11 +7,13 @@ export interface ReleaseNote { version: string; date: string; title: string; ite
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
-    version: '2.10.1',
+    version: '2.11.0',
     date: '2026-11-29',
-    title: 'Tab Test của job hiện lỗi ngay dưới file lỗi',
+    title: 'Remotes có tab Repositories, tab Test của job hiện lỗi ngay dưới file lỗi',
     items: [
+      { tag: 'new', text: 'Remotes: tab Repositories liệt kê project theo chủ sở hữu (của tôi / tổ chức / người khác).' },
       { tag: 'new', text: 'Job test (vitest ≥ 3 có cài reporter): file lỗi hiện luôn dòng lỗi đầu tiên ngay bên dưới, khỏi phải mở log.' },
+      { tag: 'improve', text: 'macOS: bật tiến độ test cho vitest tự động qua một khối trong `~/.zshrc`.' },
       { tag: 'improve', text: 'macOS: ẩn nút "Kiểm tra cập nhật" vì bản này chưa có cập nhật tự động.' },
     ],
   },
