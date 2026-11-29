@@ -10,6 +10,7 @@
     "start": "node server/index.js",
     "desktop": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win --publish never",
+    "dist:mac": "npm run build && electron-builder --mac --dir --publish never -c.extraMetadata.version=$(git describe --tags --abbrev=0 | sed s/^v//)",
     "release": "bash scripts/release.sh",
     "service:install": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/autostart.ps1 install",
     "service:uninstall": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/autostart.ps1 uninstall",
@@ -60,6 +61,11 @@
       "electron/**",
       "package.json"
     ],
+    "mac": {
+      "target": "dir",
+      "identity": null,
+      "category": "public.app-category.developer-tools"
+    },
     "win": {
       "target": [
         "nsis",
