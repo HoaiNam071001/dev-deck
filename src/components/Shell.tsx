@@ -40,15 +40,15 @@ function UpdateButton() {
     const t = setTimeout(() => setS({ state: 'idle' }), 6000)
     return () => clearTimeout(t)
   }, [s.state])
-  if (!b?.updateCheck) return null
+  if (!b?.updateCheck || s.state === 'unsupported') return null // chạy từ mã nguồn / macOS: không có cập nhật tự động
 
   const busy = s.state === 'checking' || s.state === 'downloading'
   const label = {
     idle: 'Kiểm tra cập nhật', checking: 'Đang kiểm tra…', none: 'Đã là bản mới nhất',
     downloading: `Đang tải ${s.version ?? ''} ${s.percent ?? 0}%`, ready: `Cài ${s.version ?? 'bản mới'} và khởi động lại`,
-    error: 'Không kiểm tra được · thử lại', unsupported: 'Kiểm tra cập nhật',
+    error: 'Không kiểm tra được · thử lại'
   }[s.state]
-  const title = s.state === 'error' ? s.message : s.state === 'unsupported' ? 'Chạy từ mã nguồn nên không tự cập nhật; hãy dùng bản đã đóng gói' : undefined
+  const title = s.state === 'error' ? s.message : undefined
   const onClick = async () => {
     if (busy) return
     if (s.state === 'ready') { await b.updateInstall?.(); return }

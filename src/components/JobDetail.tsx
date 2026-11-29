@@ -155,10 +155,13 @@ export function FileList({ p, tall, fill }: { p: JobProgress; tall?: boolean; fi
         : (
           <div className={'grid content-start gap-x-6 gap-y-0.5 overflow-auto text-[12px] ' + (tall ? 'max-h-[50vh] grid-cols-1' : fill ? 'min-h-0 flex-1 md:grid-cols-2' : 'max-h-44 md:grid-cols-2')}>
             {shown.map((f) => (
-              <div key={f.file} className={'flex min-w-0 items-center gap-2 py-0.5' + (f.state === 'pass' || f.state === 'skip' ? ' opacity-60' : '')} title={f.file}>
-                <span className={'w-3 flex-none text-center ' + FILE_ICON[f.state].cls}>{FILE_ICON[f.state].ch}</span>
-                <span className="mono min-w-0 flex-1 truncate">{f.file.split('/').pop()}</span>
-                <span className="mono flex-none text-fg-mute">{fmtMs(f.ms)}</span>
+              <div key={f.file} className={'min-w-0 py-0.5' + (f.state === 'pass' || f.state === 'skip' ? ' opacity-60' : '')} title={f.file}>
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className={'w-3 flex-none text-center ' + FILE_ICON[f.state].cls}>{FILE_ICON[f.state].ch}</span>
+                  <span className="mono min-w-0 flex-1 truncate">{f.file.split('/').pop()}</span>
+                  <span className="mono flex-none text-fg-mute">{fmtMs(f.ms)}</span>
+                </div>
+                {f.state === 'fail' && f.error && <div className="mono ml-5 truncate text-[11px] text-danger" title={f.error}>{f.error}</div>}
               </div>
             ))}
           </div>

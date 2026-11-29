@@ -139,7 +139,7 @@ export type JobKind = 'test' | 'dev' | 'build' | 'other'
 export interface JobProgress {
   runner: string; finished: boolean; updatedAt: number
   total: number; done: number; pass: number; fail: number; skip: number; running: number
-  files: { file: string; state: 'queued' | 'running' | 'pass' | 'fail' | 'skip'; ms?: number }[]
+  files: { file: string; state: 'queued' | 'running' | 'pass' | 'fail' | 'skip'; ms?: number; error?: string }[]
 }
 export interface Job {
   /** Có giá trị khi job do DevDeck khởi chạy (tab Script). */

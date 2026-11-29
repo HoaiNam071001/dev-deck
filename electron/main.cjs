@@ -186,7 +186,8 @@ function setUpdateStatus(s) {
 
 function setupUpdater() {
   ipcMain.handle('devdeck:updateStatus', () => updateStatus)
-  if (!app.isPackaged) {
+  // macOS: release chỉ có bản Windows nên không tự cập nhật; cài lại bằng `npm run dist:mac`
+  if (!app.isPackaged || process.platform === 'darwin') {
     // Bản chạy từ mã nguồn (npm run desktop/dev) không tự cập nhật được
     updateStatus = { state: 'unsupported' }
     ipcMain.handle('devdeck:updateCheck', () => updateStatus)

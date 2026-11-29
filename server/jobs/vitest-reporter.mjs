@@ -22,14 +22,31 @@ export default class DevDeckReporter {
   onTestModuleStart(m) { this.set(m.moduleId, 'running'); this.write() }
   onTestModuleEnd(m) {
     const st = m.state()
-    this.set(m.moduleId, st === 'failed' ? 'fail' : st === 'skipped' ? 'skip' : 'pass', m.diagnostic?.()?.duration)
+    this.set(m.moduleId, st === 'failed' ? 'fail' : st === 'skipped' ? 'skip' : 'pass', m.diagnostic?.()?.duration, st === 'failed' ? this.errorOf(m) : undefined)
     this.write()
   }
   onTestRunEnd() { this.finished = true; this.write() }
 
-  set(id, state, ms) {
+  /** Lỗi đầu tiên của file (lỗi nạp file hoặc test đầu tiên bị lỗi), cắt gọn một dòng. */
+  errorOf(m) {
+    try {
+      let e = m.errors?.()?.[0]
+      let name = ''
+      if (!e) {
+        for (const t of m.children?.allTests?.('failed') ?? []) {
+          const r = t.result?.()
+          if (r?.errors?.length) { e = r.errors[0]; name = t.fullName; break }
+        }
+      }
+      if (!e) return undefined
+      const msg = String(e.message || e).replace(/\u001b\[[0-9;]*m/g, '').split('\n').map((x) => x.trim()).find(Boolean) || ''
+      return ((name ? name + ': ' : '') + msg).slice(0, 300)
+    } catch { return undefined }
+  }
+
+  set(id, state, ms, error) {
     if (!id) return
-    this.files.set(id, { file: path.relative(this.root, id).replace(/\\/g, '/'), state, ms: ms ? Math.round(ms) : undefined })
+    this.files.set(id, { file: path.relative(this.root, id).replace(/\\/g, '/'), state, ms: ms ? Math.round(ms) : undefined, error })
   }
 
   write() {
