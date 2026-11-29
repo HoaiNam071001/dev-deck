@@ -107,15 +107,36 @@ function setupIpc() {
 }
 
 // ---- Khay hệ thống ----
+/** Icon khay: khung cửa sổ bo góc + vạch panel trái (giống bố cục app), vẽ khử răng cưa ở 32px (@2x).
+ *  macOS: ảnh template đơn sắc để hệ thống tự tô theo menu bar sáng / tối; nơi khác: màu chính chàm. */
 function trayIcon() {
-  const size = 16, buf = Buffer.alloc(size * size * 4)
-  for (let i = 0; i < size * size; i++) { buf[i * 4] = 0x43; buf[i * 4 + 1] = 0xcf; buf[i * 4 + 2] = 0x30; buf[i * 4 + 3] = 0xff } // BGRA: #30CF43
-  return nativeImage.createFromBitmap(buf, { width: size, height: size })
+  const mac = process.platform === 'darwin'
+  const scale = 2, size = 16 * scale, buf = Buffer.alloc(size * size * 4)
+  const [r, g, b] = mac ? [0, 0, 0] : [0x8b, 0x93, 0xff]
+  const w = 1.6 // độ dày nét, theo đơn vị 16pt
+  // Khoảng cách có dấu tới hình chữ nhật bo góc (tâm 8,8; nửa rộng 6.5, nửa cao 5.5; bo 2)
+  const rect = (x, y) => {
+    const qx = Math.abs(x - 8) - 6.5 + 2, qy = Math.abs(y - 8) - 5.5 + 2
+    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - 2
+  }
+  const inside = (x, y) => Math.abs(rect(x, y)) <= w / 2 || (Math.abs(x - 6) <= w / 2 && y > 2.5 && y < 13.5) || (x > 8.2 && x < 12.3 && Math.abs(y - 6.2) <= 0.7)
+  const ss = 4
+  for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
+    let hit = 0
+    for (let sy = 0; sy < ss; sy++) for (let sx = 0; sx < ss; sx++) if (inside((px + (sx + 0.5) / ss) / scale, (py + (sy + 0.5) / ss) / scale)) hit++
+    const i = (py * size + px) * 4
+    buf[i] = b; buf[i + 1] = g; buf[i + 2] = r; buf[i + 3] = Math.round((hit / (ss * ss)) * 255) // BGRA
+  }
+  const img = nativeImage.createFromBitmap(buf, { width: size, height: size, scaleFactor: scale })
+  if (mac) img.setTemplateImage(true)
+  return img
 }
 function updateTray() {
   if (!tray) return
   const tip = [attention ? `${attention} repo cần chú ý` : '', reviewWaiting ? `${reviewWaiting} MR / PR chờ review` : ''].filter(Boolean)
   tray.setToolTip(tip.length ? 'DevDeck · ' + tip.join(' · ') : 'DevDeck')
+  // macOS: hiện số việc cần chú ý ngay cạnh icon trên menu bar
+  if (process.platform === 'darwin') tray.setTitle(attention + reviewWaiting > 0 ? String(attention + reviewWaiting) : '', { fontType: 'monospacedDigit' })
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Mở DevDeck', click: showWindow },
     { label: `Repo cần chú ý: ${attention}`, enabled: false },

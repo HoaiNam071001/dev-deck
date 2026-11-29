@@ -62,43 +62,56 @@ interface RowProps {
 
 /** Từ ngưỡng này danh sách chỉ dựng các hàng đang nhìn thấy. */
 export const VIRTUAL_MIN = 200
-const ROW_H = 56
+const ROW_H = 62
 const OVERSCAN = 6
 
 function RepoRow({ r, active, pinned, menuOpen, menuUp, top, onPick, onMenu, onCloseMenu, onDelete, ticked, onTick }: RowProps) {
+  const changes = r.staged + r.modified + r.untracked
+  const clean = !r.error && !r.conflicts && !changes && !r.ahead && !r.behind
   return (
-    <div style={top === undefined ? { contentVisibility: 'auto', containIntrinsicSize: `auto ${ROW_H - 2}px` } : { position: 'absolute', top, left: 0, right: 0, height: ROW_H, boxSizing: 'border-box' }} className={'group relative flex items-stretch border-b border-raised ' + (active ? 'bg-selected shadow-[inset_2px_0_0_var(--primary)]' : 'hover:bg-[#1F2124]')}>
-      {onTick && <label className="flex w-8 flex-none cursor-pointer items-center justify-center pl-1"><input type="checkbox" checked={!!ticked} onChange={onTick} aria-label={'Chọn ' + r.name} /></label>}
-      <button onClick={onPick} aria-current={active} className="flex min-w-0 flex-1 flex-col gap-[3px] border-0 bg-transparent py-[9px] pr-1 pl-3.5 text-left text-inherit">
-        <span className="flex w-full items-center gap-2">
+    <div style={top === undefined ? { contentVisibility: 'auto', containIntrinsicSize: `auto ${ROW_H}px` } : { position: 'absolute', top, left: 0, right: 0, height: ROW_H, boxSizing: 'border-box' }} className="px-2 py-0.5">
+      <div className={'group relative flex h-full min-h-[52px] items-center rounded-lg border ' + (active ? 'border-primary bg-selected' : 'border-transparent hover:bg-surface')}>
+        {onTick && <label className="flex w-8 flex-none cursor-pointer items-center justify-center pl-1"><input type="checkbox" checked={!!ticked} onChange={onTick} aria-label={'Chọn ' + r.name} /></label>}
+        <button onClick={onPick} aria-current={active} className="grid min-w-0 flex-1 grid-cols-[8px_minmax(0,1fr)_auto] items-center gap-2.5 border-0 bg-transparent py-[7px] pr-1 pl-2.5 text-left text-inherit">
           <span className="dot" style={{ background: toneColor(toneOf(r)) }} aria-hidden="true" />
-          <span className="truncate font-medium">{r.name}</span>
-          <span className="ml-auto flex gap-1">{!!r.worktrees && <Chip tone="info" title={r.worktrees + ' worktree phụ (đã gom vào repo này)'}>{r.worktrees} worktree</Chip>}<StatusChips r={r} /></span>
-        </span>
-        <span className="flex w-full min-w-0 items-center gap-2 text-sm text-fg-mute">
-          <span className={'font-mono whitespace-nowrap ' + (r.branch ? 'text-fg-soft' : 'text-behind')}>{r.branch ?? 'detached @ ' + r.head}</span>
-          {r.branch && <JiraTags texts={[r.branch]} compact />}
-          {(r.ahead > 0 || r.behind > 0) && (
-            <span className="font-mono whitespace-nowrap">
-              {r.ahead > 0 && <span className="text-ahead">↑{r.ahead}</span>}{' '}
-              {r.behind > 0 && <span className="text-behind">↓{r.behind}</span>}
+          <span className="min-w-0">
+            <span className="flex items-center gap-2 text-[13px] font-semibold">
+              <span className="truncate">{r.name}</span>
+              {pinned && <span className="text-[11px] font-normal text-behind" title="Đã ghim">★</span>}
+              {!!r.worktrees && <Chip tone="info" title={r.worktrees + ' worktree phụ (đã gom vào repo này)'}>{r.worktrees} worktree</Chip>}
             </span>
-          )}
-          <span className="min-w-0 flex-1 truncate" title={r.lastCommit?.subject}>{r.error ?? r.lastCommit?.subject ?? 'chưa có commit'}</span>
-          <span className="whitespace-nowrap">{r.lastCommit ? relTime(r.lastCommit.date) : ''}</span>
-        </span>
-      </button>
-      <button className={'ghost flex w-7 flex-none items-center justify-center ' + (pinned ? '!text-primary' : 'invisible group-hover:visible focus-visible:visible')} aria-label={pinned ? 'Bỏ ghim ' + r.name : 'Ghim ' + r.name} aria-pressed={pinned} title={pinned ? 'Bỏ ghim' : 'Ghim lên đầu'}
-        onClick={() => (pinned ? unpinRepo(r.path) : pinRepo(r.path))}><Icon name="pin" size={12} fill={pinned} /></button>
-      <button className={'ghost flex w-8 flex-none items-center justify-center ' + (active || menuOpen ? '' : 'invisible group-hover:visible focus-visible:visible')} aria-label={'Thao tác cho ' + r.name} aria-haspopup="menu" aria-expanded={menuOpen} onClick={onMenu}>
-        <Icon name="dots" size={14} />
-      </button>
-      {menuOpen && <ContextMenu label={'Thao tác cho ' + r.name} items={repoMenu(r, pinned, onDelete)} onClose={onCloseMenu} up={menuUp} />}
+            <span className="mt-1 flex min-w-0 items-center gap-2 text-[11.5px] text-fg-mute">
+              <span className={'mono inline-flex h-[18px] flex-none items-center gap-1 rounded border border-border bg-chrome px-1.5 text-[11px] ' + (r.branch ? 'text-fg-soft' : 'text-behind')}><Icon name="git" size={11} />{r.branch ?? '(detached)'}</span>
+              {r.branch && <JiraTags texts={[r.branch]} compact />}
+              <span className="min-w-0 truncate" title={r.lastCommit?.subject}>{r.error ?? r.lastCommit?.subject ?? 'chưa có commit'}</span>
+            </span>
+          </span>
+          <span className="text-right">
+            {r.detached && !r.error
+              ? <div className="text-[12px] text-danger">⚠ HEAD tách rời ở {r.head}</div>
+              : <div className="mono flex items-center justify-end gap-2 text-[12px]">
+                  {r.conflicts > 0 && <span className="text-danger" title="Xung đột">⚠ {r.conflicts}</span>}
+                  {changes > 0 && <span className="text-behind" title={`Tệp thay đổi: ${r.staged} đã stage · ${r.modified} đã sửa · ${r.untracked} chưa theo dõi`}>● {changes}</span>}
+                  {r.ahead > 0 && <span className="text-ahead" title="Cần push">↑{r.ahead}</span>}
+                  {r.behind > 0 && <span className="text-behind" title="Cần pull">↓{r.behind}</span>}
+                  {clean && <span className="text-accent" title="Không có thay đổi">✓</span>}
+                  {r.error && <span className="text-danger" title={r.error}>lỗi</span>}
+                </div>}
+            <div className="mt-[3px] text-[11px] text-fg-mute">{r.lastCommit ? relTime(r.lastCommit.date) : ''}</div>
+          </span>
+        </button>
+        <button className={'ghost flex w-8 flex-none items-center justify-center ' + (active || menuOpen ? '' : 'invisible group-hover:visible focus-visible:visible')} aria-label={'Thao tác cho ' + r.name} aria-haspopup="menu" aria-expanded={menuOpen} onClick={onMenu}>
+          <Icon name="dots" size={14} />
+        </button>
+        {menuOpen && <ContextMenu label={'Thao tác cho ' + r.name} items={repoMenu(r, pinned, onDelete)} onClose={onCloseMenu} up={menuUp} />}
+      </div>
     </div>
   )
 }
 
-export function RepoList({ repos, selected, pinned, menu, setMenu, onPick, empty, onDelete, ticks, onTick }: {
+export function RepoList({ repos, selected, pinned, menu, setMenu, onPick, empty, onDelete, ticks, onTick, sortLabel }: {
+  /** Nhãn kiểu sắp xếp, hiện ở đầu nhóm "Khác" */
+  sortLabel?: string
   onDelete?: (r: RepoSummary) => void
   /** Có giá trị = đang ở chế độ chọn nhiều */
   ticks?: Set<string>; onTick?: (path: string) => void
@@ -142,7 +155,7 @@ export function RepoList({ repos, selected, pinned, menu, setMenu, onPick, empty
   )
 
   return (
-    <div ref={box} className="min-h-0 flex-1 overflow-y-auto" role="list" aria-label="Danh sách repo">
+    <div ref={box} className="min-h-0 flex-1 overflow-y-auto pt-1.5 pb-3.5" role="list" aria-label="Danh sách repo">
       {virtual
         ? <div style={{ position: 'relative', height: repos.length * ROW_H }}>{repos.slice(from, to).map((r, k) => row(r, from + k))}</div>
         : repos.map((r, i) => {
@@ -150,7 +163,7 @@ export function RepoList({ repos, selected, pinned, menu, setMenu, onPick, empty
           const head = !!pinned.length && repos.some((x) => pinned.includes(x.path)) && repos.some((x) => !pinned.includes(x.path)) && (i === 0 || (pinned.includes(repos[i - 1].path) !== isPin))
           return (
             <div key={r.path}>
-              {head && <div className="border-b border-raised px-3.5 pt-2 pb-1 text-[10px] font-semibold tracking-[.08em] text-fg-mute uppercase">{isPin ? 'Đã ghim' : 'Khác'}</div>}
+              {head && <div className="px-3.5 pt-3 pb-1 text-[10.5px] font-semibold tracking-[.07em] text-fg-mute uppercase">{isPin ? 'Đã ghim' : 'Khác' + (sortLabel ? ' · sắp theo ' + sortLabel.toLowerCase() : '')}</div>}
               {row(r, i)}
             </div>
           )

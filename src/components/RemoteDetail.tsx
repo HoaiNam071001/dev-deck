@@ -9,7 +9,7 @@ import type { ChangeRequest, ReviewThread } from '../types'
 import { CollapsibleMarkdown, Markdown } from './Markdown'
 import { DockButtons, type DockMode } from './DetailDock'
 import { Modal } from './Modal'
-import { ApprovalChip, CiChip, ciTone, copyCrLink, CR_WORD, crRef, PROVIDER_LABEL, ProviderTag, safeUrl, ThreadChip } from './RemoteBits'
+import { ciTone, copyCrLink, CR_WORD, crRef, PROVIDER_LABEL, ProviderTag, safeUrl } from './RemoteBits'
 import { Chip, ErrorBanner, Icon, Segmented, Spinner } from './ui'
 
 type ThreadFilter = 'open' | 'resolved' | 'all'
@@ -180,6 +180,17 @@ export function RemoteDetailModal({ cr, onClose, dock }: { cr: ChangeRequest; on
           </span>
         </div>
 
+        <div className="grid grid-cols-4 gap-2 border-b border-border px-4 py-3 max-sm:grid-cols-2" aria-label="Trạng thái nhanh">
+          {([
+            ['CI', cur.ci === 'none' ? '—' : { success: '✓ Qua', failed: '✕ Lỗi', running: '● Đang chạy', pending: '● Chờ', canceled: 'Đã hủy' }[cur.ci], cur.ci === 'failed' ? 'text-danger' : cur.ci === 'success' ? 'text-accent' : 'text-behind'],
+            ['Approve', cur.approvals ? `${cur.approvals.have}${cur.approvals.need ? '/' + cur.approvals.need : ''}` : '—', cur.approvals?.approved ? 'text-accent' : ''],
+            ['Thread', cur.threads && cur.threads.total ? `${cur.threads.total - cur.threads.resolved} chưa resolve` : 'Không có', cur.threads && cur.threads.total > cur.threads.resolved ? 'text-behind' : 'text-accent'],
+            ['Conflict', cur.conflict === null ? 'chưa rõ' : cur.conflict ? 'Có' : 'Không', cur.conflict ? 'text-danger' : cur.conflict === false ? 'text-accent' : ''],
+          ] as [string, string, string][]).map(([l, v, c]) => (
+            <div key={l} className="flex flex-col gap-0.5 rounded-[9px] border border-border bg-surface px-3 py-2 text-[11.5px] text-fg-mute">{l}<b className={'text-[13px] font-semibold ' + c}>{v}</b></div>
+          ))}
+        </div>
+
         <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-5 p-5 max-md:grid-cols-1">
           <section className="flex min-w-0 flex-col gap-2.5" aria-label="Thread review">
             <div className="flex items-center gap-2">
@@ -194,15 +205,13 @@ export function RemoteDetailModal({ cr, onClose, dock }: { cr: ChangeRequest; on
           </section>
 
           <aside className="flex min-w-0 flex-col gap-3" aria-label="Trạng thái">
-            <div className="rounded-[10px] border border-border bg-surface px-3.5 py-2">
-              <div className="py-1 text-[13px] font-semibold">Trạng thái {CR_WORD[cr.provider]}</div>
-              <Row label="CI">{cur.ci === 'none' ? <span className="text-fg-mute">—</span> : <CiChip ci={cur.ci} />}</Row>
-              <Row label="Approve">{cur.approvals ? <ApprovalChip a={cur.approvals} /> : <span className="text-fg-mute">—</span>}</Row>
-              <Row label="Thread">{cur.threads && cur.threads.total ? <ThreadChip t={cur.threads} /> : <span className="text-fg-mute">Không có</span>}</Row>
-              <Row label="Conflict">{cur.conflict === null ? <span className="text-fg-mute">chưa rõ</span> : cur.conflict ? <Chip tone="danger">Có conflict</Chip> : <Chip tone="ok">Không</Chip>}</Row>
-              {full?.mergeStatus && <Row label="Merge"><span className="mono text-[11.5px] text-fg-soft">{full.mergeStatus}</span></Row>}
-              {cr.draft && <Row label="Loại"><Chip tone="muted">Draft</Chip></Row>}
-            </div>
+            {(full?.mergeStatus || cr.draft) && (
+              <div className="rounded-[10px] border border-border bg-surface px-3.5 py-2">
+                <div className="py-1 text-[13px] font-semibold">Trạng thái {CR_WORD[cr.provider]}</div>
+                {full?.mergeStatus && <Row label="Merge"><span className="mono text-[11.5px] text-fg-soft">{full.mergeStatus}</span></Row>}
+                {cr.draft && <Row label="Loại"><Chip tone="muted">Draft</Chip></Row>}
+              </div>
+            )}
 
             {canWrite && cur.state === 'opened' && <CrActions cr={cur} onDone={() => d.reload()} />}
             <LocalJobs cr={cr} />

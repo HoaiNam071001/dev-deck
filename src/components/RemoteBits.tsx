@@ -22,19 +22,21 @@ const CI: Record<CiState, { tone: 'ok' | 'danger' | 'info' | 'behind' | 'muted';
   success: { tone: 'ok', label: 'CI pass' }, failed: { tone: 'danger', label: 'CI lỗi' }, running: { tone: 'info', label: 'CI chạy' },
   pending: { tone: 'behind', label: 'CI chờ' }, canceled: { tone: 'muted', label: 'CI hủy' }, none: { tone: 'muted', label: 'Chưa có CI' },
 }
-export const CiChip = ({ ci }: { ci: CiState }) => (ci === 'none' ? null : <Chip tone={CI[ci].tone}>{CI[ci].label}</Chip>)
+const CI_SHORT: Record<CiState, string> = { success: '✓ CI', failed: '✕ CI', running: '● CI', pending: '● CI', canceled: '○ CI', none: '' }
+export const CiChip = ({ ci }: { ci: CiState }) => (ci === 'none' ? null : <Chip tone={CI[ci].tone} title={CI[ci].label}>{CI_SHORT[ci]}</Chip>)
 export const ciTone = (s: CiState | 'none') => CI[s as CiState]?.tone ?? 'muted'
 
 export function ApprovalChip({ a }: { a: ChangeRequest['approvals'] }) {
   if (!a) return null
   if (a.changes) return <Chip tone="behind">Yêu cầu sửa</Chip>
-  if (a.approved) return <Chip tone="ok">Approved</Chip>
-  return <Chip tone="muted">{a.need !== null ? `${a.have}/${a.need} approve` : 'Chưa approve'}</Chip>
+  if (a.approved) return <Chip tone="ok" title="Đã đủ approve">{a.need !== null ? `👍 ${a.have}/${a.need}` : '👍 ' + a.have}</Chip>
+  return <Chip tone="muted" title="Approve">{a.need !== null ? `👍 ${a.have}/${a.need}` : '👍 ' + a.have}</Chip>
 }
 
 export function ThreadChip({ t }: { t: ChangeRequest['threads'] }) {
   if (!t || t.total === 0) return null
-  return t.resolved === t.total ? <Chip tone="ok" title="Mọi thread đã resolve">Resolved</Chip> : <Chip tone="behind" title="Thread đã resolve / tổng">Thread {t.resolved}/{t.total}</Chip>
+  const open = t.total - t.resolved
+  return <Chip tone={open ? 'behind' : 'ok'} title="Thread chưa resolve / tổng">💬 {open}/{t.total}</Chip>
 }
 
 export const unresolved = (c: ChangeRequest) => (c.threads ? c.threads.total - c.threads.resolved : 0)

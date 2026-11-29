@@ -174,14 +174,14 @@ export function GitPage() {
       <SideSlot>
         <div className="side-group">
           <NavLabel action={<button className="ghost flex size-[22px] items-center justify-center" aria-label="Thêm thư mục" title="Thêm thư mục" onClick={addFolder}><Icon name="plus" size={13} /></button>}>Thư mục quét</NavLabel>
-          <button className={'nav-item' + (!rootFilter ? ' on' : '')} aria-pressed={!rootFilter} onClick={() => setRootFilter('')}>
-            <Icon name="folder" size={13} />Tất cả<span className="nav-n">{list.length}</span>
+          <button className={'jr-ri' + (!rootFilter ? ' on' : '')} aria-pressed={!rootFilter} onClick={() => setRootFilter('')}>
+            <span className="ic"><Icon name="folder" size={13} /></span><span className="lb">Tất cả</span><span className="n">{list.length}</span>
           </button>
           {roots.map((r) => (
             <div key={r} className="group relative">
-              <button className={'nav-item' + (rootFilter === r ? ' on' : '')} aria-pressed={rootFilter === r} title={r} onClick={() => setRootFilter(rootFilter === r ? '' : r)}>
-                <Icon name="folder" size={13} /><span className="truncate font-mono text-sm">{baseName(r)}</span>
-                <span className="nav-n group-hover:invisible">{rootCounts.get(r) ?? 0}</span>
+              <button className={'jr-ri' + (rootFilter === r ? ' on' : '')} aria-pressed={rootFilter === r} title={r} onClick={() => setRootFilter(rootFilter === r ? '' : r)}>
+                <span className="ic"><Icon name="folder" size={13} /></span><span className="lb">{baseName(r)}</span>
+                <span className="n group-hover:invisible">{rootCounts.get(r) ?? 0}</span>
               </button>
               <button className="ghost invisible absolute top-0.5 right-1 flex size-[22px] items-center justify-center group-hover:visible focus-visible:visible" aria-label={'Bỏ ' + r} title="Bỏ thư mục này khỏi danh sách quét"
                 onClick={() => { const next = roots.filter((x) => x !== r); setRoots(next); if (rootFilter === r) setRootFilter(''); if (next.length) void rescan(next) }}><Icon name="x" size={12} /></button>
@@ -190,7 +190,7 @@ export function GitPage() {
           <div className="flex flex-col gap-2 px-2 pt-2 text-sm text-fg-mute">
             <label className="flex items-center justify-between">
               Độ sâu quét
-              <input type="number" min={1} max={8} value={depth} onChange={(e) => setDepth(Number(e.target.value))} aria-label="Độ sâu quét" className="!h-[22px] w-12 !px-1.5 font-mono !text-sm" />
+              <input type="number" min={1} max={8} value={depth} onChange={(e) => setDepth(Number(e.target.value))} aria-label="Độ sâu quét" className="!h-[30px] w-[52px] !px-2.5 !text-[12.5px]" />
             </label>
             <button className="btn primary w-full !h-7 whitespace-nowrap" disabled={scanning || !roots.length} onClick={() => rescan()}>
               <Icon name="refresh" size={12} spin={scanning} />{scanning ? 'Đang quét…' : 'Quét lại'}
@@ -200,8 +200,8 @@ export function GitPage() {
         <div className="side-group">
           <NavLabel>Đã ghim</NavLabel>
           {pinnedRepos.map((r) => (
-            <button key={r.path} className="nav-item" onClick={() => setState({ selected: r.path })} title={r.path}>
-              <span className="size-1.5 flex-none rounded-full" style={{ background: toneColor(toneOf(r)) }} /><span className="truncate">{r.name}</span>
+            <button key={r.path} className={'jr-ri' + (selected === r.path ? ' on' : '')} onClick={() => setState({ selected: r.path })} title={r.path}>
+              <span className="ic"><span className="size-2 rounded-full" style={{ background: toneColor(toneOf(r)) }} /></span><span className="lb">{r.name}</span>
             </button>
           ))}
           {!pinnedRepos.length && <span className="px-2 text-sm text-fg-mute">Ghim repo từ menu “⋯”</span>}
@@ -236,7 +236,6 @@ export function GitPage() {
             </label>
             <button className="icon-btn sm" style={{ border: '1px solid var(--border-strong)' }} aria-label="Sắp xếp" title={'Sắp xếp theo ' + sortLabel + ' (bấm để đổi)'}
               onClick={() => setSort(SORTS[(SORTS.findIndex((s) => s.id === sort) + 1) % SORTS.length].id)}><Icon name="sort" size={13} /></button>
-            <button className="icon-btn sm" style={{ border: '1px solid var(--border-strong)' }} aria-label="Tạo repo mới" title="Tạo repo mới" disabled={!roots.length} onClick={() => setDialog('new')}><Icon name="plus" size={13} /></button>
             <span className="relative flex"><button className="icon-btn sm" style={{ border: '1px solid var(--border-strong)' }} aria-label="Thao tác hàng loạt" title="Thao tác hàng loạt" aria-haspopup="menu" aria-expanded={bulkMenu} onClick={() => setBulkMenu((v) => !v)}><Icon name="dots" size={13} /></button>
               {bulkMenu && <ContextMenu label="Thao tác hàng loạt" onClose={closeBulkMenu} items={[
                 { label: ticks ? 'Thoát chế độ chọn repo' : 'Chọn nhiều repo…', run: () => setTicks(ticks ? null : new Set()) },
@@ -244,12 +243,14 @@ export function GitPage() {
                 { label: 'Fetch tất cả', run: () => void fetchAll() },
                 { label: 'Pull tất cả…', run: () => setBulk('pull') },
                 { label: 'Dọn nhánh đã merge…', run: () => setBulk('cleanup') },
+                { sep: true },
+                { label: 'Clone từ URL…', disabled: !roots.length, run: () => setDialog('clone') },
               ]} />}
             </span>
-            <button className="icon-btn sm" style={{ border: '1px solid var(--border-strong)' }} aria-label="Clone từ URL" title="Clone từ URL" disabled={!roots.length} onClick={() => setDialog('clone')}><Icon name="download" size={13} /></button>
+            <button className="icon-btn sm" style={{ border: '1px solid var(--border-strong)' }} aria-label="Tạo repo mới" title="Tạo repo mới" disabled={!roots.length} onClick={() => setDialog('new')}><Icon name="plus" size={13} /></button>
           </div>
           {repos.error && <ErrorBanner className="m-3" onRetry={repos.reload}>Lỗi: {repos.error}</ErrorBanner>}
-          <RepoList repos={shown} selected={selected} pinned={pinned} menu={menu} setMenu={setMenu} empty={empty} onDelete={setDeleting} ticks={ticks ?? undefined} onTick={tick}
+          <RepoList repos={shown} selected={selected} pinned={pinned} menu={menu} setMenu={setMenu} empty={empty} onDelete={setDeleting} ticks={ticks ?? undefined} onTick={tick} sortLabel={sortLabel}
             onPick={(p) => { setState({ selected: p }) }} />
         </section>
 

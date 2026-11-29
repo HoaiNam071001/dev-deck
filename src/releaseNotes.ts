@@ -7,6 +7,19 @@ export interface ReleaseNote { version: string; date: string; title: string; ite
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.10.0',
+    date: '2026-11-29',
+    title: 'Giao diện sát thiết kế hơn, Tổng quan nhiều việc hơn, Làm tiếp ticket luôn tạo được nhánh',
+    items: [
+      { tag: 'new', text: 'Tổng quan: "Cần xử lý" có thêm MR / PR bị CI lỗi, hạn mức AI từ 75% và job test có file lỗi; có chip lọc theo nguồn và nút "Xong hết". Thêm các thẻ Repo ghim, MR / PR của tôi, AI hôm nay, Job và Ticket.' },
+      { tag: 'new', text: 'Chi tiết MR / PR có 4 ô trạng thái (CI, Approve, Thread, Conflict) ở đầu khung; tab Test của job có bộ lọc "Lỗi", tự mở sẵn khi có file lỗi.' },
+      { tag: 'new', text: 'macOS: icon khay đơn sắc theo menu bar sáng / tối, hiện số việc cần chú ý cạnh icon.' },
+      { tag: 'improve', text: 'Ticket Jira, tab "Làm tiếp": luôn chọn được repo để tạo nhánh và tự sửa tên nhánh, kể cả khi chưa repo nào có nhánh cùng project (trước đây chỉ hiện dòng hướng dẫn).' },
+      { tag: 'improve', text: 'Nút "Dừng" job hiện vòng xoay "Đang dừng…" trong lúc xử lý.' },
+      { tag: 'improve', text: 'Khung chung, thanh bên, nút, chip và ô chỉ số chỉnh lại gọn hơn; ô chỉ số tách thẻ riêng. Trang AI: hạn mức thành hàng thẻ gọn, chọn khoảng thời gian và kiểu biểu đồ ngay trên đầu, cột biểu đồ không phình khi ít mốc.' },
+    ],
+  },
+  {
     version: '2.9.0',
     date: '2026-11-28',
     title: 'Giao diện mới: màu chính chàm, Tổng quan gom việc, chi tiết panel hoặc cửa sổ nổi',

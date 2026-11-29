@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { RepoSummary } from '../types'
+import type { ChangeRequest, RepoSummary } from '../types'
 import { isDirty, isOut } from './repo'
 
 /** `onOpen`: bấm vào thông báo thì làm việc này (vd mở MR / PR liên quan) rồi đóng toast. */
@@ -18,6 +18,8 @@ interface State {
   openAiNotify: boolean // palette xin mở panel Thông báo ở trang AI
   /** MR / PR đang chờ tôi review (không tính draft) và số đã quá ngưỡng đỏ */
   reviewQueue: { waiting: number; late: number }
+  /** MR / PR của tôi + chờ tôi review từ lần poll Remotes gần nhất (Tổng quan đọc, không gọi mạng thêm) */
+  crs: ChangeRequest[]
   selected: string | null
   /** Tăng sau mỗi thao tác ghi để danh sách và khung chi tiết tải lại */
   rev: number
@@ -35,7 +37,7 @@ const loadPinned = (): string[] => {
   try { const v = JSON.parse(localStorage.getItem('git.pinned') || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [] } catch { return [] }
 }
 
-let state: State = { repos: [], scannedAt: null, scanMs: null, scanning: false, attention: 0, remoteUnread: 0, jiraUnread: 0, openAiNotify: false, reviewQueue: { waiting: 0, late: 0 }, selected: null, rev: 0, palette: false, toasts: [], pinned: loadPinned(), pending: null, wantTab: null, openRemote: null }
+let state: State = { repos: [], scannedAt: null, scanMs: null, scanning: false, attention: 0, remoteUnread: 0, jiraUnread: 0, openAiNotify: false, reviewQueue: { waiting: 0, late: 0 }, crs: [], selected: null, rev: 0, palette: false, toasts: [], pinned: loadPinned(), pending: null, wantTab: null, openRemote: null }
 const subs = new Set<() => void>()
 
 export const getState = () => state

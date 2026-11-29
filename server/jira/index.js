@@ -130,7 +130,8 @@ async function links({ key }) {
       return { path: r.path, name: r.name, branches: names.filter((n) => has.test(n)), suggested: names.some((n) => same.test(n)) }
     } catch { return null } // repo lỗi: bỏ qua
   })
-  return out.filter((r) => r && (r.branches.length || r.suggested))
+  // Mọi repo đều là nơi tạo nhánh được; repo có nhánh / cùng project xếp trước.
+  return out.filter(Boolean).sort((a, b) => (b.branches.length > 0) - (a.branches.length > 0) || (b.suggested - a.suggested) || a.name.localeCompare(b.name))
 }
 
 /** Gợi ý thời gian làm: từ commit của tôi trên các nhánh local có mã ticket. Chỉ gợi ý, người dùng sửa rồi mới ghi. */

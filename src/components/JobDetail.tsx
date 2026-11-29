@@ -3,7 +3,7 @@ import { api, useLoad } from '../api'
 import { ReporterSetup } from './ReporterSetup'
 import { DockButtons, type DockMode } from './DetailDock'
 import { Modal } from './Modal'
-import { Chip, Icon, Segmented, type Tone } from './ui'
+import { Chip, Icon, Segmented, Spinner, type Tone } from './ui'
 import { baseName } from '../lib/repo'
 import { toast } from '../lib/store'
 import type { Job, JobKind, JobPort, JobProgress } from '../types'
@@ -135,19 +135,19 @@ export function ProgressTop({ p }: { p: JobProgress }) {
 
 /** Bộ lọc + danh sách file test (đang chạy / chờ / xong / tất cả). */
 export function FileList({ p, tall, fill }: { p: JobProgress; tall?: boolean; fill?: boolean }) {
-  type Tab = 'all' | 'running' | 'todo' | 'done'
+  type Tab = 'all' | 'fail' | 'running' | 'todo' | 'done'
   const [picked, setPicked] = useState<Tab | null>(null)
   const isDone = (s: string) => s === 'pass' || s === 'fail' || s === 'skip'
-  const counts = { all: p.total, running: p.files.filter((f) => f.state === 'running').length, todo: p.files.filter((f) => f.state === 'queued').length, done: p.files.filter((f) => isDone(f.state)).length }
+  const counts = { all: p.total, fail: p.files.filter((f) => f.state === 'fail').length, running: p.files.filter((f) => f.state === 'running').length, todo: p.files.filter((f) => f.state === 'queued').length, done: p.files.filter((f) => isDone(f.state)).length }
   // Chưa chọn thì tự mở tab đầu tiên có file: đang chạy → chờ → xong
-  const tab: Tab = picked ?? (counts.running ? 'running' : counts.todo ? 'todo' : 'done')
+  const tab: Tab = picked ?? (counts.fail && !counts.running ? 'fail' : counts.running ? 'running' : counts.todo ? 'todo' : 'done')
   const order = { running: 0, fail: 1, queued: 2, pass: 3, skip: 4 } as const
   const shown = [...p.files].sort((a, b) => order[a.state] - order[b.state])
-    .filter((f) => tab === 'all' || (tab === 'running' && f.state === 'running') || (tab === 'todo' && f.state === 'queued') || (tab === 'done' && isDone(f.state)))
+    .filter((f) => tab === 'all' || (tab === 'fail' && f.state === 'fail') || (tab === 'running' && f.state === 'running') || (tab === 'todo' && f.state === 'queued') || (tab === 'done' && isDone(f.state)))
   return (
     <div className={'flex flex-col gap-2' + (fill ? ' h-full' : '')}>
       <Segmented<Tab> label="Lọc file test" value={tab} onChange={setPicked} options={[
-        { id: 'running', label: 'Đang chạy', count: counts.running }, { id: 'todo', label: 'Chờ', count: counts.todo },
+        ...(counts.fail ? [{ id: 'fail' as Tab, label: 'Lỗi', count: counts.fail }] : []), { id: 'running', label: 'Đang chạy', count: counts.running }, { id: 'todo', label: 'Chờ', count: counts.todo },
         { id: 'done', label: 'Xong', count: counts.done }, { id: 'all', label: 'Tất cả', count: counts.all },
       ]} />
       {shown.length === 0
@@ -327,7 +327,7 @@ export function JobDetailModal({ job: j, now, onClose, onStopped, initialTab = '
           <span className="flex items-center gap-1.5">
             {confirm && <button className="btn" onClick={() => setConfirm(false)}>Hủy</button>}
             <button className={'btn' + (confirm ? ' primary' : '')} disabled={busy} onClick={() => void stop()} title="Dừng job cùng toàn bộ tiến trình con và giải phóng bộ nhớ">
-              <Icon name="x" size={12} />{confirm ? 'Xác nhận dừng' : 'Dừng'}
+              {busy ? <Spinner inline label="Đang dừng" /> : <Icon name="x" size={12} />}{busy ? 'Đang dừng…' : confirm ? 'Xác nhận dừng' : 'Dừng'}
             </button>
           </span>
         </div>

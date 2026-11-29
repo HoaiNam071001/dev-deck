@@ -72,7 +72,7 @@ function JobCard({ j, now, onOpen, confirm, setConfirm, busy, onStop }: {
           {confirm === j.pid && <button className="btn mr-1.5" onClick={() => setConfirm(null)}>Hủy</button>}
           <button className={'btn' + (confirm === j.pid ? ' primary' : '')} disabled={busy === j.pid} onClick={onStop}
             title="Dừng job cùng toàn bộ tiến trình con và giải phóng bộ nhớ">
-            <Icon name="x" size={12} />{confirm === j.pid ? 'Xác nhận dừng' : 'Dừng'}
+            {busy === j.pid ? <Spinner inline label="Đang dừng" /> : <Icon name="x" size={12} />}{busy === j.pid ? 'Đang dừng…' : confirm === j.pid ? 'Xác nhận dừng' : 'Dừng'}
           </button>
         </div>
       </div>
@@ -150,7 +150,7 @@ export function JobsPage() {
           {folders.map((f) => (
             <div key={f} className="group relative">
               <button className={'nav-item' + (filter === f ? ' on' : '')} aria-pressed={filter === f} title={f} onClick={() => setFilter(filter === f ? '' : f)}>
-                <Icon name="folder" size={13} /><span className="truncate font-mono text-sm">{baseName(f)}</span>
+                <Icon name="folder" size={13} /><span className="truncate">{baseName(f)}</span>
                 <span className="nav-n group-hover:invisible">{all.filter((j) => inFolder(j, f)).length}</span>
               </button>
               <button className="ghost invisible absolute right-1 top-0.5 flex size-[22px] items-center justify-center focus-visible:visible group-hover:visible" aria-label={'Bỏ ' + f} title="Bỏ thư mục này khỏi danh sách theo dõi"
@@ -164,7 +164,7 @@ export function JobsPage() {
         </div>
         <div className="side-group">
           <NavLabel>Loại</NavLabel>
-          {([['', 'Tất cả'], ['test', 'Test'], ['dev', 'Dev server'], ['build', 'Build']] as const).map(([id, label]) => (
+          {([['', 'Mọi loại'], ['test', 'Test'], ['dev', 'Dev server'], ['build', 'Build']] as const).map(([id, label]) => (
             <button key={id} className={'nav-item' + (kind === id ? ' on' : '')} aria-pressed={kind === id} onClick={() => setKind(id)}>
               {label}<span className="nav-n">{id ? inDir.filter((j) => j.kind === id).length : inDir.length}</span>
             </button>
@@ -183,7 +183,7 @@ export function JobsPage() {
       </StatusSlot>
 
       <div className="relative flex min-h-0 flex-1">
-      <div className="page min-w-0" style={{ padding: '24px 28px', gap: 16 }}>
+      <div className="page min-w-0">
         <header className="page-h !items-start">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <h1>Job</h1>

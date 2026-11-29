@@ -33,6 +33,8 @@
   --behind: #F2A65A;      /* ↓ cần pull, "đã sửa" */
   --danger: #F78C8C;      /* xung đột, lỗi, dòng bị xóa */
   --untracked: #A3B1C6;
+  --purple: #B18CF2;      /* nguồn AI */
+  --teal: #7DD3C0;        /* nguồn Jira */
 
   /* Biểu đồ token */
   --series-input: #5AA9F5;
@@ -48,7 +50,7 @@
   /* Kích thước khung desktop */
   --titlebar-h: 38px;
   --statusbar-h: 24px;
-  --sidebar-w: 200px;
+  --sidebar-w: 216px;
   --detail-w: 460px;      /* khung chi tiết Git, kéo đổi được */
   --radius-sm: 4px; --radius: 6px; --radius-lg: 8px; --radius-xl: 12px;
   --space: 4px;           /* lưới 4px */

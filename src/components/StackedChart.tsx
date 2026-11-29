@@ -56,7 +56,8 @@ export function StackedChart({ data, g, by = 'type', series }: { data: Bucket[];
         {line && hover && <line x1={cxOf(hover.i)} x2={cxOf(hover.i)} y1={PAD.t} y2={H - PAD.b} className="day-line" />}
         {data.map((d, i) => {
           let acc = 0
-          const x = PAD.l + i * bw + bw * 0.12, w = bw * 0.76, cx = x + w / 2
+          // Ít mốc thì cột không phình hết bề ngang (tối đa 56px, căn giữa ô)
+          const w = Math.min(bw * 0.76, 56), x = PAD.l + i * bw + (bw - w) / 2, cx = x + w / 2
           const newDay = i === 0 || d.date !== data[i - 1].date
           const showTick = i % step === 0 || (!dayMode && newDay)
           return (

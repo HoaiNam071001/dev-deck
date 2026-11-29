@@ -10,7 +10,8 @@ import { RemoteDetailModal } from '../components/RemoteDetail'
 import { ApprovalChip, CiChip, copyCrLink, CR_WORD, crRef, PROVIDER_LABEL, ProviderTag, ThreadChip, unresolved } from '../components/RemoteBits'
 import { RefreshInfo, useRefreshMs } from '../components/RefreshInfo'
 import { SideSlot, StatusSlot } from '../components/Shell'
-import { Chip, ErrorBanner, Icon, Kpi, KpiStrip, NavLabel, Segmented, Select, Spinner } from '../components/ui'
+import { Chip, ErrorBanner, Icon, Kpi, KpiStrip, NavLabel, Segmented, Spinner } from '../components/ui'
+import { Avatar } from '../components/JiraBits'
 import { relTime } from '../lib/format'
 import { usePersisted } from '../lib/persist'
 import { GROUP_BYS, groupChangeRequests, projectKey, projectsOf, splitPath, type CrGroup, type GroupBy, type ProjectEntry } from '../lib/remoteGroups'
@@ -40,8 +41,8 @@ function CrRow({ c, hideProject, onOpen }: { c: ChangeRequest; hideProject: bool
         <div className="mt-1 flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[12px] text-fg-mute">
           <span className="mono">{crRef(c)}</span>·
           {!hideProject && <><span className="truncate" title={c.project}>{c.project}</span>·</>}
-          <span className="mono rounded bg-raised px-1.5 text-[11px] text-fg-soft">{c.source}</span>→<span className="mono rounded bg-raised px-1.5 text-[11px] text-fg-soft">{c.target}</span>
-          {!c.mine && <>·<span className="flex size-4 flex-none items-center justify-center rounded-full bg-raised text-[9px] font-semibold text-fg-soft" aria-hidden="true">{(c.author.name || '?').trim().charAt(0).toUpperCase()}</span><span className="truncate">{c.author.name}</span></>}
+          <Avatar name={c.author.name} size={16} /><span className="truncate">{c.author.name}</span>·
+          <span className="mono truncate rounded bg-raised px-1.5 text-[11px] text-fg-soft">{c.source}</span>→<span className="mono rounded bg-raised px-1.5 text-[11px] text-fg-soft">{c.target}</span>
         </div>
       </div>
       <div className="flex flex-none flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap max-md:hidden">
@@ -53,7 +54,7 @@ function CrRow({ c, hideProject, onOpen }: { c: ChangeRequest; hideProject: bool
       </div>
       <button type="button" className="ghost flex size-6 flex-none items-center justify-center opacity-0 focus-visible:opacity-100 group-hover:opacity-100" aria-label={`Chép link ${CR_WORD[c.provider]} ${crRef(c)}`} title={`Chép link ${CR_WORD[c.provider]}`}
         onClick={(e) => { e.stopPropagation(); void copyCrLink(c) }} onKeyDown={(e) => e.stopPropagation()}><Icon name="copy" size={13} /></button>
-      <span className="w-[80px] flex-none text-right text-[12px] text-fg-mute" title={new Date(c.updatedAt).toLocaleString('vi-VN')}>{relTime(c.updatedAt)}</span>
+      <span className="w-[70px] flex-none text-right text-[12px] text-fg-mute" title={new Date(c.updatedAt).toLocaleString('vi-VN')}>{relTime(c.updatedAt)}</span>
     </div>
   )
 }
@@ -66,24 +67,17 @@ function GroupBlock({ g, by, collapsed, pinned, expanded, onToggle, onPin, onHid
   const byProject = by === 'project'
   return (
     <section className="overflow-hidden rounded-[10px] border border-border bg-surface" aria-label={g.title}>
-      <div className={'flex items-center gap-2.5 bg-surface-2 px-3.5 py-2 ' + (collapsed ? '' : 'border-b border-border')}>
+      <div className={'group/h flex items-center gap-2 px-3.5 py-2.5 ' + (collapsed ? '' : 'border-b border-line')}>
         <button type="button" className="flex min-w-0 flex-1 items-center gap-2.5 text-left" aria-expanded={!collapsed} onClick={onToggle}>
           <span className="w-3 flex-none text-fg-mute" aria-hidden="true">{collapsed ? '▸' : '▾'}</span>
-          {g.provider && <ProviderTag provider={g.provider} />}
-          <span className="min-w-0 truncate text-[13.5px] font-semibold" title={g.title}>{g.title}</span>
-          {g.sub && <span className="mono min-w-0 truncate text-[11.5px] text-fg-mute max-lg:hidden" title={g.sub}>{g.sub}</span>}
+          <span className="min-w-0 truncate text-[13px] font-semibold" title={g.sub ? `${g.title} · ${g.sub}` : g.title}>{g.title}</span>
+          <Chip tone="muted">{g.items.length}</Chip>
         </button>
-        <span className="flex flex-none items-center gap-1.5 whitespace-nowrap">
-          <Chip tone="muted">{g.items.length} mục</Chip>
-          {g.threads > 0 && <Chip tone="behind">{g.threads} thread</Chip>}
-          {g.ciFail > 0 && <Chip tone="danger">{g.ciFail} CI lỗi</Chip>}
-          {g.conflicts > 0 && <Chip tone="danger">{g.conflicts} conflict</Chip>}
-        </span>
         {byProject && (
-          <>
+          <span className="invisible flex items-center focus-within:visible group-hover/h:visible">
             <button type="button" className={'ghost flex size-6 items-center justify-center text-[14px] ' + (pinned ? 'text-behind' : 'text-fg-mute')} aria-pressed={pinned} aria-label={(pinned ? 'Bỏ ghim ' : 'Ghim ') + g.title} title={pinned ? 'Bỏ ghim' : 'Ghim lên đầu'} onClick={onPin}>{pinned ? '★' : '☆'}</button>
             <button type="button" className="ghost flex size-6 items-center justify-center" aria-label={'Ẩn ' + g.title} title="Ẩn project này khỏi danh sách (bỏ ẩn ở nút Project đã ẩn cuối panel trái)" onClick={onHide}><Icon name="x" size={12} /></button>
-          </>
+          </span>
         )}
       </div>
       {!collapsed && (
@@ -210,16 +204,18 @@ export function RemotesPage() {
     const isPinned = pinned.has(p.key)
     return (
       <div className="group relative">
-        <button className={'nav-item' + (activeProject === p.key ? ' on' : '')} aria-pressed={activeProject === p.key} title={full} onClick={() => setProject(activeProject === p.key ? null : p.key)}>
-          <span className={'size-2 flex-none rounded-full ' + (p.provider === 'gitlab' ? 'bg-[#C9A8FF]' : 'bg-[#8FE0B0]')} />
-          <span className="truncate">{dupNames.has(p.name) && p.parent ? `${p.parent}/${p.name}` : p.name}</span>
-          {p.ciFail > 0 && <span className="size-1.5 flex-none rounded-full bg-danger" title={`${p.ciFail} CI lỗi`} />}
-          {p.threads > 0 && <span className="size-1.5 flex-none rounded-full bg-behind" title={`${p.threads} thread chưa resolve`} />}
-          <span className="nav-n group-hover:invisible">{p.count}</span>
+        <button className={'jr-ri' + (activeProject === p.key ? ' on' : '')} aria-pressed={activeProject === p.key} title={full} onClick={() => setProject(activeProject === p.key ? null : p.key)}>
+          <span className="lb">{dupNames.has(p.name) && p.parent ? full : p.name}</span>
+          <span className="flex gap-[3px]">
+            {p.ciFail > 0 && <span className="size-[7px] rounded-full bg-danger" title={`${p.ciFail} CI lỗi`} />}
+            {p.threads > 0 && <span className="size-[7px] rounded-full bg-behind" title={`${p.threads} thread chưa resolve`} />}
+          </span>
+          <span className={'w-[18px] text-center text-[12px] ' + (isPinned ? 'text-behind' : 'text-fg-mute')} aria-hidden="true">{isPinned ? '★' : '☆'}</span>
+          <span className="n w-4 text-right">{p.count}</span>
         </button>
-        <span className="invisible absolute right-1 top-0.5 flex items-center group-focus-within:visible group-hover:visible">
-          <button className={'ghost flex size-[22px] items-center justify-center text-[13px] ' + (isPinned ? 'text-behind' : 'text-fg-mute')} aria-pressed={isPinned} aria-label={(isPinned ? 'Bỏ ghim ' : 'Ghim ') + full} title={isPinned ? 'Bỏ ghim' : 'Ghim lên đầu'} onClick={() => toggleIn(pinnedArr, setPinnedArr, p.key)}>{isPinned ? '★' : '☆'}</button>
-          <button className="ghost flex size-[22px] items-center justify-center" aria-label={'Ẩn ' + full} title="Ẩn project (bỏ ẩn ở nút Project đã ẩn cuối panel)" onClick={() => hideProject(p.key, full)}><Icon name="x" size={12} /></button>
+        <span className="absolute right-0 top-0 flex h-8 items-center rounded-r-md bg-[var(--selected)] opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+          <button className={'ghost flex size-[24px] items-center justify-center text-[13px] ' + (isPinned ? 'text-behind' : 'text-fg-mute')} aria-pressed={isPinned} aria-label={(isPinned ? 'Bỏ ghim ' : 'Ghim ') + full} title={isPinned ? 'Bỏ ghim' : 'Ghim lên đầu'} onClick={() => toggleIn(pinnedArr, setPinnedArr, p.key)}>{isPinned ? '★' : '☆'}</button>
+          <button className="ghost flex size-[24px] items-center justify-center" aria-label={'Ẩn ' + full} title="Ẩn project (bỏ ẩn ở nút Project đã ẩn cuối panel)" onClick={() => hideProject(p.key, full)}><Icon name="x" size={12} /></button>
         </span>
       </div>
     )
@@ -231,25 +227,22 @@ export function RemotesPage() {
         <div className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto">
         <div className="side-group">
           <NavLabel action={<button className="ghost flex size-[22px] items-center justify-center" aria-label="Thêm account" title="Thêm account GitLab / GitHub" onClick={() => setAdding(true)}><Icon name="plus" size={13} /></button>}>Account</NavLabel>
-          <button className={'nav-item' + (effective === 'all' ? ' on' : '')} aria-pressed={effective === 'all'} onClick={() => setAccount('all')}>
-            <Icon name="merge" size={13} />Tất cả{effective === 'all' && <span className="nav-n">{all.length}</span>}
+          <button className={'jr-ri' + (effective === 'all' ? ' on' : '')} aria-pressed={effective === 'all'} onClick={() => setAccount('all')}>
+            <span className="lb">Mọi account</span><span className="n">{all.length}</span>
           </button>
           {accs.map((a) => (
             <div key={a.id} className="group relative">
-              <button className={'nav-item' + (effective === a.id ? ' on' : '')} aria-pressed={effective === a.id} title={`${a.name}\n${a.baseUrl} · ${a.user}`} onClick={() => setAccount(a.id)}>
-                <span className={'size-2 flex-none rounded-full ' + (a.provider === 'gitlab' ? 'bg-[#C9A8FF]' : 'bg-[#8FE0B0]')} />
-                <span className="truncate">{a.name}</span>
-                {a.write && <span className="flex-none text-[11px] text-behind" title="Đang cho phép thao tác ghi">✎</span>}
-                {effective === 'all' || effective === a.id ? <span className="nav-n group-hover:invisible">{all.filter((c) => c.accountId === a.id).length}</span> : null}
-              </button>
-              <button className={'ghost absolute right-7 top-0.5 flex h-[22px] items-center justify-center px-1 text-[11px] focus-visible:visible group-hover:visible ' + (confirmWrite === a.id ? 'visible text-behind' : 'invisible')}
-                aria-pressed={a.write} aria-label={(a.write ? 'Tắt' : 'Bật') + ' thao tác ghi cho ' + a.name} title={a.write ? 'Đang cho phép ghi. Bấm để về chỉ đọc' : 'Cho phép thao tác ghi (resolve, trả lời, chạy lại pipeline)'} onClick={() => void toggleWrite(a)} onBlur={() => setConfirmWrite(null)}>
-                {confirmWrite === a.id ? 'Bật ghi?' : '✎'}
-              </button>
-              <button className={'ghost absolute right-1 top-0.5 flex h-[22px] items-center justify-center px-1 text-[11px] focus-visible:visible group-hover:visible ' + (confirmDel === a.id ? 'visible text-danger' : 'invisible')}
-                aria-label={'Xóa account ' + a.name} title="Xóa account và token khỏi máy" onClick={() => void removeAccount(a.id)} onBlur={() => setConfirmDel(null)}>
-                {confirmDel === a.id ? 'Xác nhận' : <Icon name="x" size={12} />}
-              </button>
+              <div className={'jr-ri' + (effective === a.id ? ' on' : '')} role="button" tabIndex={0} aria-pressed={effective === a.id} title={`${a.name}\n${a.baseUrl} · ${a.user}\n${a.write ? 'Đang cho phép ghi' : 'Chỉ đọc'}`}
+                onClick={() => setAccount(a.id)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setAccount(a.id) } }}>
+                <span className="lb">{a.name}</span>
+                <button className={'ghost flex h-[22px] items-center justify-center px-1 text-[11px] focus-visible:visible group-hover:visible ' + (confirmDel === a.id ? 'visible text-danger' : 'invisible')}
+                  aria-label={'Xóa account ' + a.name} title="Xóa account và token khỏi máy" onClick={(e) => { e.stopPropagation(); void removeAccount(a.id) }} onBlur={() => setConfirmDel(null)}>
+                  {confirmDel === a.id ? 'Xác nhận' : <Icon name="x" size={12} />}
+                </button>
+                {confirmWrite === a.id ? <span className="text-[11px] text-behind">Bật ghi?</span> : a.write ? <span className="text-[11px] text-behind">✎ ghi</span> : <span className="text-[11px] text-fg-mute">chỉ đọc</span>}
+                <button className="jr-switch" role="switch" aria-checked={a.write} aria-label={(a.write ? 'Tắt' : 'Bật') + ' thao tác ghi cho ' + a.name} title={a.write ? 'Đang cho phép ghi. Bấm để về chỉ đọc' : 'Cho phép thao tác ghi (resolve, trả lời, chạy lại pipeline). Bấm hai lần để xác nhận'}
+                  onClick={(e) => { e.stopPropagation(); void toggleWrite(a) }} onBlur={() => setConfirmWrite(null)} />
+              </div>
             </div>
           ))}
         </div>
@@ -257,17 +250,9 @@ export function RemotesPage() {
         {projects.length > 0 && (
           <div className="side-group">
             <NavLabel>Project</NavLabel>
-            <button className={'nav-item' + (!activeProject ? ' on' : '')} aria-pressed={!activeProject} onClick={() => setProject(null)}>
-              <Icon name="folder" size={13} />Tất cả project<span className="nav-n">{projects.length}</span>
-            </button>
-            {pinnedProjects.length > 0 && <div className="px-2 pt-1.5 text-[10.5px] uppercase tracking-wide text-fg-mute">Đã ghim</div>}
-            {pinnedProjects.map((p) => <ProjectItem key={p.key} p={p} />)}
-            {pinnedProjects.length > 0 && otherProjects.length > 0 && <div className="px-2 pt-1.5 text-[10.5px] uppercase tracking-wide text-fg-mute">Khác</div>}
-            {otherProjects.map((p) => <ProjectItem key={p.key} p={p} />)}
+            {[...pinnedProjects, ...otherProjects].map((p) => <ProjectItem key={p.key} p={p} />)}
           </div>
         )}
-
-        <div className="px-2 text-sm text-fg-mute">Mặc định chỉ đọc. Bấm ✎ ở account để bật thao tác ghi (resolve, trả lời, approve, merge, tạo MR, chạy lại pipeline). Token lưu mã hóa trên máy.</div>
         </div>
 
         {hiddenArr.length > 0 && (
@@ -283,8 +268,8 @@ export function RemotesPage() {
                 ))}
               </div>
             )}
-            <button className={'nav-item w-full' + (hiddenOpen ? ' on' : '')} aria-expanded={hiddenOpen} onClick={() => setHiddenOpen(!hiddenOpen)} title="Danh sách project đã ẩn">
-              <Icon name="x" size={13} />Project đã ẩn<span className="nav-n">{hiddenArr.length}</span>
+            <button className={'jr-ri w-full' + (hiddenOpen ? ' on' : '')} aria-expanded={hiddenOpen} onClick={() => setHiddenOpen(!hiddenOpen)} title="Danh sách project đã ẩn">
+              <span className="lb text-fg-mute">Project đã ẩn</span><span className="n">{hiddenArr.length}</span>
             </button>
           </div>
         )}
@@ -300,15 +285,14 @@ export function RemotesPage() {
       </StatusSlot>
 
       <div className="relative flex min-h-0 flex-1">
-      <div className="page min-w-0" style={{ padding: '24px 28px', gap: 16 }}>
+      <div className="page min-w-0">
         <header className="page-h !items-start">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <h1>Remotes</h1>
-            <span className="text-[12px] text-fg-mute">Merge request / Pull request trên GitLab và GitHub, kèm trạng thái CI, approve và thread review</span>
+            <span className="text-[12px] text-fg-mute">Mặc định chỉ đọc · bật ghi riêng từng account để resolve, trả lời, chạy lại pipeline</span>
           </div>
           <div className="flex flex-none items-center gap-2">
-            <button className="btn whitespace-nowrap" onClick={() => setAdding(true)}><Icon name="plus" size={13} />Thêm account</button>
-            <button className="btn whitespace-nowrap" onClick={crs.reload} disabled={crs.loading || !hasAccounts}><Icon name="refresh" size={13} spin={crs.loading} />Làm mới</button>
+            <button className="icon-btn" style={{ border: '1px solid var(--border-strong)' }} onClick={crs.reload} disabled={crs.loading || !hasAccounts} aria-label="Tải lại" title="Tải lại"><Icon name="refresh" size={13} spin={crs.loading} /></button>
           </div>
         </header>
 
@@ -324,7 +308,7 @@ export function RemotesPage() {
           </div>
         )}
 
-        {hasAccounts && <Segmented<Tab> label="Chế độ xem" value={tab} onChange={setTab} options={[{ id: 'mr', label: 'MR / PR' }, { id: 'queue', label: 'Hàng đợi review' }, { id: 'branches', label: 'Branches' }, { id: 'pipelines', label: 'Pipelines' }]} />}
+        {hasAccounts && <div className="self-start"><Segmented<Tab> label="Chế độ xem" value={tab} onChange={setTab} options={[{ id: 'mr', label: 'MR / PR', count: stats.open }, { id: 'queue', label: 'Hàng đợi review', count: stats.review }, { id: 'branches', label: 'Branches' }, { id: 'pipelines', label: 'Pipelines' }]} /></div>}
 
         {hasAccounts && tab === 'queue' && <RemoteQueue account={effective} refreshMs={rms} />}
 
@@ -335,39 +319,38 @@ export function RemotesPage() {
         {hasAccounts && tab === 'mr' && (
           <>
             <KpiStrip label="Tóm tắt MR / PR">
-              <Kpi label="Đang mở" value={stats.open} />
-              <button type="button" className={'text-left' + (quick === 'review' ? ' rounded-[10px] outline outline-1 outline-primary' : '')} aria-pressed={quick === 'review'} title="Bấm để lọc nhanh" onClick={() => setQuick(quick === 'review' ? '' : 'review')}>
-                <Kpi label="Cần tôi review" value={stats.review} valueColor={stats.review ? 'var(--ahead)' : undefined} />
-              </button>
-              <button type="button" className={'text-left' + (quick === 'threads' ? ' rounded-[10px] outline outline-1 outline-primary' : '')} aria-pressed={quick === 'threads'} title="Bấm để lọc nhanh" onClick={() => setQuick(quick === 'threads' ? '' : 'threads')}>
-                <Kpi label="Thread chưa resolve" value={stats.threads} valueColor={stats.threads ? 'var(--behind)' : undefined} />
-              </button>
-              <button type="button" className={'text-left' + (quick === 'ci' ? ' rounded-[10px] outline outline-1 outline-primary' : '')} aria-pressed={quick === 'ci'} title="Bấm để lọc nhanh" onClick={() => setQuick(quick === 'ci' ? '' : 'ci')}>
-                <Kpi label="CI lỗi" value={stats.ciFail} valueColor={stats.ciFail ? 'var(--danger)' : undefined} />
-              </button>
-              <button type="button" className={'text-left' + (quick === 'conflict' ? ' rounded-[10px] outline outline-1 outline-primary' : '')} aria-pressed={quick === 'conflict'} title="Bấm để lọc nhanh" onClick={() => setQuick(quick === 'conflict' ? '' : 'conflict')}>
-                <Kpi label="Có conflict" value={stats.conflict} valueColor={stats.conflict ? 'var(--danger)' : undefined} />
-              </button>
+              {([['', 'Đang mở', stats.open, undefined], ['review', 'Cần tôi review', stats.review, 'var(--ahead)'], ['threads', 'Thread chưa resolve', stats.threads, 'var(--behind)'], ['ci', 'CI lỗi', stats.ciFail, 'var(--danger)'], ['conflict', 'Có conflict', stats.conflict, 'var(--danger)']] as const).map(([id, label, n, color]) => (
+                <button key={id} type="button" className={'text-left' + (quick === id ? ' rounded-[10px] outline outline-1 outline-primary' : '')} aria-pressed={quick === id} title="Bấm để lọc nhanh" onClick={() => setQuick(id === '' || quick === id ? '' : id)}>
+                  <Kpi label={label} value={n} valueColor={n && color ? color : undefined} />
+                </button>
+              ))}
             </KpiStrip>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Select<CrScope> label="Phạm vi" prefix="Phạm vi" value={scope} onChange={setScope} options={[{ id: 'mine', label: 'Của tôi' }, { id: 'review', label: 'Cần tôi review' }, { id: 'assigned', label: 'Gán cho tôi' }, { id: 'all', label: 'Tất cả' }]} />
+              <select aria-label="Phạm vi" value={scope} onChange={(e) => setScope(e.target.value as CrScope)} style={{ height: 30 }}>
+                <option value="all">Phạm vi: Tất cả</option><option value="mine">Phạm vi: Của tôi</option><option value="review">Phạm vi: Cần tôi review</option><option value="assigned">Phạm vi: Gán cho tôi</option>
+              </select>
               <Segmented<CrState> label="Trạng thái" value={state} onChange={setState} options={[{ id: 'opened', label: 'Open' }, { id: 'merged', label: 'Merged' }, { id: 'closed', label: 'Closed' }]} />
-              <Select<GroupBy> label="Nhóm theo" prefix="Nhóm theo" value={groupBy} onChange={setGroupBy} options={[{ id: 'project', label: 'Project' }, { id: 'target', label: 'Branch đích' }, { id: 'author', label: 'Tác giả' }, { id: 'none', label: 'Không' }]} />
-              <input type="search" className="ml-auto !h-[30px] min-w-[200px] flex-1 sm:max-w-[320px]" placeholder="Tìm theo tiêu đề, branch, số, tác giả…" aria-label="Tìm MR / PR" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <select aria-label="Nhóm theo" value={groupBy} onChange={(e) => setGroupBy(e.target.value as GroupBy)} style={{ height: 30 }}>
+                <option value="project">Nhóm: Project</option><option value="target">Nhóm: Branch đích</option><option value="author">Nhóm: Tác giả</option><option value="none">Nhóm: Không</option>
+              </select>
+              <div className="jr-search min-w-[200px] flex-1">
+                <span className="mag"><Icon name="search" size={13} /></span>
+                <input type="search" style={{ height: 30 }} placeholder="Tìm tiêu đề, nhánh, số, tác giả…" aria-label="Tìm MR / PR" value={query} onChange={(e) => setQuery(e.target.value)} />
+              </div>
             </div>
 
             {quick && (
               <div className="flex items-center gap-2 text-[12px]">
                 <span className="text-fg-mute">Lọc nhanh:</span>
-                <button className="chip chip-info inline-flex items-center gap-1.5" onClick={() => setQuick('')} title="Bỏ lọc nhanh"><b>{({ review: 'Cần tôi review', threads: 'Còn thread', ci: 'CI lỗi', conflict: 'Có conflict' })[quick]}</b><Icon name="x" size={11} /></button>
+                <button className="jr-fchip on" onClick={() => setQuick('')} title="Bỏ lọc nhanh"><b>{({ review: 'Cần tôi review', threads: 'Còn thread', ci: 'CI lỗi', conflict: 'Có conflict' })[quick]}</b><Icon name="x" size={11} /></button>
               </div>
             )}
 
             {activeEntry && (
               <div className="flex items-center gap-2 text-[12px]">
                 <span className="text-fg-mute">Đang lọc project:</span>
-                <button className="chip chip-info inline-flex items-center gap-1.5" onClick={() => setProject(null)} title="Bỏ lọc project"><b>{activeEntry.name}</b><Icon name="x" size={11} /></button>
+                <button className="jr-fchip on" onClick={() => setProject(null)} title="Bỏ lọc project"><b>{activeEntry.name}</b><Icon name="x" size={11} /></button>
                 {activeEntry.parent && <span className="mono truncate text-fg-mute">{activeEntry.parent}</span>}
               </div>
             )}

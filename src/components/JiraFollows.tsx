@@ -52,7 +52,7 @@ export function JiraFollows({ accounts, follows, onChanged, open: openProp, onOp
         <button className="btn sm" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Đóng' : '+ Theo dõi người / JQL'}</button>
       </div>}
       {open && (
-        <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
+        <div className="flex flex-col gap-2 rounded-lg border border-border p-3" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false) } }}>
           <div className="seg" role="group" aria-label="Cách theo dõi">
             {(['user', 'jql'] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{m === 'user' ? 'Theo người' : 'Theo JQL'}</button>)}
           </div>
@@ -78,6 +78,9 @@ export function JiraFollows({ accounts, follows, onChanged, open: openProp, onOp
                 <button className="btn sm self-start" disabled={busy || !jql.trim() || !events.length} onClick={() => void add({ jql: jql.trim(), label: jql.trim().slice(0, 40) })}>Theo dõi JQL này</button>
                 <span className="text-[11.5px] text-fg-mute">Tối đa 30 ticket mỗi nhóm. JQL của Jira Cloud cần có điều kiện lọc (không để trống hoàn toàn).</span>
               </>}
+          <div className="flex justify-end border-t border-line pt-2">
+            <button type="button" className="btn sm" onClick={() => { setFound(null); setQ(''); setJql(''); setOpen(false) }}>Hủy</button>
+          </div>
         </div>
       )}
     </div>

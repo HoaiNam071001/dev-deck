@@ -11,16 +11,19 @@ import { setState, toast } from '../lib/store'
 import type { JiraEvent, JiraIssue } from '../types'
 import { DockButtons, type DockMode } from './DetailDock'
 import { Modal } from './Modal'
-import { Chip } from './ui'
+import { Chip, Icon } from './ui'
+import { relTime } from '../lib/format'
+import { Avatar, Priority, StatusPill, TypeBadge } from './JiraBits'
 
 const safeUrl = (u: string) => /^https?:\/\//i.test(u) ? u : undefined
 
-export function JiraPanel({ issue, onClose, dock, events, onSeen }: {
+export function JiraPanel({ issue, onClose, dock, events, onSeen, pinned, via, onPin }: {
   issue: JiraIssue; onClose: () => void
   /** Có = hiện trong khung `DetailDock` (không bọc Modal), chia tab */
   dock?: { mode: DockMode; onMode: (m: DockMode) => void }
   /** Thay đổi chưa xem của ticket (chỉ dùng ở khung dock) */
   events?: JiraEvent[]; onSeen?: () => void
+  pinned?: boolean; via?: string[]; onPin?: () => void
 }) {
   const [tab, setTab] = useState<'changes' | 'info' | 'continue' | 'update'>(events?.length ? 'changes' : 'info')
   const row = (k: string, v: string) => v ? <div className="flex gap-2 text-[12.5px]"><span className="w-20 flex-none text-fg-mute">{k}</span><span className="min-w-0">{v}</span></div> : null
@@ -37,28 +40,57 @@ export function JiraPanel({ issue, onClose, dock, events, onSeen }: {
   )
   if (dock) {
     const tabs = [['changes', 'Thay đổi'], ['info', 'Chi tiết'], ['continue', 'Làm tiếp'], ['update', 'Cập nhật']] as const
+    const icon = { status: '⇄', comment: '💬', assignee: '👤', priority: '!', sprint: '⏱' }
     return (
       <>
-        <div className="flex flex-none items-center gap-2 border-b border-border px-3.5 py-2.5 text-[14px] font-semibold">
-          <div className="flex min-w-0 flex-1 items-center gap-2"><span className="mono flex-none">{issue.key}</span><span className="truncate">{issue.summary}</span></div>
-          <DockButtons mode={dock.mode} onMode={dock.onMode} onClose={onClose} />
+        <div className="jr-dh">
+          <div className="k">
+            <TypeBadge type={issue.type} /><span className="font-mono text-[12.5px] text-fg-soft">{issue.key}</span>
+            <div className="r">
+              {onPin && <button className={'icon-btn sm ' + (pinned ? 'text-behind' : '')} aria-pressed={pinned} title={(pinned ? 'Bỏ ghim' : 'Ghim') + ' (P)'} aria-label={pinned ? 'Bỏ ghim' : 'Ghim'} onClick={onPin}>{pinned ? '★' : '☆'}</button>}
+              <button className="icon-btn sm" title="Chép mã" aria-label="Chép mã ticket" onClick={() => { void navigator.clipboard?.writeText(issue.key); toast({ kind: 'ok', title: 'Đã chép ' + issue.key }) }}><Icon name="copy" size={13} /></button>
+              {safeUrl(issue.url) && <a className="icon-btn sm" href={safeUrl(issue.url)} target="_blank" rel="noreferrer noopener" title="Mở trong Jira" aria-label="Mở trong Jira">↗</a>}
+              <DockButtons mode={dock.mode} onMode={dock.onMode} onClose={onClose} />
+            </div>
+          </div>
+          <h2>{issue.summary}</h2>
+          <div className="jr-facts">
+            <StatusPill issue={issue} /><Avatar name={issue.assignee} /><span>{issue.assignee || 'Chưa giao'}</span>
+            {issue.priority && <><span className="opacity-40">·</span><Priority value={issue.priority} /></>}
+            {issue.sprint && <><span className="opacity-40">·</span><span>{issue.sprint}</span></>}
+          </div>
         </div>
-        <div role="tablist" className="flex flex-none gap-0.5 border-b border-border px-2.5">
+        <div role="tablist" className="jr-tabs">
           {tabs.map(([id, label]) => (
-            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-              className={'h-9 cursor-pointer border-0 border-b-2 bg-transparent px-2 text-[12px] font-medium whitespace-nowrap ' + (tab === id ? 'border-primary text-fg' : 'border-transparent text-fg-mute hover:text-fg')}>
-              {label}{id === 'changes' && !!events?.length && <span className="font-mono text-fg-mute"> {events.length}</span>}
+            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={'jr-tab' + (tab === id ? ' on' : '')}>
+              {label}{id === 'changes' && !!events?.length && <em>{events.length}</em>}
             </button>
           ))}
         </div>
-        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto p-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-4 pt-3.5 pb-[18px]">
           {tab === 'changes' && (events?.length
-            ? <>{events.map((e, n) => <div key={n} className="text-[12.5px] text-fg-soft">{e.kind === 'comment' ? '💬 ' : '• '}{e.text}</div>)}{onSeen && <button className="btn sm self-start" onClick={onSeen}>Đánh dấu đã xem</button>}</>
-            : <span className="text-[12.5px] text-fg-mute">Không có thay đổi chưa xem.</span>)}
-          {tab === 'info' && info}
+            ? <>
+                <div className="jr-seenbar"><span className="size-2 rounded-full bg-fg" /><span>{events.length} thay đổi chưa xem</span>{onSeen && <button className="btn sm" onClick={onSeen}>✓ Đánh dấu đã xem <span className="kbd">E</span></button>}</div>
+                <div>{events.map((e, n) => <div key={n} className="jr-ev"><span className="ic">{icon[e.kind]}</span><div>{e.text}<span className="newtag">MỚI</span></div></div>)}</div>
+              </>
+            : <div className="jr-empty !py-8"><b>Không có thay đổi chưa xem</b>DevDeck ghi lại thay đổi từ lúc ticket được theo dõi.</div>)}
+          {tab === 'info' && (
+            <>
+              <dl className="jr-kv">
+                <dt>Trạng thái</dt><dd><StatusPill issue={issue} /></dd>
+                <dt>Người nhận</dt><dd><Avatar name={issue.assignee} />{issue.assignee || 'Chưa giao'}</dd>
+                <dt>Ưu tiên</dt><dd>{issue.priority ? <Priority value={issue.priority} /> : '—'}</dd>
+                <dt>Loại</dt><dd><TypeBadge type={issue.type} />{issue.type}</dd>
+                <dt>Sprint</dt><dd>{issue.sprint || '—'}</dd>
+                {!!via?.length && <><dt>Theo dõi vì</dt><dd><span className="text-purple">◎ {via.join(', ')}</span></dd></>}
+              </dl>
+              <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3"><h5 className="m-0 text-[12px] font-semibold text-fg-soft">Mô tả</h5><div className="whitespace-pre-wrap text-[12.5px] leading-relaxed text-fg-soft">{issue.description || 'Không có mô tả.'}</div></div>
+            </>
+          )}
           {tab === 'continue' && <JiraContinue issue={issue} onDone={onClose} />}
           {tab === 'update' && <JiraWrite issue={issue} />}
         </div>
+        <div className="jr-foot"><span>Cập nhật {relTime(issue.updated)}</span><span className="ml-auto"><span className="kbd">P</span> ghim</span><span><span className="kbd">E</span> đã xem</span></div>
       </>
     )
   }
@@ -90,7 +122,7 @@ function JiraContinue({ issue, onDone }: { issue: JiraIssue; onDone: () => void 
   const [repo, setRepo] = useState('')
   const [busy, setBusy] = useState(false)
   const repos = links.data ?? []
-  const pick = repo || (repos.find((r) => r.suggested)?.path ?? repos[0]?.path ?? '')
+  const pick = repo || (repos[0]?.path ?? '')
   const have = repos.flatMap((r) => r.branches.map((b) => ({ path: r.path, repo: r.name, branch: b })))
 
   const open = (path: string) => { setState({ selected: path, wantTab: 'branches' }); navigate('/git'); onDone() }
@@ -122,7 +154,7 @@ function JiraContinue({ issue, onDone }: { issue: JiraIssue; onDone: () => void 
                 </label>
                 <button className="btn primary self-start" disabled={busy || !name.trim()} onClick={() => void create()}>Tạo nhánh và mở</button>
               </>
-            : <span className="text-fg-mute">Chưa có repo nào có nhánh cùng project {issue.key.slice(0, issue.key.lastIndexOf('-'))}; hãy mở repo rồi tạo nhánh ở tab Nhánh với tên <span className="font-mono">{name}</span>.</span>}
+            : <span className="text-fg-mute">Chưa quét repo nào; thêm thư mục repo ở trang Git rồi quay lại.</span>}
         </div>
       )}
     </div>

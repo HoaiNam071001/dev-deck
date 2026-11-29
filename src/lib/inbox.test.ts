@@ -20,3 +20,19 @@ describe('buildInbox', () => {
     expect(a).not.toBe(b)
   })
 })
+
+describe('buildInbox: nguồn mới', () => {
+  const base = { repos: [], reviewQueue: { waiting: 0, late: 0 }, remoteUnread: 0, jiraUnread: 0 }
+  it('CI lỗi lên đầu, hạn mức chỉ từ 75%, test lỗi', () => {
+    const items = buildInbox({
+      ...base,
+      reviewQueue: { waiting: 1, late: 1 },
+      failedCis: [{ key: 'k', number: 318, title: 'Sửa', project: 'shop-web' }],
+      limits: [{ id: 'a', label: 'Claude 5 giờ', pct: 78, resetText: 'reset 16:30' }, { id: 'b', label: 'Codex', pct: 22, resetText: '' }],
+      testFails: [{ pid: 1, repo: 'shop-web', fail: 1, done: 3, total: 10 }],
+    })
+    expect(items.map((i) => i.source)).toEqual(['remotes', 'remotes', 'ai', 'jobs'])
+    expect(items[0].action).toBe('Xem pipeline')
+    expect(items.some((i) => i.id.startsWith('limit:b'))).toBe(false)
+  })
+})

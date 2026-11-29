@@ -13,6 +13,7 @@ import { RepoScripts } from './RepoScripts'
 import { RepoStash } from './RepoStash'
 import { RepoWorktrees } from './RepoWorktrees'
 import { Spinner, Icon } from './ui'
+import { toneColor, toneOf } from '../lib/repo'
 import { DockButtons } from './DetailDock'
 import { RepoJobs } from './JobDetail'
 import { RepoMr } from './RepoMr'
@@ -29,6 +30,7 @@ type BranchDialog = { kind: 'delete' | 'rename' | 'deleteRemote'; name: string }
 
 export function RepoDetail({ repo, tab, setTab, onClose, mode, onMode, onFocusCommit, onDelete }: { onDelete?: () => void; mode?: 'panel' | 'modal'; onMode?: (m: 'panel' | 'modal') => void; repo: RepoSummary; tab: Tab; setTab: (t: Tab) => void; onClose?: () => void; onFocusCommit?: (focus: () => void) => void }) {
   const rev = useStore((s) => s.rev)
+  const [moreMenu, setMoreMenu] = useState(false)
   const isPinned = useStore((s) => s.pinned.includes(repo.path))
   const { data: raw, error, reload } = useLoad(() => api.repo(repo.path), [repo.path, rev], 0, 'repo:' + repo.path)
   // Server cũ (chưa khởi động lại sau khi nâng cấp) hoặc cache cũ có thể thiếu stashes / worktrees: coi như rỗng để UI không crash
@@ -89,24 +91,39 @@ export function RepoDetail({ repo, tab, setTab, onClose, mode, onMode, onFocusCo
       <div className="flex flex-col gap-2.5 border-b border-border px-4 pt-3.5 pb-3">
         <div className="flex items-center gap-1.5">
           <div className="flex min-w-0 flex-1 flex-col">
-            <h2 className="truncate text-[16px] font-semibold tracking-tight">{data.name}</h2>
+            <h2 className="flex min-w-0 items-center gap-2 text-[16px] font-semibold tracking-tight"><span className="dot" style={{ background: toneColor(toneOf(repo)) }} aria-hidden="true" /><span className="truncate">{data.name}</span></h2>
             <span className="truncate font-mono text-sm text-fg-mute" title={data.path}>{data.path}</span>
           </div>
+          <button className={iconBtn + (isPinned ? ' !text-behind' : '')} title={isPinned ? 'Bỏ ghim' : 'Ghim lên đầu'} aria-label={isPinned ? 'Bỏ ghim' : 'Ghim lên đầu'} aria-pressed={isPinned} onClick={() => (isPinned ? unpinRepo(data.path) : pinRepo(data.path))}>{isPinned ? '★' : '☆'}</button>
           {b?.openVSCode && <button className={iconBtn} title="Mở trong VS Code" aria-label="Mở trong VS Code" onClick={() => b.openVSCode!(data.path)}><Icon name="code" size={13} /></button>}
           {b?.openTerminal && <button className={iconBtn} title="Mở Terminal" aria-label="Mở Terminal" onClick={() => b.openTerminal!(data.path)}><Icon name="terminal" size={13} /></button>}
-          {b?.reveal && <button className={iconBtn} title={revealLabel} aria-label={revealLabel} onClick={() => b.reveal!(data.path)}><Icon name="folder" size={13} /></button>}
-          <button className={iconBtn} title="Sao chép đường dẫn" aria-label="Sao chép đường dẫn" onClick={async () => toast(await copyText(data.path) ? { kind: 'ok', title: 'Đã sao chép đường dẫn' } : { kind: 'err', title: 'Không sao chép được' })}><Icon name="copy" size={13} /></button>
-          <button className={iconBtn + (isPinned ? ' !text-primary' : '')} title={isPinned ? 'Bỏ ghim' : 'Ghim lên đầu'} aria-label={isPinned ? 'Bỏ ghim' : 'Ghim lên đầu'} aria-pressed={isPinned} onClick={() => (isPinned ? unpinRepo(data.path) : pinRepo(data.path))}><Icon name="pin" size={13} fill={isPinned} /></button>
-          {onDelete && <button className={iconBtn + ' hover:!text-danger'} title="Xóa repo khỏi máy…" aria-label="Xóa repo khỏi máy" onClick={onDelete}><Icon name="trash" size={13} /></button>}
+          <span className="relative flex">
+            <button className={iconBtn} title="Thêm" aria-label="Thêm thao tác" aria-haspopup="menu" aria-expanded={moreMenu} onClick={() => setMoreMenu((v) => !v)}><Icon name="dots" size={13} /></button>
+            {moreMenu && <ContextMenu label="Thao tác thêm" onClose={() => setMoreMenu(false)} items={[
+              ...(b?.reveal ? [{ label: revealLabel, run: () => b.reveal!(data.path) }] : []),
+              { label: 'Sao chép đường dẫn', run: async () => toast(await copyText(data.path) ? { kind: 'ok', title: 'Đã sao chép đường dẫn' } : { kind: 'err', title: 'Không sao chép được' }) },
+              ...(onDelete ? [{ sep: true } as const, { label: 'Xóa repo khỏi máy…', danger: true, run: onDelete }] : []),
+            ]} />}
+          </span>
           <DockButtons mode={mode} onMode={onMode} onClose={onClose} className={iconBtn} />
         </div>
 
-        <div className="flex items-center gap-2 font-mono text-[12px]">
-          <button className="inline-flex h-[26px] cursor-pointer items-center gap-1.5 rounded-[5px] border border-primary/35 bg-primary/10 px-2 text-primary" title="Xem các nhánh" onClick={() => setTab('branches')}>
-            <Icon name="git" size={12} />{data.branch ?? 'detached @ ' + data.head} ▾
+        <div className="flex items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 font-mono text-[12px]">
+            <button className="inline-flex h-[26px] max-w-[220px] cursor-pointer items-center gap-1.5 rounded-[5px] border border-border-strong bg-chrome px-2 text-fg" title={'Xem các nhánh · → ' + (data.upstream ?? 'chưa có upstream')} onClick={() => setTab('branches')}>
+              <Icon name="git" size={12} /><span className="truncate">{data.branch ?? 'detached @ ' + data.head}</span>
+            </button>
+            <JiraChips texts={[data.branch]} />
+            {data.ahead > 0 && <span className="text-ahead" title="Cần push">↑{data.ahead}</span>}
+            {data.behind > 0 && <span className="text-behind" title="Cần pull">↓{data.behind}</span>}
+          </div>
+          <button className={iconBtn} disabled={!!busy || !data.remotes.length} title="Fetch" aria-label="Fetch" onClick={() => act('fetch', 'fetch')}>{busy === 'fetch' ? <Spinner inline /> : <Icon name="refresh" size={13} />}</button>
+          <button className={'btn' + (data.behind > 0 && data.ahead === 0 ? ' primary' : '')} disabled={!!busy || !data.upstream} title={data.upstream ? 'git pull --ff-only' : 'Nhánh chưa có upstream'} onClick={() => act('pull', 'pull')}>
+            {busy === 'pull' ? <><Spinner inline />Đang pull…</> : <><Icon name="download" size={12} />Pull</>}
           </button>
-          <span className="truncate text-fg-mute">→ {data.upstream ?? 'chưa có upstream'}</span>
-          <JiraChips texts={[data.branch]} />
+          <button className={'btn' + (data.ahead > 0 || data.behind === 0 ? ' primary' : '')} disabled={!!busy || data.detached || !data.remotes.length} onClick={() => act('push', 'push')}>
+            {busy === 'push' ? <><Spinner inline />Đang push…</> : <><Icon name="upload" size={12} />Push</>}
+          </button>
         </div>
 
         {data.branch && tokens.get(data.branch) && (
@@ -118,15 +135,6 @@ export function RepoDetail({ repo, tab, setTab, onClose, mode, onMode, onFocusCo
         <RepoMr remotes={data.remotes.map((r) => r.url)} branch={data.branch} />
         <RepoJobs repoPath={data.path} />
 
-        <div className="flex gap-1.5">
-          <button className="btn flex-1" disabled={!!busy || !data.remotes.length} onClick={() => act('fetch', 'fetch')}>{busy === 'fetch' ? <><Spinner inline />Đang fetch…</> : 'Fetch'}</button>
-          <button className={'btn flex-1' + (data.behind > 0 && data.ahead === 0 ? ' primary' : '')} disabled={!!busy || !data.upstream} title={data.upstream ? 'git pull --ff-only' : 'Nhánh chưa có upstream'} onClick={() => act('pull', 'pull')}>
-            {busy === 'pull' ? <><Spinner inline />Đang pull…</> : <>Pull {data.behind > 0 && <span className="font-mono text-behind">↓{data.behind}</span>}</>}
-          </button>
-          <button className={'btn flex-1' + (data.ahead > 0 || data.behind === 0 ? ' primary' : '')} disabled={!!busy || data.detached || !data.remotes.length} onClick={() => act('push', 'push')}>
-            {busy === 'push' ? <><Spinner inline />Đang push…</> : <>Push {data.ahead > 0 && <span className="font-mono">↑{data.ahead}</span>}</>}
-          </button>
-        </div>
       </div>
 
       <div role="tablist" className="flex flex-none gap-0.5 border-b border-border px-2.5">

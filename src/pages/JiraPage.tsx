@@ -9,22 +9,24 @@ import { JiraAccountModal } from '../components/JiraAccountModal'
 import { DetailDock, useDockMode } from '../components/DetailDock'
 import { JiraPanel } from '../components/JiraPanel'
 import { JiraFollows } from '../components/JiraFollows'
-import { JiraKey, JiraStatus } from '../components/JiraChip'
+import { Avatar, Priority, StatusPill, TypeBadge } from '../components/JiraBits'
 import { SideSlot } from '../components/Shell'
 import { ErrorBanner, Icon, NavLabel, Spinner } from '../components/ui'
+import { relTime } from '../lib/format'
 
 /** Trang Jira: ticket của tôi và đã ghim kèm thay đổi, account Jira. Chỉ đọc. */
 export function JiraPage() {
   const accounts = useLoad(api.jiraAccounts, [], 0, 'jiraAccounts')
-  const writable = new Set((accounts.data ?? []).filter((a) => a.write).map((a) => a.id))
   const hasAcc = (accounts.data?.length ?? 0) > 0
   const news = useLoad(async () => (hasAcc ? api.jiraNew() : { items: [], follows: [], errors: [] }), [hasAcc], 0)
   const [askWrite, setAskWrite] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [dockMode, setDockMode] = useDockMode('jira', 'panel')
   const [openKey, setOpenKey] = useState<string | null>(null)
-  const [view, setView] = useState<'new' | 'mine' | 'pinned' | 'all'>('all')
+  const [view, setView] = useState<string>('new')
   const [addFollow, setAddFollow] = useState(false)
+  const [group, setGroup] = useState<'all' | 'todo' | 'doing' | 'done'>('all')
+  const [sort, setSort] = useState<'updated' | 'pri'>('updated')
   const [bell, setBell] = useState(false)
   const [notify, setNotify] = useState(notifyEnabled)
   const search = useRef<HTMLInputElement>(null)
@@ -46,9 +48,16 @@ export function JiraPage() {
   }
   const [adding, setAdding] = useState(false)
   const all = news.data?.items ?? []
+  const follows = news.data?.follows ?? []
+  const unseen = all.filter((x) => x.events.length)
   const needle = q.trim().toLowerCase()
-  const shown = all.filter((x) => (view === 'new' ? x.events.length > 0 : view === 'mine' ? !x.pinned && !x.via.length : view === 'pinned' ? x.pinned : true) &&
-    (!needle || `${x.issue.key} ${x.issue.summary} ${x.issue.assignee ?? ''} ${x.issue.status ?? ''}`.toLowerCase().includes(needle)))
+  const fol = follows.find((f) => f.id === view)
+  const base = all.filter((x) => (view === 'new' ? x.events.length > 0 : view === 'mine' ? !x.pinned && !x.via.length : view === 'pinned' ? x.pinned : fol ? x.via.includes(fol.label) : true))
+  const inView = base.filter((x) => !needle || `${x.issue.key} ${x.issue.summary} ${x.issue.assignee ?? ''} ${x.issue.status ?? ''} ${x.issue.sprint ?? ''}`.toLowerCase().includes(needle))
+  const groupN = (g: 'todo' | 'doing' | 'done') => inView.filter((x) => x.issue.category === g).length
+  const PRI_ORD: Record<string, number> = { highest: 0, high: 1, medium: 2, low: 3, lowest: 4 }
+  const shown = inView.filter((x) => group === 'all' || x.issue.category === group).sort((a, b) =>
+    sort === 'pri' ? (PRI_ORD[a.issue.priority.toLowerCase()] ?? 9) - (PRI_ORD[b.issue.priority.toLowerCase()] ?? 9) : b.issue.updated.localeCompare(a.issue.updated))
   const openItem = openKey ? all.find((x) => x.issue.key === openKey) : undefined
   // J / K chọn ticket kế / trước, P ghim, E đã xem (bỏ qua khi đang gõ)
   useEffect(() => {
@@ -72,7 +81,6 @@ export function JiraPage() {
     window.addEventListener('keydown', on)
     return () => window.removeEventListener('keydown', on)
   }, [bell])
-  const unseen = all.filter((x) => x.events.length)
   const qKey = ticketKey(q)
   const canPin = !!qKey && !all.some((x) => x.issue.key === qKey)
   const setWrite = async (id: string, on: boolean) => {
@@ -85,114 +93,181 @@ export function JiraPage() {
     catch (x) { toast({ kind: 'err', title: 'Không xóa được', detail: (x as Error).message }) }
   }
 
-  const follows = news.data?.follows ?? []
-  const removeFollow = async (id: string) => { try { await api.jiraFollow({ action: 'remove', id }); news.reload() } catch (x) { toast({ kind: 'err', title: 'Không bỏ theo dõi được', detail: (x as Error).message }) } }
-  const views = [['new', 'Có gì mới', unseen.length], ['mine', 'Việc của tôi', all.filter((x) => !x.pinned && !x.via.length).length], ['pinned', 'Đã ghim', all.filter((x) => x.pinned).length], ['all', 'Tất cả', all.length]] as const
+  const removeFollow = async (id: string) => { try { await api.jiraFollow({ action: 'remove', id }); if (view === id) setView('all'); news.reload() } catch (x) { toast({ kind: 'err', title: 'Không bỏ theo dõi được', detail: (x as Error).message }) } }
+  const viewInfo: Record<string, [string, string]> = {
+    new: ['Có gì mới', 'Thay đổi chưa xem trên ticket của bạn, đã ghim và đang theo dõi'],
+    mine: ['Việc của tôi', 'Giao cho bạn, chưa Done'],
+    pinned: ['Đã ghim', 'Ghim lưu trên máy, không ghi lên Jira'],
+    all: ['Tất cả', 'Mọi ticket đang theo dõi'],
+  }
+  const [title, sub] = fol ? [fol.label, fol.jql] : viewInfo[view] ?? viewInfo.all
+  const views = [
+    ['new', 'Có gì mới', unseen.length, <span key="i" className="size-2.5 rounded-full bg-behind" />],
+    ['mine', 'Việc của tôi', all.filter((x) => !x.pinned && !x.via.length).length, <span key="i" className="size-2.5 rounded-full border-[3px] border-ahead" />],
+    ['pinned', 'Đã ghim', all.filter((x) => x.pinned).length, <span key="i" className="text-behind">★</span>],
+    ['all', 'Tất cả', all.length, <span key="i" className="text-fg-mute">☰</span>],
+  ] as const
+  const row = ({ issue: i, pinned, via, events }: (typeof all)[number]) => (
+    <div key={i.key} role="listitem" className={'jtk' + (events.length ? ' unread' : '') + (openKey === i.key ? ' on' : '')} tabIndex={0} onClick={() => setOpenKey(i.key)}
+      onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) setOpenKey(i.key) }}>
+      <span className="dot" title={events.length ? 'Có thay đổi chưa xem' : undefined} />
+      <TypeBadge type={i.type} />
+      <span className="key">{i.key}</span>
+      <span className="sum" title={i.summary}>{i.summary}</span>
+      <Avatar name={i.assignee} />
+      <button className={'icon-btn ' + (pinned ? 'text-behind' : '')} aria-pressed={pinned} title={(pinned ? 'Bỏ ghim' : 'Ghim để theo dõi') + ' (P)'} aria-label={(pinned ? 'Bỏ ghim ' : 'Ghim ') + i.key} onClick={(e) => { e.stopPropagation(); void pin(i.key, !pinned) }}>{pinned ? '★' : '☆'}</button>
+      <div className="meta">
+        <StatusPill issue={i} />
+        {events.length > 0
+          ? <span><b>{events.map((e) => (e.kind === 'comment' ? '💬 ' : '') + e.text).join(' · ')}</b></span>
+          : <><Priority value={i.priority} />{i.sprint && <span>{i.sprint}</span>}{via.length > 0 && <span className="via">◎ {via.join(', ')}</span>}</>}
+        <span className="ml-auto flex-none">{relTime(i.updated)}</span>
+      </div>
+    </div>
+  )
+  const withNew = view !== 'new' && shown.some((x) => x.events.length) && shown.some((x) => !x.events.length)
 
   return (
     <>
     <SideSlot>
       <div className="side-group">
         <NavLabel>Xem</NavLabel>
-        {views.map(([id, label, n]) => <button key={id} className={'nav-item' + (view === id ? ' on' : '')} aria-pressed={view === id} onClick={() => setView(id)}>{label}<span className="nav-n">{n}</span></button>)}
+        {views.map(([id, label, n, ic]) => <button key={id} className={'jr-ri' + (view === id ? ' on' : '')} aria-pressed={view === id} onClick={() => { setView(id); setGroup('all') }}><span className="ic">{ic}</span><span className="lb">{label}</span><span className={'n' + (id === 'new' && n ? ' hot' : '')}>{n}</span></button>)}
       </div>
       {hasAcc && (
         <div className="side-group">
           <NavLabel action={<button className="ghost flex size-[22px] items-center justify-center" aria-label="Thêm theo dõi" title="Theo dõi người / JQL" onClick={() => setAddFollow(true)}><Icon name="plus" size={13} /></button>}>Theo dõi</NavLabel>
-          {follows.map((f) => (
-            <div key={f.id} className="group relative">
-              <span className="nav-item" title={f.jql}><span className="truncate">{f.label}</span></span>
-              <button className="ghost invisible absolute right-1 top-0.5 flex size-[22px] items-center justify-center focus-visible:visible group-hover:visible" aria-label={'Bỏ theo dõi ' + f.label} onClick={() => void removeFollow(f.id)}><Icon name="x" size={12} /></button>
-            </div>
-          ))}
+          {follows.map((f) => {
+            const mine = all.filter((x) => x.via.includes(f.label))
+            const news = mine.filter((x) => x.events.length).length
+            return (
+              <button key={f.id} className={'jr-ri' + (view === f.id ? ' on' : '')} aria-pressed={view === f.id} title={f.jql} onClick={() => { setView(f.id); setGroup('all') }}>
+                <span className="ic">{/assignee/i.test(f.jql) ? <Avatar name={f.label} size={16} /> : <span className="text-purple">#</span>}</span>
+                <span className="lb">{f.label}</span>
+                <span className="x" role="button" tabIndex={-1} aria-label={'Bỏ theo dõi ' + f.label} title="Bỏ theo dõi" onClick={(e) => { e.stopPropagation(); void removeFollow(f.id) }}>×</span>
+                <span className={'n' + (news ? ' hot' : '')}>{news || mine.length}</span>
+              </button>
+            )
+          })}
           {!follows.length && <span className="px-2 text-sm text-fg-mute">Chưa theo dõi ai</span>}
         </div>
       )}
-      <div className="side-group">
-        <NavLabel>Account</NavLabel>
-        {(accounts.data ?? []).map((a) => (
-          <div key={a.id} className="flex items-center gap-2 px-2 py-1 text-[12px]">
-            <span className="min-w-0 flex-1 truncate" title={`${a.kind === 'cloud' ? 'Cloud' : 'Server / DC'} · ${a.user} · …${a.tokenHint}`}>{a.name}</span>
-            <button className="btn sm" aria-pressed={a.write} title={a.write ? 'Đang cho phép ghi: bấm để về chỉ đọc' : 'Bật chuyển trạng thái, comment, ghi giờ'} onClick={() => (a.write ? void setWrite(a.id, false) : setAskWrite(a.id))}>{a.write ? '✎ ghi' : 'chỉ đọc'}</button>
-            <button className="ghost flex size-5 items-center justify-center" aria-label={'Xóa account ' + a.name} title="Xóa account và token khỏi máy" onClick={() => void remove(a.id)}><Icon name="x" size={11} /></button>
+      {(accounts.data ?? []).map((a) => (
+        <div key={a.id} className="jr-acc">
+          <div className="row">
+            <span className="min-w-0 truncate text-[12.5px] font-semibold" title={`${a.kind === 'cloud' ? 'Cloud' : 'Server / DC'} · ${a.user} · …${a.tokenHint}`}>{a.name}</span>
+            <span className="text-[11px] text-fg-mute">{a.kind === 'cloud' ? 'Cloud' : 'Server'}</span>
+            <button className="icon-btn sm ml-auto" aria-label={'Xóa account ' + a.name} title="Xóa account và token khỏi máy" onClick={() => void remove(a.id)}><Icon name="x" size={11} /></button>
           </div>
-        ))}
-      </div>
+          <small className="block truncate text-[11px] text-fg-mute">{a.user} · token …{a.tokenHint}</small>
+          <div className="row"><span>Cho phép ghi</span>
+            <button className="jr-switch ml-auto" role="switch" aria-checked={a.write} title="Chuyển trạng thái, comment, ghi giờ" aria-label={'Cho phép ghi cho ' + a.name} onClick={() => (a.write ? void setWrite(a.id, false) : setAskWrite(a.id))} />
+          </div>
+        </div>
+      ))}
     </SideSlot>
     <div className="relative flex min-h-0 flex-1">
-    <div className="page min-w-0" style={{ padding: '24px 28px', gap: 16 }}>
-      <header className="page-h !items-start">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h1>Jira</h1>
-          <span className="text-[12px] text-fg-mute">Ticket giao cho bạn và ticket đã ghim, kèm thay đổi chưa xem. Mặc định chỉ đọc; muốn chuyển trạng thái, comment, ghi giờ thì bật ghi cho account</span>
-        </div>
-        <div className="relative flex flex-none items-center gap-2">
-          <button className="icon-btn" aria-label="Thay đổi chưa xem" aria-expanded={bell} title="Thay đổi chưa xem" onClick={() => setBell(!bell)} style={{ border: '1px solid var(--border-strong)' }}>
-            <Icon name="bell" size={13} />{unseen.length > 0 && <span className="ml-1 font-mono text-[11px] text-behind">{unseen.length}</span>}
-          </button>
-          <button className="btn whitespace-nowrap" onClick={() => setAdding(true)}>+ Thêm account</button>
-          {bell && (
-            <div className="absolute top-9 right-0 z-30 flex max-h-[420px] w-[360px] flex-col gap-1 overflow-auto rounded-lg border border-border-pop bg-surface-2 p-2.5 shadow-[0_12px_32px_rgba(0,0,0,.5)]" role="dialog" aria-label="Thay đổi chưa xem">
-              {unseen.map(({ issue: i, events }) => (
-                <button key={i.key} className="ghost flex flex-col items-start gap-0.5 rounded px-1.5 py-1 text-left hover:bg-selected" onClick={() => { setOpenKey(i.key); setBell(false) }}>
-                  <span className="text-[12px] !text-fg"><span className="font-mono text-fg-mute">{i.key}</span> {i.summary}</span>
-                  {events.map((e, n) => <span key={n} className="text-[11.5px] text-fg-soft">{e.kind === 'comment' ? '💬 ' : '• '}{e.text}</span>)}
-                </button>
-              ))}
-              {!unseen.length && <span className="px-1 text-[12px] text-fg-mute">Không có thay đổi chưa xem.</span>}
-              <div className="mt-1 flex items-center gap-2 border-t border-line pt-2 text-[12px]">
-                <label className="flex items-center gap-1.5 text-fg-soft"><input type="checkbox" checked={notify} onChange={(e) => { setNotify(e.target.checked); try { localStorage.setItem('notify', e.target.checked ? '1' : '0') } catch { /* bỏ qua */ } }} />Thông báo hệ thống</label>
-                {unseen.length > 0 && <button className="btn sm ml-auto" onClick={() => { void seen(); setBell(false) }}>Đã xem tất cả</button>}
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="jr-lh">
+        <div className="flex items-center gap-2.5">
+          <div className="min-w-0">
+            <h1>{title}</h1>
+            <div className="truncate text-[12px] text-fg-mute" title={sub}>{sub}</div>
+          </div>
+          <div className="relative ml-auto flex flex-none items-center gap-2">
+            <button className="icon-btn jr-bell relative" style={{ width: 30, height: 30 }} aria-label="Thay đổi chưa xem" aria-expanded={bell} title="Thay đổi chưa xem" onClick={() => setBell(!bell)}>
+              <Icon name="bell" size={15} />{unseen.length > 0 && <span className="cnt">{unseen.length}</span>}
+            </button>
+            {hasAcc && <button className="btn whitespace-nowrap" onClick={news.reload} disabled={news.loading}><Icon name="refresh" size={12} /> Làm mới</button>}
+            <button className="btn whitespace-nowrap" onClick={() => setAdding(true)}>+ Thêm account</button>
+            {bell && (
+              <div className="absolute top-9 right-0 z-30 flex max-h-[420px] w-[340px] flex-col overflow-auto rounded-[10px] border border-border-pop bg-selected shadow-[0_16px_40px_rgba(0,0,0,.45)]" role="dialog" aria-label="Thay đổi chưa xem">
+                <div className="flex items-center gap-2 border-b border-border px-3 py-2.5 text-[12.5px] font-semibold">Thông báo{unseen.length > 0 && <button className="btn sm ghost ml-auto" onClick={() => { void seen(); setBell(false) }}>Đã xem tất cả</button>}</div>
+                {unseen.map(({ issue: i, events }) => (
+                  <button key={i.key} className="ghost flex flex-col items-start gap-0.5 border-b border-border px-3 py-2 text-left text-[12.5px] hover:bg-active" onClick={() => { setOpenKey(i.key); setBell(false) }}>
+                    <span className="font-mono text-[11.5px] text-fg-mute">{i.key} · {relTime(i.updated)}</span>
+                    <span className="max-w-full truncate !text-fg-soft">{events[0].text}{events.length > 1 && <span className="text-fg-mute"> +{events.length - 1}</span>}</span>
+                  </button>
+                ))}
+                {!unseen.length && <span className="px-3 py-2.5 text-[12.5px] text-fg-mute">Không có gì mới.</span>}
+                <div className="flex flex-col gap-2 px-3 py-2.5 text-[12px]">
+                  <label className="flex items-center justify-between gap-2">Thông báo hệ thống
+                    <button className="jr-switch" role="switch" aria-checked={notify} onClick={() => { const v = !notify; setNotify(v); try { localStorage.setItem('notify', v ? '1' : '0') } catch { /* bỏ qua */ } }} />
+                  </label>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
-      </header>
+        {hasAcc && (
+          <>
+            <div className="jr-search">
+              <span className="mag"><Icon name="search" size={13} /></span>
+              <input ref={search} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm mã, tiêu đề, người… hoặc dán link để ghim" aria-label="Tìm ticket"
+                onKeyDown={(e) => { if (e.key === 'Enter' && canPin && qKey) void pin(qKey, true).then(() => setQ('')) }} />
+              <span className="kbd">/</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {([['all', 'Tất cả', '', inView.length], ['todo', 'Cần làm', 'var(--fg-mute)', groupN('todo')], ['doing', 'Đang làm', 'var(--ahead)', groupN('doing')], ['done', 'Xong', 'var(--accent)', groupN('done')]] as const).map(([id, lb, c, n]) => (
+                <button key={id} className={'jr-fchip' + (group === id ? ' on' : '')} aria-pressed={group === id} onClick={() => setGroup(id)}>{c && <i style={{ background: c }} />}{lb} <span className="text-fg-mute">{n}</span></button>
+              ))}
+              <span className="ml-auto flex items-center gap-1.5 text-[12px] text-fg-mute">Sắp xếp
+                <select aria-label="Sắp xếp" value={sort} onChange={(e) => setSort(e.target.value as 'updated' | 'pri')} style={{ height: 24, fontSize: 12, padding: '0 6px' }}><option value="updated">Mới cập nhật</option><option value="pri">Ưu tiên</option></select>
+              </span>
+            </div>
+          </>
+        )}
+      </div>
       {adding && <JiraAccountModal onClose={() => setAdding(false)} onAdded={() => accounts.reload()} />}
       {askWrite && (
         <ConfirmDialog title="Cho phép ghi lên Jira?" confirmLabel="Bật ghi" danger={false} onClose={() => setAskWrite(null)} onConfirm={async () => { const ok = await setWrite(askWrite, true); if (ok) setAskWrite(null); return ok }}>
           <p className="text-[12.5px] leading-relaxed">DevDeck sẽ được chuyển trạng thái, gửi comment và ghi giờ làm trên ticket bằng token của account này. Mỗi thao tác đều ghi vào nhật ký (không lưu nội dung comment). Token cần quyền ghi trên Jira.</p>
         </ConfirmDialog>
       )}
-      <div className="flex max-w-[860px] flex-col gap-4">
+      <div className="jr-rows">
         {accounts.error && <ErrorBanner onRetry={accounts.reload}>{accounts.error}</ErrorBanner>}
-        {accounts.data && !accounts.data.length && <p className="empty">Chưa có account Jira. Bấm “+ Thêm account” để kết nối.</p>}
+        {accounts.data && !accounts.data.length && (
+          <div className="m-[18px] flex flex-col items-center gap-3 rounded-[10px] border border-border bg-surface px-6 py-12 text-center">
+            <Icon name="ticket" size={28} />
+            <b className="text-[15px]">Chưa có account Jira</b>
+            <p className="max-w-md text-[12.5px] leading-relaxed text-fg-mute">Thêm API token của Jira để theo dõi ticket của bạn, ticket đã ghim và nhận thông báo khi ticket đổi trạng thái hoặc có comment mới.</p>
+            <button className="btn primary" onClick={() => setAdding(true)}><Icon name="plus" size={13} />Thêm account</button>
+          </div>
+        )}
         {hasAcc && (
-          <section className="flex flex-col gap-2">
-            <input ref={search} type="search" className="!h-8 w-full" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm theo mã, tiêu đề, người, trạng thái — hoặc dán link / mã ticket để ghim  ( / )" aria-label="Tìm ticket"
-              onKeyDown={(e) => { if (e.key === 'Enter' && canPin && qKey) void pin(qKey, true).then(() => setQ('')) }} />
-            {canPin && qKey && <button className="btn sm self-start" onClick={() => void pin(qKey, true).then(() => setQ(''))}>Ghim {qKey} (Enter)</button>}
-            <JiraFollows accounts={accounts.data ?? []} follows={news.data?.follows ?? []} onChanged={news.reload} open={addFollow} onOpen={setAddFollow} hideList />
+          <>
+            <JiraFollows accounts={accounts.data ?? []} follows={follows} onChanged={news.reload} open={addFollow} onOpen={setAddFollow} hideList />
             {news.loading && !news.data && <Spinner label="Đang tải ticket…" />}
             {news.error && <ErrorBanner onRetry={news.reload}>{news.error}</ErrorBanner>}
             {news.data?.errors.map((e) => <div key={e.accountId} className="banner err">{e.name}: {e.error}</div>)}
-            {news.data && !shown.length && !news.data.errors.length && !canPin && <span className="text-[12.5px] text-fg-mute">Không có ticket nào khớp.</span>}
-            <div className="overflow-hidden rounded-[10px] border border-border bg-surface" role="list" aria-label="Danh sách ticket">
-            {shown.map(({ issue: i, pinned, via, events }) => (
-              <div key={i.key} role="listitem" className={'flex flex-col gap-0.5 border-b border-line px-3.5 py-2 last:border-b-0 ' + (openKey === i.key ? 'bg-selected' : 'hover:bg-[#1F2124]')}>
-                <div className="grid grid-cols-[8px_minmax(0,auto)_minmax(0,1fr)_auto_22px_26px] items-center gap-2.5 text-[13px]">
-                  <span className={'size-1.5 rounded-full ' + (events.length ? 'bg-behind' : 'bg-transparent')} title={events.length ? 'Có thay đổi chưa xem' : undefined} />
-                  <JiraKey issue={i} />
-                  <button className="ghost min-w-0 truncate text-left !text-fg" title={i.summary + ' — xem chi tiết'} onClick={() => setOpenKey(i.key)}>{i.summary}</button>
-                  <JiraStatus issue={i} writable={writable.has(i.accountId)} onChanged={news.reload} />
-                  <span className="flex size-5 items-center justify-center rounded-full bg-raised text-[10px] font-semibold text-fg-soft" title={i.assignee || 'Chưa giao'} aria-hidden="true">{(i.assignee || '?').trim().charAt(0).toUpperCase()}</span>
-                  <button className={'ghost flex size-6 items-center justify-center ' + (pinned ? 'text-behind' : 'text-fg-mute')} aria-pressed={pinned} title={pinned ? 'Bỏ ghim' : 'Ghim để theo dõi'} aria-label={(pinned ? 'Bỏ ghim ' : 'Ghim ') + i.key} onClick={() => void pin(i.key, !pinned)}>{pinned ? '★' : '☆'}</button>
-                </div>
-                <div className="truncate pl-[18px] text-[11.5px] text-fg-mute">
-                  {events.length > 0
-                    ? <span className="text-behind">{events.map((e) => e.text).join(' · ')}</span>
-                    : [i.priority, i.sprint, via.length ? 'Theo dõi: ' + via.join(', ') : ''].filter(Boolean).join(' · ') || i.status}
-                </div>
+            {canPin && qKey && (
+              <div className="mx-2 my-1.5 flex items-center gap-2.5 rounded-lg border border-dashed border-border-pop px-3 py-2.5 text-[12.5px]">📌 <span>Chưa theo dõi <span className="font-mono text-fg">{qKey}</span>.</span><button className="btn sm primary ml-auto" onClick={() => void pin(qKey, true).then(() => setQ(''))}>Ghim {qKey}</button></div>
+            )}
+            {news.data && !shown.length && !canPin && !news.data.errors.length && (
+              view === 'new' && !q
+                ? <div className="jr-empty"><b>✓ Đã xem hết</b>Khi ticket đổi trạng thái, có comment mới hay đổi người nhận, chúng sẽ hiện ở đây.</div>
+                : <div className="jr-empty"><b>Không có ticket nào khớp</b>Thử từ khoá khác, bỏ bộ lọc, hoặc dán link / mã ticket để ghim.</div>
+            )}
+            {shown.length > 0 && (
+              <div role="list" aria-label="Danh sách ticket">
+                {withNew
+                  ? <>
+                      <div className="jr-grp">Có thay đổi<span className="l" /></div>{shown.filter((x) => x.events.length).map(row)}
+                      <div className="jr-grp">Còn lại<span className="l" /></div>{shown.filter((x) => !x.events.length).map(row)}
+                    </>
+                  : <>
+                      {view === 'new' && <div className="jr-grp">{shown.length} ticket có thay đổi<span className="l" /><button className="btn sm ghost" onClick={() => void seen()}>✓ Đã xem tất cả</button></div>}
+                      {shown.map(row)}
+                    </>}
               </div>
-            ))}
-            </div>
-          </section>
+            )}
+          </>
         )}
       </div>
     </div>
     {openItem && (
-      <DetailDock pageKey="jira" mode={dockMode} open onClose={() => setOpenKey(null)} label={'Chi tiết ' + openItem.issue.key} minW={380} maxW={720} defW={460}>
-        <JiraPanel key={openItem.issue.key} issue={openItem.issue} events={openItem.events} onSeen={() => void seen(openItem.issue.key)} onClose={() => setOpenKey(null)} dock={{ mode: dockMode, onMode: setDockMode }} />
+      <DetailDock pageKey="jira" mode={dockMode} open onClose={() => setOpenKey(null)} label={'Chi tiết ' + openItem.issue.key} minW={380} maxW={720} defW={420}>
+        <JiraPanel key={openItem.issue.key} issue={openItem.issue} events={openItem.events} pinned={openItem.pinned} via={openItem.via} onPin={() => void pin(openItem.issue.key, !openItem.pinned)} onSeen={() => void seen(openItem.issue.key)} onClose={() => setOpenKey(null)} dock={{ mode: dockMode, onMode: setDockMode }} />
       </DetailDock>
     )}
     </div>

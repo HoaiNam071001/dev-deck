@@ -57,7 +57,7 @@ function Meter({ label, w, limit, onLimit, sub, showLeft, onReset }: {
   const pctLeft = Math.max(0, 100 - ratio * 100)
   let tier = limit || hasBaseline || w.used === 0 ? tierOf(ratio) : { label: 'Chưa đặt hạn mức', color: 'var(--fg-mute)' }
   // Chỉ so với đỉnh cá nhân (không phải hạn mức thật) thì đừng báo đỏ "chạm trần"
-  if (!limit && tier.label === 'Gần chạm trần') tier = { label: 'Gần đỉnh của bạn', color: 'var(--behind)' }
+  if (!limit && tier.label === 'Sắp hết') tier = { label: 'Gần đỉnh của bạn', color: 'var(--behind)' }
   const barColor = limit || hasBaseline ? tier.color : 'var(--ahead)'
 
   const openEdit = () => {
@@ -170,8 +170,46 @@ function AccountPicker({ profiles, value, onChange, reload }: { profiles: Claude
   )
 }
 
+/** Một ô hạn mức gọn (hàng thẻ ở đầu trang AI, theo design v2). pct = null khi chưa có thước đo (chưa đặt hạn mức, chưa có đỉnh). */
+interface LimCard { key: string; label: string; color?: string; pct: number | null; used: number; resetAt?: number }
+
+const TIER_CHIP: Record<string, string> = { light: 'chip-ok', moderate: 'chip-ok', heavy: 'chip-behind', max: 'chip-danger', idle: 'chip-muted' }
+
+function resetText(at?: number) {
+  if (!at) return ''
+  const ms = at - Date.now()
+  const d = new Date(at)
+  const when = ms < 864e5 ? d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleString('vi-VN', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+  return `reset ${when}${ms > 0 ? ` (sau ${left(ms)})` : ''}`
+}
+
+/** Tỉ lệ đã dùng so với hạn mức đặt tay, hoặc so với đỉnh lịch sử khi chưa đặt (giống `Meter`). */
+const pctOf = (w: WindowStat, limit?: number): number | null => {
+  const base = limit || (w.peak > w.used && w.peak > 0 ? w.peak : 0)
+  return base ? Math.min(100, (w.used / base) * 100) : null
+}
+
+function LimitCard({ c, onClick }: { c: LimCard; onClick: () => void }) {
+  const tier = c.pct === null ? null : tierOf(c.pct / 100)
+  const color = tier?.color ?? 'var(--fg-mute)'
+  return (
+    <button type="button" className="ulim" onClick={onClick} title="Bấm để chọn tài khoản / đặt hạn mức">
+      <span className="ulim-top">
+        <i className="pdot" style={{ background: c.color }} /><span className="truncate">{c.label}</span>
+        <span className={'chip ' + (tier ? TIER_CHIP[tier.id] : 'chip-muted')} style={{ height: 18 }}>{tier ? tier.label : 'Chưa đặt mức'}</span>
+        <span className="ulim-pct mono" style={{ color }}>{c.pct === null ? short(c.used) : c.pct.toFixed(0) + '%'}</span>
+      </span>
+      <span className="ulim-bar"><i style={{ width: (c.pct ?? 0) + '%', background: color }} /></span>
+      <span className="ulim-s truncate">
+        {c.pct === null ? 'bấm để đặt hạn mức' : <><b style={{ color }}>Còn {Math.max(0, 100 - c.pct).toFixed(0)}%</b>{c.resetAt ? ' · ' + resetText(c.resetAt) : ''}</>}
+      </span>
+    </button>
+  )
+}
+
 export function UsageWindows({ rows: allRows }: { rows: UsageRow[] }) {
-  const [open, setOpen] = usePersisted<boolean>('ai.usage.open', true, (v) => typeof v === 'boolean')
+  // Mặc định chỉ hiện hàng thẻ gọn; bấm một thẻ để mở phần chọn tài khoản / đặt hạn mức
+  const [open, setOpen] = usePersisted<boolean>('ai.usage.manage', false, (v) => typeof v === 'boolean')
   const [acct, setAcct] = usePersisted<string>('ai.claude.account', '', (v) => typeof v === 'string')
   const profilesLoad = useLoad(api.claudeAccounts, [], 0, 'claudeAccounts')
   const profiles = profilesLoad.data ?? []
@@ -194,25 +232,48 @@ export function UsageWindows({ rows: allRows }: { rows: UsageRow[] }) {
   const list = [...wins].sort((a, b) => order.indexOf(a.provider) - order.indexOf(b.provider))
   const dayTier = rank ? tierOf(rank.rank >= 0.9 ? 0.9 : rank.rank >= 0.6 ? 0.7 : rank.rank >= 0.25 ? 0.4 : rank.today ? 0.1 : 0) : null
 
+  const cards = useMemo(() => {
+    const out: LimCard[] = []
+    for (const w of list) {
+      const p = providerOf(w.provider)
+      const name = w.provider === 'claude' ? 'Claude' : p?.label ?? w.provider
+      if (w.provider === 'antigravity') {
+        const g = agy.gemini.week, c5 = agy.claudeGpt.five
+        if (c5.used > 0 || limits['agy.claude.five']?.limit) out.push({ key: 'agy5', label: 'Antigravity · 5 giờ', color: p?.color, pct: pctOf(c5, limits['agy.claude.five']?.limit), used: c5.used, resetAt: c5.resetAt })
+        if (g.used > 0 || limits['agy.gemini.week']?.limit) out.push({ key: 'agyw', label: 'Antigravity · Gemini tuần', color: p?.color, pct: pctOf(g, limits['agy.gemini.week']?.limit), used: g.used, resetAt: g.resetAt })
+        continue
+      }
+      const real = w.provider === 'claude' && acc && !acc.error ? acc : null
+      if (real) {
+        if (real.five) out.push({ key: 'c5', label: 'Claude · 5 giờ', color: p?.color, pct: real.five.pct, used: 0, resetAt: real.five.resetsAt ? new Date(real.five.resetsAt).getTime() : undefined })
+        if (real.week) out.push({ key: 'cw', label: 'Claude · tuần', color: p?.color, pct: real.week.pct, used: 0, resetAt: real.week.resetsAt ? new Date(real.week.resetsAt).getTime() : undefined })
+        continue
+      }
+      const lim = limits[w.provider] ?? {}
+      if (w.provider !== 'claude' && !w.week.used && !lim.five) continue
+      out.push({ key: w.provider + '5', label: name + ' · 5 giờ', color: p?.color, pct: pctOf(w.five, lim.five), used: w.five.used, resetAt: w.five.active ? w.five.resetAt : undefined })
+      if (w.provider === 'claude') out.push({ key: w.provider + 'w', label: name + ' · tuần', color: p?.color, pct: pctOf(w.week, lim.week), used: w.week.used })
+    }
+    return out
+  }, [list, agy, limits, acc])
+
+  if (!open) return (
+    <section className="ulims" aria-label="Hạn mức">
+      {cards.map((c) => <LimitCard key={c.key} c={c} onClick={() => setOpen(true)} />)}
+      {!cards.length && <button type="button" className="ulim" onClick={() => setOpen(true)}><span className="ulim-s">Chưa có dữ liệu hạn mức · bấm để đặt</span></button>}
+    </section>
+  )
+
   return (
     <section className="panel pad">
       <div className="panel-bar">
-        <button className="collapse-h" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <span className="collapse-ic" aria-hidden="true">{open ? '▾' : '▸'}</span><h2>Mức dùng hiện tại</h2>
+        <button className="collapse-h" aria-expanded="true" title="Thu gọn về hàng thẻ" onClick={() => setOpen(false)}>
+          <span className="collapse-ic" aria-hidden="true">▾</span><h2>Tài khoản &amp; hạn mức</h2>
         </button>
-        {open ? (
-          <span className="muted" style={{ fontSize: 'var(--text-sm)' }}>
-            Tính input + output + cache ghi (bỏ cache đọc){rank && dayTier ? <> · Hôm nay <b style={{ color: dayTier.color }}>{dayTier.label}</b>: {short(rank.today)}, nhiều hơn {(rank.rank * 100).toFixed(0)}% ngày trước (trung vị {short(rank.median)})</> : null}
-          </span>
-        ) : (
-          <span className="collapse-sum">
-            {acc && !acc.error && acc.five && <span style={{ color: tierOf(acc.five.pct / 100).color }}>Claude 5h <b>{acc.five.pct.toFixed(0)}%</b></span>}
-            {acc && !acc.error && acc.week && <span style={{ color: tierOf(acc.week.pct / 100).color }}>Claude tuần <b>{acc.week.pct.toFixed(0)}%</b></span>}
-            {rank && dayTier && <span style={{ color: dayTier.color }}>Hôm nay <b>{dayTier.label}</b></span>}
-          </span>
-        )}
+        <span className="muted" style={{ fontSize: 'var(--text-sm)' }}>
+          Tính input + output + cache ghi (bỏ cache đọc){rank && dayTier ? <> · Hôm nay <b style={{ color: dayTier.color }}>{dayTier.label}</b>: {short(rank.today)}, nhiều hơn {(rank.rank * 100).toFixed(0)}% ngày trước (trung vị {short(rank.median)})</> : null}
+        </span>
       </div>
-      {open && <>
       <div className="usage-grid">
         {list.map((w) => {
           const p = providerOf(w.provider)
@@ -270,9 +331,8 @@ export function UsageWindows({ rows: allRows }: { rows: UsageRow[] }) {
         {!list.length && <div className="empty">Chưa có dữ liệu</div>}
       </div>
       <p className="muted" style={{ margin: 0, fontSize: 'var(--text-sm)' }}>
-        <b style={{ color: 'var(--accent)' }}>● Nhẹ/Vừa</b> dưới 60% · <b style={{ color: 'var(--behind)' }}>● Nhiều</b> 60–85% · <b style={{ color: 'var(--danger)' }}>● Gần chạm trần</b> từ 85%. Antigravity không có API công khai: bấm <b>Khớp %</b> để nhập % còn lại và giờ reset từ bảng Usage của nó.
+        <b style={{ color: 'var(--accent)' }}>● Ổn</b> dưới 60% · <b style={{ color: 'var(--behind)' }}>● Cao</b> 60–85% · <b style={{ color: 'var(--danger)' }}>● Sắp hết</b> từ 85%. Antigravity không có API công khai: bấm <b>Khớp %</b> để nhập % còn lại và giờ reset từ bảng Usage của nó.
       </p>
-      </>}
     </section>
   )
 }

@@ -101,6 +101,7 @@ async function poll() {
   for (const c of [...mine.items, ...review.items]) byKey.set(c.key, byKey.get(c.key) ? { ...c, mine: c.mine || byKey.get(c.key)!.mine, reviewMe: c.reviewMe || byKey.get(c.key)!.reviewMe } : c)
   const all = [...byKey.values()]
   latest = all
+  setState({ crs: all })
   if (currentRoute() === '/remotes') markRemotesRead()
   else {
     const u = unreadThreads(readMark(), all)

@@ -122,10 +122,10 @@ export function providerWindows(rows: UsageRow[], now = Date.now()): ProviderWin
 export interface Tier { id: 'idle' | 'light' | 'moderate' | 'heavy' | 'max'; label: string; color: string }
 const TIERS: Tier[] = [
   { id: 'idle', label: 'Chưa dùng', color: 'var(--fg-mute)' },
-  { id: 'light', label: 'Nhẹ', color: 'var(--accent)' },
-  { id: 'moderate', label: 'Vừa', color: 'var(--accent)' },
-  { id: 'heavy', label: 'Nhiều', color: 'var(--behind)' },
-  { id: 'max', label: 'Gần chạm trần', color: 'var(--danger)' },
+  { id: 'light', label: 'Ổn', color: 'var(--accent)' },
+  { id: 'moderate', label: 'Ổn', color: 'var(--accent)' },
+  { id: 'heavy', label: 'Cao', color: 'var(--behind)' },
+  { id: 'max', label: 'Sắp hết', color: 'var(--danger)' },
 ]
 /** ratio = used / (hạn mức hoặc đỉnh cá nhân) */
 export function tierOf(ratio: number): Tier {

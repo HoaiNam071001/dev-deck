@@ -5,7 +5,7 @@ import { RefreshInfo, useRefreshMs } from '../components/RefreshInfo'
 import { SideSlot, StatusSlot } from '../components/Shell'
 import { StackedChart } from '../components/StackedChart'
 import { UsageWindows } from '../components/UsageWindows'
-import { ErrorBanner, Icon, Kpi, KpiStrip, NavLabel, Segmented, Select, ShareBar, Spinner } from '../components/ui'
+import { ErrorBanner, Icon, Kpi, KpiStrip, NavLabel, Segmented, ShareBar, Spinner } from '../components/ui'
 import { ShortNum } from '../components/ShortNum'
 import { dayKey, fmt, relTime } from '../lib/format'
 import { baseName } from '../lib/repo'
@@ -169,11 +169,11 @@ export function TokenPage() {
           </div>
         )}
         <div className="side-foot">
-          <span>Nguồn log</span>
+          <span className="text-[10.5px] font-semibold uppercase tracking-[.07em]">Nguồn log</span>
           {(sources.length ? sources : PROVIDERS.map((p) => ({ id: p.id, label: p.label, root: '', found: false, files: 0, rows: 0 }))).map((s) => (
             <span key={s.id} className="src" title={s.found ? `${s.root}
 ${s.files} file · ${s.rows} tin` : `Chưa thấy log${s.root ? ' tại ' + s.root : ''}`} style={{ opacity: s.found ? 1 : 0.5 }}>
-              <i className="pdot" style={{ background: providerOf(s.id)?.color }} />{s.label}{s.found ? <span className="mono"> · {fmt(s.rows)}</span> : <span> · chưa có</span>}
+              <i className="pdot" style={{ background: providerOf(s.id)?.color }} />{s.label}<span className="mono ml-auto text-[11px] text-fg-mute">{s.found ? fmt(s.rows) : 'chưa có'}</span>
             </span>
           ))}
         </div>
@@ -186,37 +186,30 @@ ${s.files} file · ${s.rows} tin` : `Chưa thấy log${s.root ? ' tại ' + s.ro
 
       <div className="page">
         <header className="page-h">
-          <div className="page-t">
+          <div className="flex min-w-0 flex-col gap-px">
             <h1>Token AI</h1>
-            <span className="muted">{rangeName} · {project || 'mọi dự án'}</span>
+            <span className="truncate text-[12px] text-fg-mute">{rangeName} · {project || 'mọi dự án'}</span>
           </div>
           <div className="page-tools">
-            <Select label="Nhà cung cấp" value={provider} onChange={setProvider}
-              options={[{ id: '', label: 'Tất cả' }, ...PROVIDERS.filter((p) => hasData(p.id) || provider === p.id).map((p) => ({ id: p.id as string, label: p.label }))]} />
-            {tab === 'chart' && <>
-            <select value={gran} onChange={(e) => setGran(Number(e.target.value))} aria-label="Độ chi tiết">
-              <option value="0">Tự động</option><option value="1">1 phút</option><option value="5">5 phút</option>
-              <option value="15">15 phút</option><option value="60">Theo giờ</option><option value="1440">Theo ngày</option>
+            <select aria-label="Nhà cung cấp" value={provider} onChange={(e) => setProvider(e.target.value as typeof provider)}>
+              {[{ id: '', label: 'Mọi nhà cung cấp' }, ...PROVIDERS.filter((p) => hasData(p.id) || provider === p.id).map((p) => ({ id: p.id as string, label: p.label }))].map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
             </select>
-            <select value={stack} onChange={(e) => setStack(e.target.value as 'type' | 'provider' | 'project' | 'line')} aria-label="Chia biểu đồ theo">
-              <option value="type">Theo loại token</option><option value="provider">Theo nhà cung cấp</option><option value="project">So sánh dự án</option><option value="line">Đường theo repo</option>
-            </select>
-            </>}
-            <button className="icon-btn" aria-label="Thông báo khi AI xong" title="Thông báo khi AI chạy xong" onClick={() => setNotifyOpen(true)}><Icon name="bell" size={13} /></button>
-            <button className="icon-btn" aria-label="Tải lại" title="Tải lại" onClick={reload} disabled={loading}><Icon name="refresh" size={13} spin={loading} /></button>
-            <button className="icon-btn" aria-label="Xuất CSV" title={tab === 'detail' ? 'Xuất CSV (bảng chi tiết)' : 'Xuất CSV (theo thời gian)'} onClick={exportCsv} disabled={!series.length}><Icon name="download" size={13} /></button>
+            <button className="icon-btn" aria-label="Thông báo khi AI xong" title="Thông báo khi AI chạy xong" onClick={() => setNotifyOpen(true)}><Icon name="bell" size={15} /></button>
+            <button className="icon-btn" aria-label="Xuất CSV" title={tab === 'detail' ? 'Xuất CSV (bảng chi tiết)' : 'Xuất CSV (theo thời gian)'} onClick={exportCsv} disabled={!series.length}><Icon name="download" size={15} /></button>
+            <button className="icon-btn" aria-label="Tải lại" title="Tải lại" onClick={reload} disabled={loading}><Icon name="refresh" size={15} spin={loading} /></button>
           </div>
         </header>
 
         {notifyOpen && <AiNotifyPanel onClose={() => setNotifyOpen(false)} />}
         {error && <ErrorBanner onRetry={reload}>Không đọc được dữ liệu: {error}</ErrorBanner>}
 
-        <Segmented label="Khoảng thời gian" value={range} onChange={setRange} options={RANGES.map(({ id, label }) => ({ id, label }))} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented label="Khoảng thời gian" value={range} onChange={setRange} options={RANGES.map(({ id, label }) => ({ id, label }))} />
+          <span className="ml-auto"><Segmented label="Mục xem" value={tab} onChange={setTab}
+            options={[{ id: 'chart', label: 'Tổng quan' }, { id: 'detail', label: 'Chi tiết', count: byProvider.length + byModel.length + byProject.length }]} /></span>
+        </div>
 
         <UsageWindows rows={provider ? all.filter((r) => r.provider === provider) : all} />
-
-        <Segmented label="Mục xem" value={tab} onChange={setTab}
-          options={[{ id: 'chart', label: 'Tổng quan' }, { id: 'detail', label: 'Chi tiết', count: byProvider.length + byModel.length + byProject.length }]} />
 
         {loading && !data && <Spinner label="Đang đọc log token…" />}
 
@@ -231,11 +224,19 @@ ${s.files} file · ${s.rows} tin` : `Chưa thấy log${s.root ? ' tại ' + s.ro
         </KpiStrip>
 
         <section className="panel pad">
-          <div className="panel-bar">
+          <div className="panel-bar flex-wrap gap-x-4 gap-y-2">
             <h2>Token theo {g >= 1440 ? 'ngày' : g === 60 ? 'giờ' : g + ' phút'}</h2>
-            <div className="legend">{(stack === 'project' || stack === 'line' ? projSeries : stack === 'provider' ? PROVIDERS.map((p) => ({ k: p.id, label: p.label, color: p.color })) : KEYS).map(({ k, label, color }) => stack === 'line'
+            <div className="legend mr-auto">{(stack === 'project' || stack === 'line' ? projSeries : stack === 'provider' ? PROVIDERS.map((p) => ({ k: p.id, label: p.label, color: p.color })) : KEYS).map(({ k, label, color }) => stack === 'line'
               ? <button key={k} type="button" className="ghost" aria-pressed={!hiddenSeries.includes(k)} title="Bấm để ẩn / hiện đường" style={{ opacity: hiddenSeries.includes(k) ? 0.4 : 1 }} onClick={() => setHiddenSeries((h) => (h.includes(k) ? h.filter((x) => x !== k) : [...h, k]))}><i style={{ background: color }} />{label}</button>
               : <span key={k}><i style={{ background: color }} />{label}</span>)}</div>
+            <div className="flex items-center gap-2">
+              <select value={gran} onChange={(e) => setGran(Number(e.target.value))} aria-label="Độ chi tiết" style={{ height: 30 }}>
+                <option value="0">Tự động</option><option value="1">1 phút</option><option value="5">5 phút</option>
+                <option value="15">15 phút</option><option value="60">Theo giờ</option><option value="1440">Theo ngày</option>
+              </select>
+              <Segmented label="Chia biểu đồ theo" value={stack} onChange={setStack}
+                options={[{ id: 'type', label: 'Loại token' }, { id: 'provider', label: 'Nhà cung cấp' }, { id: 'project', label: 'Dự án' }, { id: 'line', label: 'Theo repo' }]} />
+            </div>
           </div>
           <StackedChart data={series} g={g} by={stack} series={stack === 'line' ? projSeries.filter((x) => !hiddenSeries.includes(x.k)) : projSeries} />
         </section>

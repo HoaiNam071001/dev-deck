@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { api, useLoad } from '../api'
 import { Link, navigate, useRoute, type Route } from '../lib/router'
 import { useResizable } from '../lib/useResizable'
 import { bridge, MOD, type UpdateStatus } from '../lib/platform'
@@ -83,17 +84,18 @@ const NAV: { to: Route; label: string; icon: string; n: string }[] = [
 ]
 
 function TitleBar() {
-  const scanning = useStore((s) => s.scanning)
+  const route = useRoute()
+  const label = (NAV.find((n) => n.to === route) ?? NAV[0]).label
   const b = bridge()
   return (
     <header className={'titlebar' + (b?.platform === 'darwin' ? ' mac' : '')}>
-      <div className="tb-brand"><span className="logo">D</span><span>DevDeck</span></div>
+      <div className="tb-brand">DevDeck · <b>{label}</b></div>
       <div className="tb-center">
         <button className="tb-search" onClick={() => openPalette()}>
-          <Icon name="search" size={13} />Tìm repo, dự án hoặc chạy lệnh…<span className="tb-key">{MOD}K</span>
+          <Icon name="search" size={13} />Tìm lệnh, repo, ticket, trang…<span className="tb-key">{MOD}K</span>
         </button>
       </div>
-      <div className="tb-state"><span className={'dot ' + (scanning ? 'busy' : 'ok')} />{scanning ? 'Đang quét…' : 'Sẵn sàng'}</div>
+      <div className="tb-state" />
       {b?.close && b.platform !== 'darwin' && (   // macOS đã có 3 nút tròn hệ thống ở góc trái
         <div className="wc-group">
           <button className="wc" aria-label="Thu nhỏ" onClick={() => b.minimize?.()}><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10" stroke="currentColor" /></svg></button>
@@ -105,7 +107,7 @@ function TitleBar() {
   )
 }
 
-const SIDE_MIN = 160, SIDE_MAX = 420, SIDE_DEFAULT = 200
+const SIDE_MIN = 160, SIDE_MAX = 420, SIDE_DEFAULT = 216
 
 function Sidebar({ slotRef }: { slotRef: (el: HTMLElement | null) => void }) {
   const route = useRoute()
@@ -113,6 +115,8 @@ function Sidebar({ slotRef }: { slotRef: (el: HTMLElement | null) => void }) {
   const remoteUnread = useStore((s) => s.remoteUnread)
   const jiraUnread = useStore((s) => s.jiraUnread)
   const waiting = useStore((s) => s.reviewQueue.waiting)
+  const jobs = useLoad(api.jobs, [], 60000, 'jobs')
+  const jobCount = jobs.data?.jobs.length ?? 0
   useEffect(() => { if (route === '/remotes') markRemotesRead() }, [route])
   const cur = NAV.find((n) => n.to === route) ?? NAV[0]
   // Độ rộng panel trái nhớ riêng từng trang; khóa chung cũ dùng làm mặc định để không mất cài đặt trước đây
@@ -127,6 +131,7 @@ function Sidebar({ slotRef }: { slotRef: (el: HTMLElement | null) => void }) {
             <Icon name={n.icon} size={19} />
             {n.to === '/git' && attention > 0 && <span className="rail-badge" title="Repo có thay đổi hoặc lệch remote">{attention}</span>}
             {n.to === '/remotes' && route !== '/remotes' && remoteUnread > 0 && <span className="rail-badge" title="Thread review mới chưa xem">{remoteUnread > 99 ? '99+' : remoteUnread}</span>}
+            {n.to === '/jobs' && jobCount > 0 && <span className="rail-badge" title="Job đang chạy">{jobCount > 99 ? '99+' : jobCount}</span>}
             {n.to === '/jira' && route !== '/jira' && jiraUnread > 0 && <span className="rail-badge" title="Ticket Jira có thay đổi chưa xem">{jiraUnread > 99 ? '99+' : jiraUnread}</span>}
             {n.to === '/remotes' && route !== '/remotes' && remoteUnread === 0 && waiting > 0 && <span className="rail-badge" title="MR / PR đang chờ bạn review">{waiting > 99 ? '99+' : waiting}</span>}
           </Link>
@@ -134,7 +139,6 @@ function Sidebar({ slotRef }: { slotRef: (el: HTMLElement | null) => void }) {
       </nav>
       {/* Panel trái: danh sách riêng của tab đang mở (thư mục, repo ghim…) */}
       <aside className="sidebar" aria-label={'Danh sách của ' + cur.label} style={{ width: w }}>
-        <div className="side-title">{cur.label}</div>
         <div className="side-slot" ref={slotRef} />
       </aside>
       <div className={'side-resize' + (dragging ? ' dragging' : '')} aria-label={'Đổi độ rộng panel trái (nhớ riêng trang ' + cur.label + ')'} {...handleProps} />
