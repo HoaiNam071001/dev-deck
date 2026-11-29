@@ -35,3 +35,13 @@ console.log('ok jobs port')
 const { _test: rt3 } = require('./runner')
 assert.ok(!rt3.NAME_RE.test('-rf') && rt3.NAME_RE.test('test:unit') && rt3.NAME_RE.test('build-all'))
 console.log('ok jobs name')
+
+const { _test: rp } = require('./reporter')
+const orig = 'export PATH="$HOME/bin:$PATH"\nalias ll="ls -l"\n'
+const on = rp.withRcBlock(orig, true)
+assert.ok(on.startsWith(orig.trim()) && rp.rcHasBlock(on) && on.includes('--require='))
+assert.strictEqual(rp.withRcBlock(on, true), on, 'bật hai lần không nhân đôi khối')
+assert.strictEqual(rp.withRcBlock(on, false), orig, 'tắt trả đúng nội dung cũ')
+assert.strictEqual(rp.withRcBlock('', true).split('devdeck >>>').length, 2)
+assert.strictEqual(rp.withRcBlock(null, false), '')
+console.log('ok jobs rc block')

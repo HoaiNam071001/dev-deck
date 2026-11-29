@@ -57,11 +57,30 @@ function removePackage(folder) {
   if (path.basename(dir) === PKG && fs.existsSync(path.join(dir, 'index.mjs'))) fs.rmSync(dir, { recursive: true, force: true })
 }
 
-// ---- NODE_OPTIONS (biến môi trường mức người dùng, chỉ Windows) ----
+// ---- NODE_OPTIONS (Windows: biến môi trường người dùng; macOS / Linux: khối trong ~/.zshrc) ----
 const ps = (script, env = {}) => new Promise((resolve, reject) => {
   execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
     { windowsHide: true, timeout: 20000, env: { ...process.env, ...env } }, (err, stdout, stderr) => (err ? reject(new Error((stderr || err.message).trim())) : resolve(stdout.trim())))
 })
+// macOS / Linux: một khối có đánh dấu trong ~/.zshrc (gỡ sạch được, không đụng phần còn lại của file)
+const RC = path.join(os.homedir(), '.zshrc')
+const BEGIN = '# >>> devdeck >>>'
+const END = '# <<< devdeck <<<'
+const BLOCK_RE = new RegExp(`\\n?${BEGIN}[\\s\\S]*?${END}\\n?`, 'g')
+const rcBlock = () => `${BEGIN}\n# DevDeck: "vitest run" tự có tiến độ (tắt trong DevDeck › Job)\nexport NODE_OPTIONS="${'${NODE_OPTIONS:+$NODE_OPTIONS }'}${ourToken().replace(/(["\\$`])/g, '\\$1')}"\n${END}\n`
+const withRcBlock = (text, on) => {
+  const rest = String(text || '').replace(BLOCK_RE, '\n').replace(/\n{3,}/g, '\n\n').replace(/\n+$/, '')
+  return on ? (rest ? rest + '\n\n' : '') + rcBlock() : (rest ? rest + '\n' : '')
+}
+const rcHasBlock = (text) => String(text || '').includes(BEGIN) && String(text || '').includes(END)
+const setRc = (on) => {
+  const cur = read(RC)
+  const next = withRcBlock(cur, on)
+  if (cur === null && !on) return
+  if (cur !== null && !fs.existsSync(RC + '.devdeck.bak')) fs.copyFileSync(RC, RC + '.devdeck.bak')
+  fs.writeFileSync(RC, next)
+}
+
 const getUserNodeOptions = () => (process.platform === 'win32' ? ps("[Environment]::GetEnvironmentVariable('NODE_OPTIONS','User')") : Promise.resolve(process.env.NODE_OPTIONS || ''))
 const setUserNodeOptions = (value) => ps(
   "if ([string]::IsNullOrEmpty($env:DD_NODE_OPTIONS)) { [Environment]::SetEnvironmentVariable('NODE_OPTIONS', $null, 'User') } else { [Environment]::SetEnvironmentVariable('NODE_OPTIONS', $env:DD_NODE_OPTIONS, 'User') }",
@@ -87,8 +106,9 @@ async function status(trackedFolders) {
   try { nodeOptions = (await getUserNodeOptions()) || '' } catch (e) { error = e.message }
   // Đang bật mà file nạp trước ở ~/.devdeck là bản cũ thì tự cập nhật (DevDeck sở hữu file này)
   if (hasOurs(nodeOptions) && read(PRELOAD) !== read(PRELOAD_SRC)) { try { fs.copyFileSync(PRELOAD_SRC, PRELOAD) } catch { /* giữ bản cũ */ } }
+  const win = process.platform === 'win32'
   return {
-    supported: process.platform === 'win32', folders, nodeOptions, enabled: hasOurs(nodeOptions),
+    supported: true, platform: win ? 'win32' : 'unix', rcFile: win ? undefined : RC, folders, nodeOptions, enabled: win ? hasOurs(nodeOptions) : rcHasBlock(read(RC)),
     preloadReady: read(PRELOAD) === read(PRELOAD_SRC) && read(PRELOAD) !== null, preload: PRELOAD, error,
   }
 }
@@ -107,14 +127,14 @@ async function setup(body, trackedFolders) {
     }
     saveState(state)
   } else if (action === 'enable') {
-    if (process.platform !== 'win32') throw new Error('Chỉ hỗ trợ Windows')
     fs.mkdirSync(DIR, { recursive: true })
     fs.copyFileSync(PRELOAD_SRC, PRELOAD)
+    if (process.platform !== 'win32') { setRc(true); log('enableNodeOptions', { file: RC }); return status(trackedFolders) }
     const cur = (await getUserNodeOptions()) || ''
     await setUserNodeOptions(withOurs(cur, true))
     log('enableNodeOptions', { before: cur })
   } else if (action === 'disable') {
-    if (process.platform !== 'win32') throw new Error('Chỉ hỗ trợ Windows')
+    if (process.platform !== 'win32') { setRc(false); log('disableNodeOptions', { file: RC }); return status(trackedFolders) }
     const cur = (await getUserNodeOptions()) || ''
     await setUserNodeOptions(withOurs(cur, false))
     log('disableNodeOptions', { before: cur })
@@ -122,4 +142,4 @@ async function setup(body, trackedFolders) {
   return status(trackedFolders)
 }
 
-module.exports = { status, setup, _test: { withOurs, hasOurs, packageState, checkFolder, ourToken } }
+module.exports = { status, setup, _test: { withRcBlock, rcHasBlock, withOurs, hasOurs, packageState, checkFolder, ourToken } }

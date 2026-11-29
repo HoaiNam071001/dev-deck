@@ -75,14 +75,14 @@ export function ReporterSetup({ onClose }: { onClose: () => void }) {
           <section className="flex flex-col gap-2">
             <div>
               <div className="font-semibold">2 · Tự thêm cờ khi chạy <span className="mono">vitest run</span> (khuyên dùng)</div>
-              <div className="text-[12px] text-fg-mute">Đặt biến môi trường <span className="mono">NODE_OPTIONS</span> của tài khoản Windows để lệnh <span className="mono">vitest run</span> (tay hay AI gõ) tự có tiến độ, khỏi gõ cờ hay sửa vite.config. Chỉ có tác dụng với project tìm thấy gói ở bước 1; project khác chạy như cũ.</div>
+              <div className="text-[12px] text-fg-mute">{data?.platform === 'unix' ? <>Thêm một khối vào <span className="mono">{data.rcFile || '~/.zshrc'}</span> để đặt <span className="mono">NODE_OPTIONS</span> trong terminal, </> : <>Đặt biến môi trường <span className="mono">NODE_OPTIONS</span> của tài khoản Windows </>}để lệnh <span className="mono">vitest run</span> (tay hay AI gõ) tự có tiến độ, khỏi gõ cờ hay sửa vite.config. Chỉ có tác dụng với project tìm thấy gói ở bước 1; project khác chạy như cũ.</div>
             </div>
             {data && !data.supported && <div className="banner">Bước này chỉ hỗ trợ Windows. Bạn vẫn có thể dùng bước 1 rồi thêm cờ <span className="mono">--reporter=devdeck-reporter</span> vào lệnh.</div>}
             {data?.supported && (
               <div className="rounded-[7px] border border-border bg-bg p-3">
                 <div className="flex items-center gap-2">
                   <Chip tone={data.enabled ? 'ok' : 'muted'}>{data.enabled ? 'Đang bật' : 'Đang tắt'}</Chip>
-                  <span className="text-fg-mute">NODE_OPTIONS hiện tại: <span className="mono text-fg-soft">{data.nodeOptions || '(trống)'}</span></span>
+                  <span className="text-fg-mute">NODE_OPTIONS hiện tại{data.platform === 'unix' ? ' của DevDeck' : ''}: <span className="mono text-fg-soft">{data.nodeOptions || '(trống)'}</span></span>
                   <span className="ml-auto flex-none">
                     {data.enabled
                       ? <button className="btn !h-7" disabled={busy !== null} onClick={() => void run('off', { action: 'disable' }, 'Đã tắt tự thêm cờ')}>Tắt</button>
@@ -91,6 +91,7 @@ export function ReporterSetup({ onClose }: { onClose: () => void }) {
                 </div>
                 <ul className="mt-2 list-disc pl-5 text-[12px] text-fg-mute">
                   <li>Giữ nguyên các giá trị <span className="mono">NODE_OPTIONS</span> bạn đã đặt; tắt chỉ bỏ phần của DevDeck.</li>
+                  {data.platform === 'unix' && <li>Chỉ sửa khối giữa <span className="mono"># &gt;&gt;&gt; devdeck &gt;&gt;&gt;</span> và <span className="mono"># &lt;&lt;&lt; devdeck &lt;&lt;&lt;</span>; lần đầu có sao lưu <span className="mono">.zshrc.devdeck.bak</span>. Ứng dụng mở từ Dock không đọc <span className="mono">.zshrc</span>, nhưng script chạy từ tab Script của DevDeck vẫn tự có tiến độ.</li>}
                   <li>Cần <b className="text-fg-soft">mở lại terminal, VS Code và DevDeck</b> để có hiệu lực.</li>
                   <li>Lệnh có sẵn cờ <span className="mono">--reporter</span> thì giữ nguyên; muốn tắt tạm một lần thì đặt <span className="mono">DEVDECK_NO_REPORTER=1</span>.</li>
                   <li>Cờ tự thêm thay các reporter khai báo trong vite.config cho lần chạy đó.</li>

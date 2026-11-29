@@ -168,6 +168,7 @@ export interface JobsResponse { supported: boolean; at: string; folders: string[
 /** Trạng thái cài reporter tiến độ dùng chung. state: none = chưa cài · ok = bản mới nhất · outdated = bản cũ · missing = thư mục không còn. */
 export interface ReporterStatus {
   supported: boolean
+  platform?: 'win32' | 'unix'; rcFile?: string
   folders: { path: string; state: 'none' | 'ok' | 'outdated' | 'missing'; tracked: boolean }[]
   nodeOptions: string; enabled: boolean; preloadReady: boolean; preload: string; error?: string
 }
