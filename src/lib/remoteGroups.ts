@@ -1,4 +1,4 @@
-import type { ChangeRequest } from '../types'
+import type { ChangeRequest, RepoOwner } from '../types'
 import { unresolved } from '../components/RemoteBits'
 
 export type GroupBy = 'project' | 'target' | 'author' | 'none'
@@ -58,7 +58,7 @@ function stats(g: Omit<CrGroup, 'threads' | 'ciFail' | 'conflicts' | 'newest'> &
   }
 }
 
-export interface ProjectEntry { key: string; name: string; parent: string; provider: ChangeRequest['provider']; accountId: string; count: number; threads: number; ciFail: number }
+export interface ProjectEntry { key: string; name: string; parent: string; provider: ChangeRequest['provider']; accountId: string; owner?: RepoOwner; count: number; threads: number; ciFail: number }
 
 /** Danh sách project xuất hiện trong dữ liệu hiện có, cho panel trái. */
 export function projectsOf(list: ChangeRequest[]): ProjectEntry[] {
@@ -71,4 +71,19 @@ export function projectsOf(list: ChangeRequest[]): ProjectEntry[] {
     if (c.state === 'opened') { e.threads += unresolved(c); if (c.ci === 'failed') e.ciFail++ }
   }
   return [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+}
+
+export const OWNER_GROUPS: { id: RepoOwner; label: string; hint: string }[] = [
+  { id: 'mine', label: 'Của tôi', hint: 'Repo thuộc chính account này' },
+  { id: 'org', label: 'Tổ chức / nhóm', hint: 'Repo của tổ chức hoặc group tôi là thành viên' },
+  { id: 'other', label: 'Của người khác', hint: 'Repo cá nhân của người khác, tôi chỉ cộng tác' },
+]
+
+/** Chia project theo chủ sở hữu (giữ thứ tự gốc trong mỗi nhóm). Project chưa biết chủ nằm ở nhóm cuối để không bị mất. */
+export function groupByOwner<T extends { owner?: RepoOwner }>(list: T[]): { id: RepoOwner | 'unknown'; label: string; hint: string; items: T[] }[] {
+  const out = OWNER_GROUPS.map((g) => ({ ...g, items: list.filter((p) => p.owner === g.id) }))
+  const unknown = list.filter((p) => !p.owner)
+  const res: { id: RepoOwner | 'unknown'; label: string; hint: string; items: T[] }[] = out.filter((g) => g.items.length)
+  if (unknown.length) res.push({ id: 'unknown', label: 'Chưa rõ chủ', hint: 'Chưa tải được thông tin chủ sở hữu', items: unknown })
+  return res
 }

@@ -294,3 +294,19 @@ describe('token theo nhánh / phiên', () => {
     expect(s[0]).toMatchObject({ session: 'S', branches: ['a', 'b'], msgs: 2, start: '2026-01-01T10:00:00Z', end: '2026-01-01T11:00:00Z' })
   })
 })
+
+describe('groupByOwner / filterRepos', () => {
+  it('chia theo chủ sở hữu, chưa rõ chủ nằm cuối', async () => {
+    const { groupByOwner } = await import('./remoteGroups')
+    const g = groupByOwner([{ n: 1, owner: 'other' as const }, { n: 2, owner: 'mine' as const }, { n: 3 }, { n: 4, owner: 'mine' as const }])
+    expect(g.map((x) => [x.id, x.items.length])).toEqual([['mine', 2], ['other', 1], ['unknown', 1]])
+  })
+  it('lọc và sắp xếp repo', async () => {
+    const { filterRepos } = await import('../components/RemoteRepos')
+    const r = (project: string, owner: 'mine' | 'org' | 'other', stars: number, updatedAt: string) => ({ accountId: 'a', provider: 'github' as const, project, url: null, description: '', private: false, fork: false, stars, language: null, updatedAt, owner, ownerName: '', local: null })
+    const list = [r('me/a', 'mine', 1, '2026-01-01'), r('org/b', 'org', 9, '2026-03-01'), r('x/c', 'other', 5, '2026-02-01')]
+    expect(filterRepos(list, 'all', '', 'updated').map((x) => x.project)).toEqual(['org/b', 'x/c', 'me/a'])
+    expect(filterRepos(list, 'mine', '', 'name').map((x) => x.project)).toEqual(['me/a'])
+    expect(filterRepos(list, 'all', 'C', 'stars').map((x) => x.project)).toEqual(['x/c'])
+  })
+})

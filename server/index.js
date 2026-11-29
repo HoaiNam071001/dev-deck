@@ -213,6 +213,7 @@ async function api(req, res, url) {
       return json(res, 200, await remotes.listChangeRequests({ account: q.get('account') || 'all', scope: q.get('scope') || 'mine', state: q.get('state') || 'opened' }))
     }
     if (url.pathname === '/api/remotes/for-branch') return json(res, 200, await remotes.forBranch({ remotes: url.searchParams.getAll('remote'), branch: url.searchParams.get('branch') || '' }))
+    if (url.pathname === '/api/remotes/repositories') return json(res, 200, await remotes.repositories({ account: url.searchParams.get('account') || 'all' }))
     if (url.pathname === '/api/remotes/branches') return json(res, 200, await remotes.branches({ account: url.searchParams.get('account') || '', project: url.searchParams.get('project') || '' }))
     if (url.pathname === '/api/remotes/pipelines') return json(res, 200, await remotes.pipelines({ account: url.searchParams.get('account') || '', project: url.searchParams.get('project') || '' }))
     if (url.pathname === '/api/remotes/pipeline-jobs') return json(res, 200, await remotes.pipelineJobs({ account: url.searchParams.get('account') || '', project: url.searchParams.get('project') || '', id: url.searchParams.get('id') || '' }))

@@ -64,19 +64,29 @@ function toCR(acc, p, me) {
   }
 }
 
-/** Mọi repo tôi có quyền (không archived), tối đa 300, mới đẩy nhất trước. Dạng "owner/name". */
-async function repos(acc) {
+/** Chủ sở hữu theo account: mine = repo của chính tôi · org = thuộc tổ chức · other = repo cá nhân của người khác (tôi chỉ cộng tác). */
+const ownerKind = (login, type, me) => (String(login).toLowerCase() === String(me).toLowerCase() ? 'mine' : type === 'Organization' ? 'org' : 'other')
+
+/** Mọi repo tôi có quyền (không archived), tối đa 300, mới đẩy nhất trước, kèm thông tin như trang Repositories của GitHub. */
+async function repoInfos(acc) {
   const out = []
   let after = null
   for (let i = 0; i < 3; i++) {
-    const r = await gql(acc, 'query($after: String) { viewer { repositories(first: 100, after: $after, isArchived: false, orderBy: { field: PUSHED_AT, direction: DESC }, ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]) { nodes { nameWithOwner } pageInfo { hasNextPage endCursor } } } }', { after })
+    const r = await gql(acc, `query($after: String) { viewer { repositories(first: 100, after: $after, isArchived: false, orderBy: { field: PUSHED_AT, direction: DESC }, ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]) { nodes {
+      nameWithOwner url description isPrivate isFork stargazerCount pushedAt primaryLanguage { name } owner { login __typename } } pageInfo { hasNextPage endCursor } } } }`, { after })
     const c = r?.viewer?.repositories
-    out.push(...(c?.nodes || []).map((n) => n.nameWithOwner).filter((n) => REPO_RE.test(n)))
+    for (const n of c?.nodes || []) {
+      if (!REPO_RE.test(n.nameWithOwner)) continue
+      out.push({ project: n.nameWithOwner, url: n.url || null, description: n.description || '', private: !!n.isPrivate, fork: !!n.isFork,
+        stars: n.stargazerCount ?? 0, language: n.primaryLanguage?.name || null, updatedAt: n.pushedAt || null, owner: ownerKind(n.owner?.login, n.owner?.__typename, acc.user), ownerName: n.owner?.login || '' })
+    }
     if (!c?.pageInfo?.hasNextPage) break
     after = c.pageInfo.endCursor
   }
   return out
 }
+/** Mọi repo tôi có quyền, dạng "owner/name". */
+const repos = async (acc) => (await repoInfos(acc)).map((r) => r.project)
 
 const SAFE_LOGIN = /^[A-Za-z0-9][A-Za-z0-9-]*(\[bot\])?$/
 
@@ -247,4 +257,4 @@ function parseKey(key) {
   return [m[1], m[2], Number(num)]
 }
 
-module.exports = { whoami, repos, list, byBranch, byProject, branches, pipelines, pipelineJobs, detail, parseKey, resolveThread, replyThread, retryPipeline, approve, merge, createChangeRequest }
+module.exports = { whoami, repos, repoInfos, list, byBranch, byProject, branches, pipelines, pipelineJobs, detail, parseKey, resolveThread, replyThread, retryPipeline, approve, merge, createChangeRequest }

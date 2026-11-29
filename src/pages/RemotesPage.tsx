@@ -3,6 +3,7 @@ import { api, useLoad } from '../api'
 import { JiraTags } from '../components/JiraChip'
 import { RemoteAccountModal } from '../components/RemoteAccountModal'
 import { RemoteBranches } from '../components/RemoteBranches'
+import { RemoteRepos } from '../components/RemoteRepos'
 import { RemoteQueue } from '../components/RemoteQueue'
 import { RemotePipelines } from '../components/RemotePipelines'
 import { DetailDock, useDockMode } from '../components/DetailDock'
@@ -14,14 +15,14 @@ import { Chip, ErrorBanner, Icon, Kpi, KpiStrip, NavLabel, Segmented, Spinner } 
 import { Avatar } from '../components/JiraBits'
 import { relTime } from '../lib/format'
 import { usePersisted } from '../lib/persist'
-import { GROUP_BYS, groupChangeRequests, projectKey, projectsOf, splitPath, type CrGroup, type GroupBy, type ProjectEntry } from '../lib/remoteGroups'
+import { GROUP_BYS, groupByOwner, groupChangeRequests, projectKey, projectsOf, splitPath, type CrGroup, type GroupBy, type ProjectEntry } from '../lib/remoteGroups'
 import { setState as setStore, toast, useStore } from '../lib/store'
 import type { ChangeRequest, CrScope, CrState } from '../types'
 
 const SCOPES: CrScope[] = ['mine', 'review', 'assigned', 'all']
 const STATES: CrState[] = ['opened', 'merged', 'closed']
-type Tab = 'mr' | 'queue' | 'branches' | 'pipelines'
-const TABS: Tab[] = ['mr', 'queue', 'branches', 'pipelines']
+type Tab = 'mr' | 'queue' | 'branches' | 'pipelines' | 'repos'
+const TABS: Tab[] = ['mr', 'queue', 'branches', 'pipelines', 'repos']
 const isStrArr = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string')
 /** Số MR hiển thị tối đa của một nhóm trước khi bấm "Xem thêm". */
 const GROUP_LIMIT = 8
@@ -106,9 +107,10 @@ export function RemotesPage() {
   const [hiddenArr, setHiddenArr] = usePersisted<string[]>('remotes.hidden', [], isStrArr)
   const [collapsedArr, setCollapsedArr] = usePersisted<string[]>('remotes.collapsed', [], isStrArr)
   const [tab, setTab] = usePersisted<Tab>('remotes.tab', 'mr', (v) => TABS.includes(v as Tab))
+  const [collapsedOwners, setCollapsedOwners] = usePersisted<string[]>('remotes.collapsedOwners', [], (v) => Array.isArray(v))
   const [project, setProject] = usePersisted<string | null>('remotes.project', null, (v) => v === null || typeof v === 'string')
   // Project đã từng thấy: giữ trong danh sách bên trái dù bộ lọc hiện tại không có MR nào, để đổi phạm vi không làm mất / đổi project đang chọn
-  const [known, setKnown] = usePersisted<Record<string, Pick<ProjectEntry, 'name' | 'parent' | 'provider' | 'accountId'>>>('remotes.knownProjects', {}, (v) => !!v && typeof v === 'object' && !Array.isArray(v))
+  const [known, setKnown] = usePersisted<Record<string, Pick<ProjectEntry, 'name' | 'parent' | 'provider' | 'accountId' | 'owner'>>>('remotes.knownProjects', {}, (v) => !!v && typeof v === 'object' && !Array.isArray(v))
   const [hiddenOpen, setHiddenOpen] = useState(false)
   const [expandedGroups, setExpandedGroups] = useState<string[]>([])
   const [query, setQuery] = usePersisted<string>('remotes.query', '', (v) => typeof v === 'string')
@@ -143,9 +145,12 @@ export function RemotesPage() {
   // Danh sách project cố định: chỉ thêm khi thấy project mới, không đổi thứ tự theo bộ lọc
   useEffect(() => {
     const fresh = projectsOf(all).filter((p) => !known[p.key])
-    const extra = (crs.data?.projects ?? []).map((r) => ({ key: `${r.accountId}|${r.project}`, ...splitPath(r.project), provider: r.provider, accountId: r.accountId })).filter((p) => !known[p.key] && !fresh.some((f) => f.key === p.key))
-    const add = [...fresh, ...extra]
-    if (add.length) setKnown({ ...known, ...Object.fromEntries(add.map((p) => [p.key, { name: p.name, parent: p.parent, provider: p.provider, accountId: p.accountId }])) })
+    const listed = (crs.data?.projects ?? []).map((r) => ({ key: `${r.accountId}|${r.project}`, ...splitPath(r.project), provider: r.provider, accountId: r.accountId, owner: r.owner }))
+    const extra = listed.filter((p) => !known[p.key] && !fresh.some((f) => f.key === p.key))
+    // Project đã biết từ trước nhưng chưa có chủ sở hữu (bản cũ): bổ sung
+    const patch = listed.filter((p) => p.owner && known[p.key] && known[p.key].owner !== p.owner)
+    const add = [...fresh.map((p) => ({ ...p, owner: listed.find((l) => l.key === p.key)?.owner })), ...extra, ...patch]
+    if (add.length) setKnown({ ...known, ...Object.fromEntries(add.map((p) => [p.key, { name: p.name, parent: p.parent, provider: p.provider, accountId: p.accountId, owner: p.owner }])) })
   }, [all, crs.data?.projects, known, setKnown])
   const projects = useMemo(() => {
     const counts = new Map(present.map((p) => [p.key, p]))
@@ -250,7 +255,18 @@ export function RemotesPage() {
         {projects.length > 0 && (
           <div className="side-group">
             <NavLabel>Project</NavLabel>
-            {[...pinnedProjects, ...otherProjects].map((p) => <ProjectItem key={p.key} p={p} />)}
+            {pinnedProjects.map((p) => <ProjectItem key={p.key} p={p} />)}
+            {groupByOwner(otherProjects).map((g) => {
+              const closed = collapsedOwners.includes(g.id)
+              return (
+                <div key={g.id} className="flex flex-col">
+                  <button className="jr-ri" aria-expanded={!closed} title={g.hint} onClick={() => setCollapsedOwners(closed ? collapsedOwners.filter((x) => x !== g.id) : [...collapsedOwners, g.id])}>
+                    <span className="lb text-[11px] font-semibold text-fg-mute">{closed ? '▸' : '▾'} {g.label}</span><span className="n">{g.items.length}</span>
+                  </button>
+                  {!closed && g.items.map((p) => <ProjectItem key={p.key} p={p} />)}
+                </div>
+              )
+            })}
           </div>
         )}
         </div>
@@ -308,11 +324,13 @@ export function RemotesPage() {
           </div>
         )}
 
-        {hasAccounts && <div className="self-start"><Segmented<Tab> label="Chế độ xem" value={tab} onChange={setTab} options={[{ id: 'mr', label: 'MR / PR', count: stats.open }, { id: 'queue', label: 'Hàng đợi review', count: stats.review }, { id: 'branches', label: 'Branches' }, { id: 'pipelines', label: 'Pipelines' }]} /></div>}
+        {hasAccounts && <div className="self-start"><Segmented<Tab> label="Chế độ xem" value={tab} onChange={setTab} options={[{ id: 'mr', label: 'MR / PR', count: stats.open }, { id: 'queue', label: 'Hàng đợi review', count: stats.review }, { id: 'branches', label: 'Branches' }, { id: 'pipelines', label: 'Pipelines' }, { id: 'repos', label: 'Repositories' }]} /></div>}
 
         {hasAccounts && tab === 'queue' && <RemoteQueue account={effective} refreshMs={rms} />}
 
         {hasAccounts && tab === 'branches' && <RemoteBranches projects={projects} accounts={accs} />}
+
+        {hasAccounts && tab === 'repos' && <RemoteRepos account={effective} accounts={accs} onPick={(k) => { setProject(k); setTab('mr') }} />}
 
         {hasAccounts && tab === 'pipelines' && <RemotePipelines projects={projects} accounts={accs} />}
 

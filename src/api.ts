@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ScriptPackages, ScriptRun, ScriptLog, ActionResult, CloneJob, DeleteRepoInfo, ChangeRequest, ChangeRequestDetail, RemoteBranchesResponse, RemoteLocalJobs, PipelineRun, PipelineJob, CrListResponse, CrScope, CrState, RemoteAccount, ClaudeAccount, JobsConfig, JobsResponse, ReporterStatus, ClaudeProfile, BrowseResult, DiffKind, FileDiff, StashFile, GitConfig, Overview, RepoDetail, ReposResponse, UsageRow, UsageSource, AiNotifyConfig, AiNotifyState, AiDoneEvent, JiraAccount, JiraIssue, JiraNew, JiraRepoLink, JiraTransition, JiraFollow, JiraWorktime } from './types'
+import type { ScriptPackages, ScriptRun, ScriptLog, ActionResult, CloneJob, DeleteRepoInfo, ChangeRequest, ChangeRequestDetail, RemoteBranchesResponse, RemoteReposResponse, RemoteLocalJobs, PipelineRun, PipelineJob, CrListResponse, CrScope, CrState, RemoteAccount, ClaudeAccount, JobsConfig, JobsResponse, ReporterStatus, ClaudeProfile, BrowseResult, DiffKind, FileDiff, StashFile, GitConfig, Overview, RepoDetail, ReposResponse, UsageRow, UsageSource, AiNotifyConfig, AiNotifyState, AiDoneEvent, JiraAccount, JiraIssue, JiraNew, JiraRepoLink, JiraTransition, JiraFollow, JiraWorktime } from './types'
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init)
@@ -68,6 +68,8 @@ export const api = {
     request<CrListResponse>(`/api/remotes/crs?account=${encodeURIComponent(account)}&scope=${scope}&state=${state}`),
   branchChangeRequests: (remotes: string[], branch: string) =>
     request<ChangeRequest[]>('/api/remotes/for-branch?' + new URLSearchParams([...remotes.map((r) => ['remote', r]), ['branch', branch]])),
+  remoteRepos: (account: string) =>
+    request<RemoteReposResponse>('/api/remotes/repositories?' + new URLSearchParams({ account })),
   remoteBranches: (account: string, project: string) =>
     request<RemoteBranchesResponse>('/api/remotes/branches?' + new URLSearchParams({ account, project })),
   pipelines: (account: string, project: string) =>

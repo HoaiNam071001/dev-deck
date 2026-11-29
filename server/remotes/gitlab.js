@@ -101,16 +101,25 @@ function enrich(acc, m, me) {
 
 const SCOPES = { mine: 'scope=created_by_me', assigned: 'scope=assigned_to_me' }
 
-/** Mọi project tôi là thành viên (không archived), tối đa 300, hoạt động gần nhất trước. Dạng "group/proj". */
-async function repos(acc) {
+/** Chủ sở hữu: mine = namespace cá nhân của tôi · org = group · other = namespace cá nhân của người khác (tôi chỉ là thành viên). */
+const ownerKind = (ns, me) => (ns?.kind === 'group' ? 'org' : String(ns?.full_path || ns?.path || '').toLowerCase() === String(me).toLowerCase() ? 'mine' : 'other')
+
+/** Mọi project tôi là thành viên (không archived), tối đa 300, hoạt động gần nhất trước, kèm thông tin để hiện danh sách. */
+async function repoInfos(acc) {
   const out = []
   for (let page = 1; page <= 3; page++) {
-    const { data } = await get(acc, `/projects?membership=true&simple=true&archived=false&order_by=last_activity_at&sort=desc&per_page=100&page=${page}`)
-    out.push(...(data || []).map((p) => p.path_with_namespace).filter(Boolean))
+    const { data } = await get(acc, `/projects?membership=true&archived=false&order_by=last_activity_at&sort=desc&per_page=100&page=${page}`)
+    for (const p of data || []) {
+      if (!p.path_with_namespace) continue
+      out.push({ project: p.path_with_namespace, url: p.web_url || null, description: p.description || '', private: p.visibility === 'private' || p.visibility === 'internal', fork: !!p.forked_from_project,
+        stars: p.star_count ?? 0, language: null, updatedAt: p.last_activity_at || null, owner: ownerKind(p.namespace, acc.user), ownerName: p.namespace?.full_path || '' })
+    }
     if ((data || []).length < 100) break
   }
   return out
 }
+/** Mọi project tôi là thành viên, dạng "group/proj". */
+const repos = async (acc) => (await repoInfos(acc)).map((r) => r.project)
 
 /** Mọi MR (kể cả của người khác) trong các project tôi là thành viên: 40 project hoạt động gần nhất, mỗi project 20 MR, tối đa 100. */
 async function listAll(acc, state) {
@@ -268,4 +277,4 @@ function parseKey(key) {
   return [project, iid]
 }
 
-module.exports = { whoami, repos, list, byBranch, byProject, branches, pipelines, pipelineJobs, detail, parseKey, resolveThread, replyThread, retryPipeline, approve, merge, createChangeRequest }
+module.exports = { whoami, repos, repoInfos, list, byBranch, byProject, branches, pipelines, pipelineJobs, detail, parseKey, resolveThread, replyThread, retryPipeline, approve, merge, createChangeRequest }

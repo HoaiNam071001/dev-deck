@@ -227,7 +227,15 @@ export interface ChangeRequestDetail extends ChangeRequest {
   mergeStatus: string
   pipelineUrl: string | null
 }
-export interface CrListResponse { items: ChangeRequest[]; projects?: { accountId: string; provider: 'gitlab' | 'github'; project: string }[]; errors: { accountId: string; name: string; error: string }[]; fetchedAt: string }
+export interface CrListResponse { items: ChangeRequest[]; projects?: { accountId: string; provider: 'gitlab' | 'github'; project: string; owner?: RepoOwner }[]; errors: { accountId: string; name: string; error: string }[]; fetchedAt: string }
+/** mine = của chính tôi · org = tổ chức / group · other = repo cá nhân của người khác (tôi chỉ cộng tác). */
+export type RepoOwner = 'mine' | 'org' | 'other'
+export interface RemoteRepo {
+  accountId: string; provider: 'gitlab' | 'github'; project: string; url: string | null; description: string
+  private: boolean; fork: boolean; stars: number; language: string | null; updatedAt: string | null
+  owner: RepoOwner; ownerName: string; local: { path: string; name: string } | null
+}
+export interface RemoteReposResponse { items: RemoteRepo[]; errors: { accountId: string; name: string; error: string }[]; fetchedAt: string }
 export interface RemoteBranch {
   name: string
   isDefault: boolean

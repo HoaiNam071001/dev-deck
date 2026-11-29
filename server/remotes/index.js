@@ -46,11 +46,37 @@ async function listChangeRequests({ account, scope, state }) {
   const projects = (await Promise.all(picked.map(async (pub) => {
     try {
       const acc = store.get(pub.id)
-      const list = await cached(`repos:${acc.id}`, 300000, () => providerOf(acc).repos(acc))
-      return list.map((project) => ({ accountId: pub.id, provider: pub.provider, project }))
+      const list = await cached(`repoinfos:${acc.id}`, 300000, () => providerOf(acc).repoInfos(acc))
+      return list.map((r) => ({ accountId: pub.id, provider: pub.provider, project: r.project, owner: r.owner }))
     } catch { return [] }
   }))).flat()
   return { items, projects, errors, fetchedAt: new Date().toISOString() }
+}
+
+/** Danh sách repo / project của các account (cho tab Repositories), kèm chủ sở hữu và bản clone local. Lỗi một account không chặn account khác. */
+async function repositories({ account }) {
+  const all = store.list()
+  const picked = account && account !== 'all' ? all.filter((a) => a.id === account) : all
+  const errors = []
+  const parts = await Promise.all(picked.map(async (pub) => {
+    try {
+      const acc = store.get(pub.id)
+      const list = await cached(`repoinfos:${acc.id}`, 300000, () => providerOf(acc).repoInfos(acc))
+      return list.map((r) => ({ ...r, accountId: pub.id, provider: pub.provider }))
+    } catch (e) { errors.push({ accountId: pub.id, name: pub.name, error: e.message }); return [] }
+  }))
+  const items = parts.flat()
+  // Bản clone local: ghép theo URL remote (giống tab Branches)
+  try {
+    const git = require('../git')
+    const maps = await git.remoteUrlMap()
+    for (const it of items) {
+      const acc = all.find((a) => a.id === it.accountId) && store.get(it.accountId)
+      const hit = maps.find((r) => r.urls.some((u) => { const x = parseRemoteUrl(u); return x && projectOn(acc, x) === it.project }))
+      it.local = hit ? { path: hit.path, name: hit.name } : null
+    }
+  } catch { for (const it of items) it.local = null }
+  return { items, errors, fetchedAt: new Date().toISOString() }
 }
 
 const PROJECT_RE = /^[\w.-]+(\/[\w.-]+)+$/
@@ -207,4 +233,4 @@ async function changeRequest(key) {
   return p.detail(acc, p.parseKey(key))
 }
 
-module.exports = { accounts, addAccount, testAccount, listChangeRequests, forBranch, branches, pipelines, pipelineJobs, changeRequest, act, localJobs, setWrite: (id, on) => store.setWrite(id, on), removeAccount: (id) => { dropCache(`gl:${id}:`); return store.remove(id) }, setCrypto: store.setCrypto }
+module.exports = { accounts, addAccount, testAccount, listChangeRequests, repositories, forBranch, branches, pipelines, pipelineJobs, changeRequest, act, localJobs, setWrite: (id, on) => store.setWrite(id, on), removeAccount: (id) => { dropCache(`gl:${id}:`); return store.remove(id) }, setCrypto: store.setCrypto }

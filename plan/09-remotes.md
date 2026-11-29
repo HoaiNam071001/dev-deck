@@ -80,3 +80,11 @@ Mục tiêu: không để MR / PR người khác chờ mình quá lâu; biết n
 - GitLab bản Free không có API approvals → ẩn chip approve.
 - Thread GitHub chỉ lấy 100 thread / 50 comment mỗi thread đầu tiên.
 - Token base64 khi chạy `npm start` ngoài app desktop không phải mã hóa thật; app đóng gói dùng safeStorage.
+
+## 9f — Tab Repositories + chia project theo chủ sở hữu (người dùng yêu cầu 2026-11-29)
+
+- [x] Server: `repoInfos(acc)` (GitHub / GitLab) trả repo kèm riêng tư, fork, sao, ngôn ngữ (GitHub), cập nhật lần cuối, chủ sở hữu `mine` / `org` / `other`; `/api/remotes/repositories` (chỉ đọc, cache 5 phút, ghép bản clone local theo URL remote)
+- [x] Tab "Repositories" ở Remotes: tìm, lọc theo chủ sở hữu, sắp xếp (mới cập nhật / tên / sao), nút Mở trên web, bấm tên để xem MR / PR của repo
+- [x] Panel trái chia Project thành 3 nhóm gập được: Của tôi · Tổ chức / nhóm · Của người khác (project đã ghim vẫn ở đầu)
+- Quy ước chủ sở hữu: GitHub = `owner.login` trùng account → mine, owner là Organization → org, còn lại → other; GitLab = namespace cá nhân trùng username → mine, namespace là group → org, còn lại → other. Chưa thử token thật, chưa kiểm bằng mắt
+
