@@ -9,7 +9,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: '2.14.0',
     date: '2026-11-30',
-    title: 'Hộp thông báo và cài đặt thông báo thống nhất',
+    title: 'Hộp thông báo thống nhất và trang AI đang chạy mới',
     items: [
       { tag: 'new', text: 'Chuông ở thanh tiêu đề (Ctrl+Shift+N): xem lại mọi thông báo của AI, Jira, Remotes, Job và Git trong 7 ngày, lọc theo tab, bấm để mở đúng nơi.' },
       { tag: 'improve', text: 'Thông báo hiện có nhãn tab và màu theo mức (thông tin, thành công, cảnh báo, lỗi), nút Mở / Bỏ qua. Lỗi giữ tới khi bạn đóng, tối đa 3 thông báo cùng lúc, phần còn lại gộp lại.' },
