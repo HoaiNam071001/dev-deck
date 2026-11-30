@@ -24,6 +24,7 @@ Việc phát sinh: thêm vào [00-backlog.md](00-backlog.md) bất cứ lúc nà
 | 14 | Thông báo khi AI chạy xong một câu hỏi (4 nguồn qua log, Claude thêm hook Stop) | [14-ai-done-notify.md](14-ai-done-notify.md) | xong code (server + panel tab AI); chưa kiểm bằng mắt, chưa thử trên log thật của Codex / Gemini / Antigravity |
 | 15 | Giao diện v2: làm lại 6 trang theo design mới, panel kéo đổi độ rộng, chi tiết dạng panel / cửa sổ nổi, màu chính mới | [15-ui-v2.md](15-ui-v2.md) | đang làm: 15a–15h xong code (còn vài chi tiết ghi chú trong file plan); chưa kiểm bằng mắt; 15a xong (màu chính chàm, panel trái nhớ độ rộng theo trang, hook `useResizable`; đã xem bằng mắt trang Git); 15b xong code (`DetailDock` panel ↔ cửa sổ nổi, Git đã dùng; chưa kiểm bằng mắt); 15c làm dở: hàng chỉ số, "Cần xử lý" (`lib/inbox.ts`), bố cục 2 cột (chưa kiểm bằng mắt); còn thẻ MR / ticket / AI chi tiết, sidebar, trạng thái trống |
 | 16 | Theo dõi AI đang chạy trên máy (tiến trình + log) | [16-ai-running.md](16-ai-running.md) | xong code, đã gom phiên theo thư mục (server + panel ở trang AI và Tổng quan + sidebar trang AI lọc theo phiên đang chạy; đã quét thật trên máy này với Claude, chưa kiểm bằng mắt, chưa thử Codex / Gemini) |
+| 17 | Thông báo thống nhất: toast 4 mức có nhãn tab, hộp thông báo (chuông + lịch sử), cài đặt gom một chỗ, thông báo hệ điều hành, badge | [17-notifications.md](17-notifications.md) | chưa (đã chốt thiết kế `design/desktop/v2/Notifications.html`) |
 
 ## Nguyên tắc xuyên suốt
 

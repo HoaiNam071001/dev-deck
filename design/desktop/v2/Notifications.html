@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevDeck · Thông báo (thiết kế v2)</title>
+<!-- File độc lập: mở thẳng bằng trình duyệt. Số liệu là dữ liệu mẫu. Màu khớp src/tokens.css qua shell.css. -->
+<link rel="stylesheet" href="shell.css">
+<style>
+.wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h2.sec{margin:0 0 4px;font-size:15px;font-weight:600}
+.lead{margin:0 0 14px;color:var(--fg-mute);font-size:12.5px;max-width:860px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:1000px){.cols{grid-template-columns:1fr}}
+.cap{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-mute);margin:0 0 8px}
+.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- Mức độ: màu theo mức, nhãn nguồn theo tab ---------- */
+:root{--lv-info:var(--primary);--lv-ok:var(--accent);--lv-warn:var(--behind);--lv-err:var(--danger)}
+
+/* ---------- 1. Toast ---------- */
+.toast{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;width:360px;max-width:100%;padding:11px 12px 11px 14px;background:var(--selected);border:1px solid var(--border-pop);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.5);overflow:hidden}
+.toast::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--lv)}
+.toast.info{--lv:var(--lv-info)}.toast.ok{--lv:var(--lv-ok)}.toast.warn{--lv:var(--lv-warn)}.toast.err{--lv:var(--lv-err)}
+.ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;margin-top:1px;background:color-mix(in srgb,var(--lv) 18%,transparent);color:var(--lv);font-size:12px;font-weight:700}
+.tb{min-width:0;display:flex;flex-direction:column;gap:2px}
+.src-line{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--fg-mute)}
+.src-line .tag{display:inline-flex;align-items:center;gap:4px;height:16px;padding:0 6px;border-radius:4px;background:var(--raised);color:var(--fg-soft);font-weight:600;letter-spacing:.02em}
+.src-line .tm{margin-left:auto;font-family:var(--font-mono)}
+.tt{font-weight:600;font-size:13px}
+.td{font:11.5px/1.45 var(--font-mono);color:var(--fg-mute);white-space:pre-wrap;word-break:break-word;max-height:66px;overflow:hidden}
+.acts{display:flex;gap:6px;margin-top:6px}
+.acts .btn{height:24px;font-size:12px;padding:0 9px}
+.x{border:0;background:none;color:var(--fg-mute);cursor:pointer;width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font-size:14px;line-height:1}
+.x:hover{background:var(--raised);color:var(--fg)}
+.bar{position:absolute;left:0;right:0;bottom:0;height:2px;background:transparent}
+.bar i{display:block;height:100%;width:100%;background:var(--lv);opacity:.7;transform-origin:left;animation:shrink var(--dur,4s) linear forwards}
+.toast:hover .bar i{animation-play-state:paused}
+.toast.sticky .bar{display:none}
+@keyframes shrink{to{transform:scaleX(0)}}
+.toast.out{opacity:0;transform:translateX(12px);transition:.18s}
+.more-row{display:flex;align-items:center;gap:8px;width:360px;max-width:100%;padding:7px 12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--fg-soft);cursor:pointer}
+.more-row b{font-family:var(--font-mono)}
+
+.stage{position:relative;min-height:430px;border:1px dashed var(--border-strong);border-radius:12px;background:var(--bg);padding:14px;overflow:hidden}
+.stage .hint{position:absolute;left:14px;top:12px;font-size:11.5px;color:var(--fg-mute)}
+.stack{position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.demo-btns{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+
+.static-list{display:flex;flex-direction:column;gap:10px}
+
+/* ---------- Bảng quy ước ---------- */
+.spec{width:100%;border-collapse:collapse;font-size:12.5px}
+.spec th{text-align:left;font-weight:500;color:var(--fg-mute);font-size:11.5px;padding:7px 12px;border-bottom:1px solid var(--line)}
+.spec td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.spec tr:last-child td{border-bottom:0}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--lv)}
+.dot.info{--lv:var(--lv-info)}.dot.ok{--lv:var(--lv-ok)}.dot.warn{--lv:var(--lv-warn)}.dot.err{--lv:var(--lv-err)}
+
+/* ---------- 2. Hộp thông báo ---------- */
+.mini{border:1px solid var(--border);border-radius:12px;background:var(--bg);overflow:hidden}
+.mini-tb{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px;background:var(--bg-chrome);border-bottom:1px solid var(--border);font-size:12px;color:var(--fg-mute)}
+.mini-tb .sp{flex:1}
+.bell{position:relative;width:28px;height:28px;border-radius:6px;display:grid;place-items:center;background:var(--primary-soft);color:var(--fg);box-shadow:0 0 0 1px var(--primary);cursor:pointer}
+.bell .cnt{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--behind);color:#1C1205;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.mini-body{position:relative;height:620px;padding:12px}
+.nc{position:absolute;right:12px;top:6px;width:400px;max-height:600px;display:flex;flex-direction:column;background:var(--selected);border:1px solid var(--border-pop);border-radius:12px;box-shadow:0 24px 64px rgba(0,0,0,.6);overflow:hidden}
+.nc-h{display:flex;align-items:center;gap:8px;padding:11px 14px 8px}
+.nc-h h3{margin:0;font-size:13.5px;font-weight:600}
+.nc-h .r{margin-left:auto;display:flex;gap:4px}
+.nc-tabs{display:flex;gap:4px;padding:0 10px 8px;border-bottom:1px solid var(--line);overflow-x:auto}
+.nc-tabs button{border:0;background:none;height:24px;padding:0 9px;border-radius:12px;color:var(--fg-mute);font-size:12px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.nc-tabs button:hover{color:var(--fg)}
+.nc-tabs button.on{background:var(--primary-soft);color:var(--fg);box-shadow:0 0 0 1px var(--primary)}
+.nc-tabs .n{font:600 10.5px var(--font-mono);color:var(--behind)}
+.nc-list{overflow:auto;flex:1}
+.nc-day{padding:8px 14px 4px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-mute)}
+.row{position:relative;display:grid;grid-template-columns:22px 1fr auto;gap:10px;padding:9px 14px;border-top:1px solid var(--line);cursor:pointer}
+.row:hover{background:rgba(255,255,255,.03)}
+.row.unread::before{content:"";position:absolute;left:5px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--primary)}
+.row .rt{font-size:12.5px;font-weight:500}
+.row.read .rt{font-weight:400;color:var(--fg-soft)}
+.row .rd{font-size:11.5px;color:var(--fg-mute);margin-top:1px}
+.row .rm{font:11px var(--font-mono);color:var(--fg-mute);white-space:nowrap}
+.row .tagl{font-size:10.5px;color:var(--fg-mute);margin-bottom:1px;display:flex;gap:6px;align-items:center}
+.row .tagl b{color:var(--fg-soft);font-weight:600}
+.nc-f{display:flex;align-items:center;gap:8px;padding:8px 14px;border-top:1px solid var(--border);background:var(--surface);font-size:12px}
+.nc-f a{color:var(--fg-soft);text-decoration:none}.nc-f a:hover{color:var(--primary)}
+.nc-f .sp{flex:1}
+.nc-empty{padding:18px 14px;text-align:center;color:var(--fg-mute);font-size:12.5px}
+
+/* ---------- 3. Cài đặt ---------- */
+.mx{width:100%;border-collapse:collapse;font-size:12.5px}
+.mx th{font-weight:500;color:var(--fg-mute);font-size:11.5px;padding:8px 12px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.mx th:first-child,.mx td:first-child{text-align:left}
+.mx td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:center}
+.mx tr:last-child td{border-bottom:0}
+.mx .nm{display:flex;align-items:center;gap:8px;font-weight:500}
+.mx .ev{font-size:11.5px;color:var(--fg-mute);margin-top:2px;font-weight:400}
+.sw{position:relative;display:inline-block;width:30px;height:17px;border-radius:9px;background:var(--border-strong);cursor:pointer;vertical-align:middle;transition:.12s}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:.12s}
+.sw.on{background:var(--accent)}.sw.on::after{left:15px;background:#0C1A0E}
+.sw.dis{opacity:.35;cursor:not-allowed}
+.glyph{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;background:var(--raised);color:var(--fg-soft);font:700 10px var(--font-ui);flex:none}
+.opt{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);font-size:12.5px}
+.opt .d{color:var(--fg-mute);font-size:11.5px}
+.opt .sp{flex:1}
+.sel{height:26px;padding:0 8px;background:var(--bg-chrome);border:1px solid var(--border-strong);border-radius:6px;font-size:12px}
+
+/* ---------- 4. Thông báo hệ điều hành ---------- */
+.os{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.os-card{width:364px;max-width:100%;background:#2B2B2B;color:#fff;border-radius:8px;padding:12px 14px;font-family:'Segoe UI',system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5);border:1px solid #3a3a3a}
+.os-card .app{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#cfcfcf;margin-bottom:6px}
+.os-card .app .lg{width:16px;height:16px;border-radius:4px;background:var(--primary);color:#11143A;display:grid;place-items:center;font:800 9px sans-serif}
+.os-card .app .x{margin-left:auto;color:#aaa}
+.os-card .t{font-weight:600;font-size:13.5px}
+.os-card .b{font-size:12.5px;color:#d6d6d6;white-space:pre-line;margin-top:2px}
+.os-card .btns{display:flex;gap:8px;margin-top:10px}
+.os-card .btns span{flex:1;text-align:center;padding:5px 0;border-radius:4px;background:#3b3b3b;font-size:12px}
+.os-card .btns span:first-child{background:#4a4a4a}
+
+/* ---------- 5. Badge ---------- */
+.rail-demo{display:flex;gap:18px;align-items:flex-start}
+.rail{width:56px;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--bg-chrome);border:1px solid var(--border);border-radius:12px}
+.rb{position:relative;width:38px;height:38px;border-radius:8px;display:grid;place-items:center;color:var(--fg-mute);font-weight:700;font-size:11px}
+.rb.on{background:var(--active);color:var(--fg)}
+.rb .b{position:absolute;top:1px;right:-1px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;font:700 10px var(--font-mono);display:flex;align-items:center;justify-content:center;color:#1C1205;border:2px solid var(--bg-chrome);box-sizing:content-box}
+.b.num{background:var(--behind)}.b.err{background:var(--danger);color:#2A0C0C}.b.live{background:var(--accent);min-width:8px;height:8px;padding:0;color:transparent;animation:pu 1.4s infinite}
+@keyframes pu{0%{box-shadow:0 0 0 0 rgba(48,207,67,.55)}100%{box-shadow:0 0 0 7px rgba(48,207,67,0)}}
+.legend-list{display:flex;flex-direction:column;gap:9px;font-size:12.5px}
+.legend-list div{display:flex;gap:10px;align-items:flex-start}
+.legend-list .b{position:static;flex:none;margin-top:2px}
+.legend-list p{margin:0;color:var(--fg-mute);font-size:11.5px}
+</style>
+</head>
+<body>
+<p class="note"><span><b>Thông báo · thiết kế v2</b> · toast có nhãn tab và 4 mức, hộp thông báo lưu lịch sử, cài đặt theo từng tab, thông báo hệ điều hành, badge. Phần nào đổi so với hiện tại đều ghi <b style="color:var(--primary)">Mới</b>.</span></p>
+
+<div class="wrap">
+
+<!-- ================= 1. TOAST ================= -->
+<section>
+  <h2 class="sec">1. Toast trong app <span class="chip purple" style="vertical-align:2px">Mới</span></h2>
+  <p class="lead">Hiện tại toast chỉ có 2 màu (xanh / đỏ), không cho biết đến từ tab nào và Jira, AI luôn xanh. Bản mới: thanh màu bên trái theo <b>mức độ</b>, nhãn <b>tab nguồn</b> kèm giờ, nút hành động rõ ràng, thanh đếm ngược hết giờ (rê chuột thì tạm dừng), lỗi giữ lại cho tới khi đóng, nhiều thông báo cùng tab thì gộp.</p>
+  <div class="cols">
+    <div>
+      <p class="cap">Thử bấm: toast hiện ở góc dưới phải khung bên cạnh</p>
+      <div class="demo-btns" id="demo-btns"></div>
+      <p class="cap" style="margin-top:18px">Cấu tạo và quy ước</p>
+      <div class="panel"><table class="spec">
+        <thead><tr><th>Mức</th><th>Dùng khi</th><th>Tự tắt</th></tr></thead>
+        <tbody>
+          <tr><td><span class="dot info"></span>Thông tin</td><td>Có thay đổi cần biết: ticket Jira đổi, comment mới, có MR cần review</td><td class="mono">5 giây</td></tr>
+          <tr><td><span class="dot ok"></span>Thành công</td><td>Xong việc: AI trả lời xong, script xong, push / fetch xong</td><td class="mono">4 giây</td></tr>
+          <tr><td><span class="dot warn"></span>Cảnh báo</td><td>Cần xử lý sớm: review trễ hạn, ticket bị chuyển ngược, gần hết hạn mức AI</td><td class="mono">10 giây</td></tr>
+          <tr><td><span class="dot err"></span>Lỗi</td><td>Pipeline lỗi, MR conflict, script lỗi, thao tác thất bại</td><td>giữ tới khi đóng</td></tr>
+        </tbody></table></div>
+      <p class="lead" style="margin-top:12px">Quy tắc thêm: tối đa 3 toast hiện cùng lúc, thông báo thứ 4 trở đi gộp thành dòng "+N thông báo nữa" (bấm mở hộp thông báo). Mọi toast đều được lưu vào hộp thông báo, nên không sợ lỡ. Toast bấm vào thân thì mở tab nguồn; nút "Mở" làm điều tương tự nhưng rõ ràng hơn.</p>
+    </div>
+    <div>
+      <div class="stage" id="stage"><span class="hint">Khung mô phỏng cửa sổ app</span><div class="stack" id="stack"></div></div>
+    </div>
+  </div>
+  <p class="cap" style="margin-top:20px">Từng tab (cùng một khung, khác nhãn và mức)</p>
+  <div class="static-list" id="static" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px"></div>
+</section>
+
+<!-- ================= 2. HỘP THÔNG BÁO ================= -->
+<section>
+  <h2 class="sec">2. Hộp thông báo <span class="chip purple" style="vertical-align:2px">Mới</span></h2>
+  <p class="lead">Hiện chưa có nơi xem lại: toast biến mất sau 4 giây là hết. Thêm chuông ở thanh tiêu đề (số chưa đọc) mở một hộp lưu thông báo của phiên hiện tại và vài ngày gần đây, lọc theo tab, bấm vào một dòng thì mở thẳng nơi liên quan (MR, ticket, phiên AI) và tự đánh dấu đã đọc.</p>
+  <div class="cols">
+    <div class="mini">
+      <div class="mini-tb"><span style="font-weight:600;color:var(--fg)">DevDeck</span><span class="sp"></span><span>Tổng quan</span><span class="bell" id="bell" title="Thông báo (Ctrl+Shift+N)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="cnt" id="bellN">5</span></span></div>
+      <div class="mini-body">
+        <div class="nc" id="nc">
+          <div class="nc-h"><h3>Thông báo</h3><span class="chip line" id="ncCount">5 chưa đọc</span><div class="r"><button class="btn sm ghost" id="markAll">Đọc hết</button><button class="btn sm ghost" id="clearAll">Xóa hết</button></div></div>
+          <div class="nc-tabs" id="nc-tabs"></div>
+          <div class="nc-list" id="nc-list"></div>
+          <div class="nc-f"><a href="#">Cài đặt thông báo</a><span class="sp"></span><span class="mute">Lưu 7 ngày, tối đa 200</span></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="cap">Hành vi</p>
+      <div class="panel"><div class="panel-b legend-list">
+        <div><span class="chip line">Chưa đọc</span><span>Chấm tím bên trái, tiêu đề đậm. Mở hộp không tự đánh dấu hết; chỉ bấm dòng hoặc "Đọc hết" mới đánh dấu.</span></div>
+        <div><span class="chip line">Gộp</span><span>Nhiều sự kiện cùng một MR / ticket / phiên trong vài phút gộp một dòng ("3 cập nhật"), bấm để xem từng cái.</span></div>
+        <div><span class="chip line">Nhóm</span><span>Chia "Hôm nay", "Hôm qua", "Trước đó" cho dễ lướt.</span></div>
+        <div><span class="chip line">Badge chuông</span><span>Cam = có chưa đọc; đỏ nếu trong đó có mức Lỗi. Khay hệ thống dùng chung con số này.</span></div>
+        <div><span class="chip line">Phím tắt</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>N</kbd> mở / đóng hộp; <kbd>Esc</kbd> đóng.</span></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 3. CÀI ĐẶT ================= -->
+<section>
+  <h2 class="sec">3. Cài đặt thông báo <span class="chip purple" style="vertical-align:2px">Mới</span></h2>
+  <p class="lead">Hiện chỉ có một công tắc chung ở Tổng quan, cấu hình chi tiết thì chỉ AI và Jira có (mỗi nơi một kiểu). Gom về một chỗ, mỗi tab chọn ba kênh: toast trong app, thông báo hệ điều hành, badge. Dòng bấm mở rộng để chọn loại sự kiện (dùng lại hộp cấu hình AI / Jira đang có).</p>
+  <div class="panel">
+    <table class="mx" id="mx"></table>
+    <div class="opt"><div><b>Không làm phiền</b><div class="d">Tắt toast và thông báo hệ điều hành trong khung giờ này; badge và hộp thông báo vẫn cập nhật.</div></div><span class="sp"></span><span class="sw" data-t></span><select class="sel"><option>22:00 – 07:00</option></select></div>
+    <div class="opt"><div><b>Chỉ báo hệ điều hành khi cửa sổ không được xem</b><div class="d">Giữ như hiện tại: đang xem app thì chỉ hiện toast trong app.</div></div><span class="sp"></span><span class="sw on" data-t></span></div>
+    <div class="opt"><div><b>Âm báo</b><div class="d">Chỉ phát cho mức Cảnh báo và Lỗi.</div></div><span class="sp"></span><span class="sw" data-t></span></div>
+  </div>
+</section>
+
+<!-- ================= 4. HỆ ĐIỀU HÀNH ================= -->
+<section>
+  <h2 class="sec">4. Thông báo hệ điều hành <span class="chip purple" style="vertical-align:2px">Mới</span></h2>
+  <p class="lead">Chỉ hiện khi cửa sổ không focus. Tiêu đề thống nhất dạng <span class="mono">Tab · Việc</span> để thấy ngay nguồn khi lướt qua; nội dung tối đa 3 dòng; có nút "Mở" và "Bỏ qua" (Windows hỗ trợ nút hành động; macOS chỉ có "Mở" khi bấm vào thân). Mức Lỗi thêm tiền tố ⚠ để không lẫn với tin thường.</p>
+  <div class="cols">
+    <div class="os">
+      <div class="os-card"><div class="app"><span class="lg">D</span>DevDeck<span class="x">×</span></div><div class="t">AI · Claude Code đã xong</div><div class="b">“Góp ý MR 900 goerp-web”
+goerp-web · 3 phút 20 giây</div><div class="btns"><span>Mở</span><span>Bỏ qua</span></div></div>
+      <div class="os-card"><div class="app"><span class="lg">D</span>DevDeck<span class="x">×</span></div><div class="t">⚠ Remotes · Pipeline lỗi</div><div class="b">goerp-web #5123 · Lọc danh sách Phiếu xuất kho
+Job test thất bại ở bước unit</div><div class="btns"><span>Mở MR</span><span>Bỏ qua</span></div></div>
+      <div class="os-card"><div class="app"><span class="lg">D</span>DevDeck<span class="x">×</span></div><div class="t">Jira · 3 cập nhật ticket</div><div class="b">PG-5123: chuyển sang In Review
+PG-5131: Lan nhắc bạn trong comment
+PG-5356: đổi ưu tiên thành High</div><div class="btns"><span>Mở Jira</span><span>Bỏ qua</span></div></div>
+    </div>
+    <div>
+      <p class="cap">Quy ước tiêu đề</p>
+      <div class="panel"><table class="spec">
+        <thead><tr><th>Tab</th><th>Tiêu đề</th><th>Nội dung (dòng 2-3)</th></tr></thead>
+        <tbody>
+          <tr><td>AI</td><td class="mono">AI · {Nguồn} đã xong</td><td>“tên hội thoại”, dự án · thời gian</td></tr>
+          <tr><td>Jira</td><td class="mono">Jira · {KEY} / N cập nhật</td><td>nội dung thay đổi, tối đa 3 dòng</td></tr>
+          <tr><td>Remotes</td><td class="mono">Remotes · {sự kiện}</td><td>project #số · tiêu đề MR</td></tr>
+          <tr><td>Job</td><td class="mono">Job · {tên} xong / lỗi</td><td>thời gian chạy, mã thoát khi lỗi</td></tr>
+          <tr><td>Git</td><td class="mono">Git · {việc}</td><td>repo, kết quả (chỉ cho việc chạy lâu như fetch nhiều repo)</td></tr>
+        </tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 5. BADGE ================= -->
+<section>
+  <h2 class="sec">5. Badge trên thanh tab trái <span class="chip purple" style="vertical-align:2px">Mới</span></h2>
+  <p class="lead">Hiện có một kiểu badge cam cho Remotes và Jira. Bản mới có ba kiểu cho ba loại tin, thêm badge cho AI và Job (hiện chưa có), để nhìn thanh tab là biết tab nào cần ghé.</p>
+  <div class="rail-demo">
+    <div class="rail">
+      <div class="rb">Gi</div>
+      <div class="rb on">AI<span class="b live"></span></div>
+      <div class="rb">Rm<span class="b err">2</span></div>
+      <div class="rb">Ji<span class="b num">4</span></div>
+      <div class="rb">Jb<span class="b num">1</span></div>
+    </div>
+    <div class="legend-list" style="max-width:640px">
+      <div><span class="b live" style="width:8px;height:8px;border-radius:50%;display:inline-block"></span><div><b>Chấm xanh nhấp nháy</b><p>Có việc đang diễn ra: AI đang trả lời, job đang chạy. Biến mất khi hết việc.</p></div></div>
+      <div><span class="b num" style="display:inline-flex;position:static;min-width:16px;height:16px;border-radius:8px;padding:0 4px;align-items:center;justify-content:center;font:700 10px var(--font-mono)">4</span><div><b>Số cam</b><p>Việc chưa xem, bấm vào tab là về 0: thay đổi Jira, thread review mới, AI vừa xong khi bạn không ở trang AI.</p></div></div>
+      <div><span class="b err" style="display:inline-flex;position:static;min-width:16px;height:16px;border-radius:8px;padding:0 4px;align-items:center;justify-content:center;font:700 10px var(--font-mono)">2</span><div><b>Số đỏ</b><p>Trong số chưa xem có mức Lỗi: pipeline lỗi, MR conflict, job lỗi. Không tự về 0 cho tới khi mở tab.</p></div></div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<script>
+const TABS = {
+  ai:{n:'AI',g:'AI'}, jira:{n:'Jira',g:'Ji'}, rem:{n:'Remotes',g:'Rm'}, job:{n:'Job',g:'Jb'}, git:{n:'Git',g:'Gi'}
+}
+const ICON = {info:'i',ok:'✓',warn:'!',err:'×'}
+const DUR = {info:5,ok:4,warn:10,err:0}
+const SAMPLES = {
+  ai:  {lv:'ok',   t:'Claude Code đã xong', d:'“Góp ý MR 900 goerp-web”\ngoerp-web · 3 phút 20 giây', a:'Mở phiên'},
+  jira:{lv:'info', t:'Jira PG-5123', d:'Chuyển sang In Review (Lan)', a:'Mở ticket'},
+  rem: {lv:'err',  t:'Pipeline lỗi', d:'goerp-web #5123 · Lọc danh sách Phiếu xuất kho', a:'Mở MR'},
+  job: {lv:'err',  t:'Lỗi: vitest run', d:'mã thoát 1 · chạy 1 phút 12 giây', a:'Xem log'},
+  git: {lv:'ok',   t:'Fetch xong 6/6 repo', d:'', a:''},
+  warn:{lv:'warn', t:'Review trễ hạn', d:'goerp-web-2 #5131 · chờ bạn 26 giờ', a:'Mở MR', tab:'rem'}
+}
+function toastEl(k, sample, opts={}){
+  const s = SAMPLES[k]||sample, tab = TABS[s.tab||k], lv = s.lv
+  const el = document.createElement('div')
+  el.className = 'toast ' + lv + (DUR[lv]?'':' sticky')
+  el.style.setProperty('--dur', DUR[lv]+'s')
+  el.setAttribute('role', lv==='err'?'alert':'status')
+  el.innerHTML = `<span class="ic">${ICON[lv]}</span>
+    <div class="tb"><div class="src-line"><span class="tag"><span style="opacity:.7">${tab.g}</span>${tab.n}</span><span class="tm">${opts.time||'vừa xong'}</span></div>
+      <div class="tt">${s.t}</div>${s.d?`<div class="td">${s.d}</div>`:''}
+      ${s.a?`<div class="acts"><button class="btn sm primary">${s.a}</button><button class="btn sm ghost">Bỏ qua</button></div>`:''}</div>
+    <button class="x" aria-label="Đóng">×</button><div class="bar"><i></i></div>`
+  return el
+}
+// Tĩnh: mỗi tab một thẻ
+const st = document.getElementById('static')
+for (const k of ['ai','jira','rem','job','git','warn']) { const w=document.createElement('div'); w.appendChild(toastEl(k)); const t=w.firstChild; t.querySelector('.bar').style.display='none'; st.appendChild(w) }
+
+// Động: nút thử
+const stack = document.getElementById('stack')
+let shown = [], hidden = 0, moreEl = null
+function renderMore(){
+  if (moreEl) { moreEl.remove(); moreEl = null }
+  if (hidden > 0) { moreEl = document.createElement('div'); moreEl.className='more-row'; moreEl.innerHTML=`<b>+${hidden}</b> thông báo nữa <span class="mute" style="margin-left:auto">Mở hộp thông báo →</span>`; moreEl.onclick=()=>{ document.getElementById('nc').scrollIntoView({behavior:'smooth',block:'center'}) }; stack.prepend(moreEl) }
+}
+function dismiss(el){ el.classList.add('out'); setTimeout(()=>{ el.remove(); shown = shown.filter(x=>x!==el); renderMore() },180) }
+function push(k){
+  const el = toastEl(k); const lv = SAMPLES[k].lv
+  el.querySelector('.x').onclick = ()=>dismiss(el)
+  const b = el.querySelector('.ghost'); if (b) b.onclick = ()=>dismiss(el)
+  stack.appendChild(el); shown.push(el)
+  if (shown.length > 3) { const old = shown.shift(); old.remove(); hidden++ }
+  renderMore()
+  if (DUR[lv]) el.querySelector('.bar i').addEventListener('animationend', ()=>dismiss(el))
+}
+const db = document.getElementById('demo-btns')
+for (const [k,l] of [['ai','AI xong'],['jira','Jira đổi'],['rem','Pipeline lỗi'],['warn','Review trễ'],['job','Script lỗi'],['git','Fetch xong']]) {
+  const b=document.createElement('button'); b.className='btn sm'; b.textContent=l; b.onclick=()=>push(k); db.appendChild(b)
+}
+const clr=document.createElement('button'); clr.className='btn sm ghost'; clr.textContent='Xóa hết'; clr.onclick=()=>{ stack.innerHTML=''; shown=[]; hidden=0; moreEl=null }; db.appendChild(clr)
+push('ai'); push('rem')
+
+// Hộp thông báo
+const NC = [
+  {id:1,tab:'rem',lv:'err', t:'Pipeline lỗi',            d:'goerp-web #5123 · Lọc danh sách Phiếu xuất kho', m:'2 phút', day:'Hôm nay', un:true},
+  {id:2,tab:'ai', lv:'ok',  t:'Claude Code đã xong',     d:'“Góp ý MR 900 goerp-web” · 3 phút 20 giây',      m:'9 phút', day:'Hôm nay', un:true},
+  {id:3,tab:'jira',lv:'info',t:'3 cập nhật ticket Jira', d:'PG-5123 In Review · PG-5131 comment · PG-5356 ưu tiên', m:'31 phút', day:'Hôm nay', un:true},
+  {id:4,tab:'rem',lv:'warn',t:'Review trễ hạn',          d:'goerp-web-2 #5131 · chờ bạn 26 giờ',            m:'1 giờ', day:'Hôm nay', un:true},
+  {id:5,tab:'job',lv:'err', t:'Lỗi: vitest run',         d:'mã thoát 1 · chạy 1 phút 12 giây',              m:'2 giờ', day:'Hôm nay', un:true},
+  {id:6,tab:'ai', lv:'ok',  t:'Codex đã xong',           d:'claude-token-usage · 1 phút 05 giây',           m:'18:40', day:'Hôm qua', un:false},
+  {id:7,tab:'rem',lv:'info',t:'Cần bạn review',          d:'goerp-web-4 #812 · API DELETE material-groups', m:'16:12', day:'Hôm qua', un:false},
+  {id:8,tab:'git',lv:'ok',  t:'Fetch xong 6/6 repo',     d:'',                                              m:'09:03', day:'Hôm qua', un:false},
+]
+let filter = 'all'
+const tabsEl = document.getElementById('nc-tabs'), listEl = document.getElementById('nc-list')
+function renderNC(){
+  const unread = NC.filter(x=>x.un).length
+  document.getElementById('bellN').textContent = unread; document.getElementById('bellN').style.display = unread?'flex':'none'
+  document.getElementById('bellN').style.background = NC.some(x=>x.un&&x.lv==='err') ? 'var(--danger)' : 'var(--behind)'
+  document.getElementById('ncCount').textContent = unread ? unread+' chưa đọc' : 'Đã đọc hết'
+  tabsEl.innerHTML = ''
+  for (const [k,l] of [['all','Tất cả'],['ai','AI'],['jira','Jira'],['rem','Remotes'],['job','Job'],['git','Git']]) {
+    const n = NC.filter(x=>x.un && (k==='all'||x.tab===k)).length
+    const b = document.createElement('button'); b.className = filter===k?'on':''; b.innerHTML = l + (n?` <span class="n">${n}</span>`:''); b.onclick=()=>{filter=k;renderNC()}; tabsEl.appendChild(b)
+  }
+  const items = NC.filter(x=>filter==='all'||x.tab===filter)
+  if (!items.length) { listEl.innerHTML = '<div class="nc-empty">Không có thông báo nào ở mục này.</div>'; return }
+  let html = '', day = ''
+  for (const x of items) {
+    if (x.day!==day) { day=x.day; html += `<div class="nc-day">${day}</div>` }
+    html += `<div class="row ${x.un?'unread':'read'}" data-id="${x.id}"><span class="ic" style="--lv:var(--lv-${x.lv})">${ICON[x.lv]}</span>
+      <div style="min-width:0"><div class="tagl"><b>${TABS[x.tab].n}</b></div><div class="rt ell">${x.t}</div>${x.d?`<div class="rd ell">${x.d}</div>`:''}</div><span class="rm">${x.m}</span></div>`
+  }
+  listEl.innerHTML = html
+  listEl.querySelectorAll('.row').forEach(r=>r.onclick=()=>{ NC.find(x=>x.id==r.dataset.id).un=false; renderNC() })
+}
+document.getElementById('markAll').onclick=()=>{ NC.forEach(x=>x.un=false); renderNC() }
+document.getElementById('clearAll').onclick=()=>{ NC.length=0; renderNC() }
+renderNC()
+
+// Ma trận cài đặt
+const MX = [
+  {t:'ai',  ev:'Lượt AI xong, theo nguồn và thư mục; chỉ báo lượt dài hơn ngưỡng', c:[1,1,1], cfg:true},
+  {t:'jira',ev:'Việc của tôi, Đã ghim: trạng thái, comment, người nhận, ưu tiên, sprint', c:[1,1,1], cfg:true},
+  {t:'rem', ev:'Pipeline lỗi, conflict, thread mới, cần review, review trễ hạn', c:[1,1,1], cfg:true},
+  {t:'job', ev:'Script / job kết thúc (chỉ chạy ≥ 20 giây), job lỗi', c:[1,1,1], cfg:true},
+  {t:'git', ev:'Thao tác chạy lâu: fetch nhiều repo, clone', c:[1,0,0], cfg:false},
+]
+const mx = document.getElementById('mx')
+mx.innerHTML = '<thead><tr><th>Tab</th><th>Toast trong app</th><th>Hệ điều hành</th><th>Badge</th><th></th></tr></thead><tbody>' + MX.map(r=>`<tr>
+  <td><div class="nm"><span class="glyph">${TABS[r.t].g}</span>${TABS[r.t].n}</div><div class="ev">${r.ev}</div></td>
+  ${r.c.map(v=>`<td><span class="sw ${v?'on':''}" data-t></span></td>`).join('')}
+  <td>${r.cfg?'<button class="btn sm">Loại sự kiện…</button>':'<span class="mute" style="font-size:11.5px">Chưa có loại sự kiện</span>'}</td></tr>`).join('') + '</tbody>'
+document.querySelectorAll('[data-t]').forEach(s=>s.onclick=()=>s.classList.toggle('on'))
+</script>
+</body>
+</html>
