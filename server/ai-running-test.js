@@ -47,8 +47,21 @@ const tree = [{ pid: 1, ppid: 0, name: 'claude.exe' }, { pid: 2, ppid: 1, name: 
 let d = t.descendants(1, tree)
 assert.deepStrictEqual(d.map((x) => [x.pid, x.name, x.depth]), [[2, 'node', 1], [3, 'esbuild', 2], [4, 'cmd', 1]])
 assert.ok(!JSON.stringify(d).includes('SECRET'), 'không lộ dòng lệnh')
+assert.strictEqual(t.descendants(1, [{ pid: 1, ppid: 0, name: 'a' }, { pid: 2, ppid: 1, name: 'combat' }, { pid: 3, ppid: 1, name: 'x.EXE' }])[0].name, 'combat', 'chỉ bỏ đuôi .exe thật')
 assert.strictEqual(t.descendants(1, tree, 2).length, 2)
 assert.strictEqual(t.descendants(1, [{ pid: 1, ppid: 2, name: 'a' }, { pid: 2, ppid: 1, name: 'b' }]).length, 1, 'chu trình ppid không treo')
 r = t.build([{ pid: 10, ppid: 1, source: 'claude', cwd: P('/w/shop-web'), start: 'a', kids: d }], [], repos, now)
 assert.strictEqual(r[0].children.length, 3)
+// Lệnh rút gọn: chỉ tên cờ, không lộ prompt / khoá / đường dẫn
+let c = t.safeCmd('claude -p "tóm tắt log: mật khẩu là 123" --output-format json --api-key=SECRET123', 'claude')
+assert.strictEqual(c, 'claude -p --output-format --api-key')
+assert.ok(!/123|SECRET|tóm/.test(c))
+assert.strictEqual(t.safeCmd('node C:\\x\\claude-code\\cli.js', 'claude'), 'claude')
+assert.strictEqual(t.safeCmd('', 'codex'), 'codex')
+// Lịch sử: phiên hết hạn log-only nhưng còn trong 24 giờ, không trùng phiên đang chạy
+const H = (session, ago, o = {}) => S({ session, mtime: now - ago, title: 'T' + session, ...o })
+const run = [{ source: 'claude', session: 'live' }]
+const hist = t.history([H('live', 1000), H('old1', 2 * 3600e3), H('old2', 30 * 60e3), H('ancient', 30 * 3600e3), H('other', 3600e3, { source: 'codex', session: 'live' })], run, repos, now)
+assert.deepStrictEqual(hist.map((x) => x.source + '|' + x.session), ['claude|old2', 'codex|live', 'claude|old1'], 'cùng id nhưng khác nguồn thì không phải phiên đang chạy; quá 24 giờ bị bỏ')
+assert.strictEqual(hist[0].repo, 'shop-web')
 console.log('ok ai-running')

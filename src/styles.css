@@ -505,6 +505,12 @@ dialog.modal::backdrop { background: rgba(8,9,10,.6); }
 .ai-fold { width: 22px; height: 22px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--fg-mute); cursor: pointer; flex: none; }
 .ai-fold:hover { background: var(--selected); color: var(--fg); }
 .ai-list { display: flex; flex-direction: column; }
+.ai-pin { color: var(--pin); flex: none; display: inline-flex; align-items: center; margin-right: 4px; }
+.ai-cmd { font-family: var(--font-mono); font-size: 11px; color: var(--fg-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ai-hist-h { width: 100%; border: 0; border-bottom: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; box-shadow: inset 3px 0 0 var(--fg-mute); }
+.ai-grp.hist { border-style: dashed; }
+.ai-hr { display: grid; grid-template-columns: 20px minmax(0, 1fr) minmax(0, 160px) 90px; gap: 10px; align-items: center; min-height: 30px; padding: 3px 12px; border-top: 1px solid var(--line); font-size: 12.5px; }
+.ai-hr .ai-logo { width: 20px; height: 20px; border-radius: 6px; font-size: 10px; opacity: .7; }
 /* tối đa 2 phiên trên một dòng: cột rộng ít nhất 300px và ít nhất nửa khung */
 .ai-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(300px, calc(50% - 1px)), 1fr)); overflow: hidden; }
 .ai-lr, .ai-sc { cursor: pointer; }

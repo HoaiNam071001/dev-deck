@@ -25,8 +25,8 @@ function FolderLine({ g }: { g: AiGroup }) {
 }
 
 /** "AI đang chạy": panel gọn ở Tổng quan (`compact`) hoặc khối đầy đủ ở trang AI (lọc, nhóm, lưới / danh sách, chọn phiên để xem chi tiết). */
-export function AiRunning({ compact, onMore, selected = null, onSelect }: { compact?: boolean; onMore?: () => void; selected?: string | null; onSelect?: (id: string | null) => void }) {
-  if (!compact) return <AiRunPanel selected={selected} onSelect={onSelect ?? (() => undefined)} />
+export function AiRunning({ compact, onMore, selected = null, onSelect, pinned = [] }: { compact?: boolean; onMore?: () => void; selected?: string | null; onSelect?: (id: string | null) => void; pinned?: string[] }) {
+  if (!compact) return <AiRunPanel selected={selected} onSelect={onSelect ?? (() => undefined)} pinned={pinned} />
   return <Compact onMore={onMore} />
 }
 

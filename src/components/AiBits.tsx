@@ -59,9 +59,9 @@ export function JobChip({ j }: { j: Job }) {
   )
 }
 
-export const openRepo = (it: AiRunningItem) => { if (it.repoPath) { setState({ selected: it.repoPath }); navigate('/git') } }
+export const openRepo = (it: Pick<AiRunningItem, 'repoPath'>) => { if (it.repoPath) { setState({ selected: it.repoPath }); navigate('/git') } }
 
-export function RepoName({ it }: { it: AiRunningItem }) {
+export function RepoName({ it }: { it: Pick<AiRunningItem, 'repo' | 'repoPath'> }) {
   return it.repoPath
     ? <button className="ai-nm" title={'Mở repo ở trang Git\n' + it.repoPath} onClick={(e) => { e.stopPropagation(); openRepo(it) }}>{it.repo}</button>
     : <span>{it.repo || '(ngoài repo)'}</span>

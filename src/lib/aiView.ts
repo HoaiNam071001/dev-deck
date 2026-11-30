@@ -18,13 +18,17 @@ export function filterRunning(list: AiRunningItem[], f: RunFilter): AiRunningIte
   return list.filter((it) => (f.state === 'all' || it.state === f.state) && (!f.src || it.source === f.src) && (!f.host || it.host.kind === f.host) && (!q || text(it).includes(q)))
 }
 
+/** Khoá ghim của phiên (nguồn + id phiên trong log); '' nếu phiên chưa có id nên không ghim được. */
+export const pinKey = (it: Pick<AiRunningItem, 'source' | 'session'>) => (it.session ? it.source + ':' + it.session : '')
+
 const at = (iso: string | null) => (iso ? Date.parse(iso) || 0 : 0)
 
 /** act: đang trả lời trước, rồi hoạt động gần nhất; run: mở lâu nhất trước (không rõ giờ mở thì cuối). */
-export function sortRunning(list: AiRunningItem[], sort: RunSort): AiRunningItem[] {
+export function sortRunning(list: AiRunningItem[], sort: RunSort, pinned: readonly string[] = []): AiRunningItem[] {
   const l = [...list]
-  if (sort === 'run') return l.sort((a, b) => (at(a.startedAt) || Infinity) - (at(b.startedAt) || Infinity))
-  return l.sort((a, b) => Number(b.state === 'busy') - Number(a.state === 'busy') || (at(b.lastActive) || at(b.startedAt)) - (at(a.lastActive) || at(a.startedAt)))
+  const pin = (x: AiRunningItem) => Number(pinned.includes(pinKey(x)) && !!pinKey(x))
+  if (sort === 'run') return l.sort((a, b) => pin(b) - pin(a) || (at(a.startedAt) || Infinity) - (at(b.startedAt) || Infinity))
+  return l.sort((a, b) => pin(b) - pin(a) || Number(b.state === 'busy') - Number(a.state === 'busy') || (at(b.lastActive) || at(b.startedAt)) - (at(a.lastActive) || at(a.startedAt)))
 }
 
 /** Phiên chạy ngầm (không có cửa sổ) tách riêng khỏi phần còn lại. */
@@ -37,8 +41,14 @@ export interface RunGroup { key: string; label: string; sub: string; items: AiRu
 const lastDir = (p: string) => p.split(/[\/]/).filter(Boolean).pop() ?? ''
 const mk = (key: string, label: string, sub: string, items: AiRunningItem[]): RunGroup => ({ key, label, sub, items, busy: items.filter((x) => x.state === 'busy').length })
 
-/** Gom theo thư mục / app chủ / nguồn AI / không gom. Nhóm có phiên đang trả lời lên trước; thứ tự phiên trong nhóm giữ như đã sắp. */
-export function groupRunning(list: AiRunningItem[], by: RunGroupBy): RunGroup[] {
+/** Gom theo thư mục / app chủ / nguồn AI / không gom. Nhóm có phiên ghim lên trước, rồi nhóm có phiên đang trả lời; thứ tự phiên trong nhóm giữ như đã sắp. */
+export function groupRunning(list: AiRunningItem[], by: RunGroupBy, pinned: readonly string[] = []): RunGroup[] {
+  const hasPin = (g: RunGroup) => Number(g.items.some((x) => !!pinKey(x) && pinned.includes(pinKey(x))))
+  const top = (gs: RunGroup[]) => (pinned.length ? [...gs].sort((a, b) => hasPin(b) - hasPin(a)) : gs)
+  return top(groupBase(list, by))
+}
+
+function groupBase(list: AiRunningItem[], by: RunGroupBy): RunGroup[] {
   if (by === 'none') return list.length ? [mk('all', 'Tất cả phiên', '', list)] : []
   if (by === 'dir') return busyFirst(groupByCwd(list)).map((g) => mk(g.key, g.items[0].repo || lastDir(g.items[0].cwd) || '(ngoài repo)', g.items[0].cwd, g.items))
   const m = new Map<string, AiRunningItem[]>()

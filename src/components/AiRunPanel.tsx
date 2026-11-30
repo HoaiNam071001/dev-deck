@@ -1,9 +1,10 @@
 import { useState, type KeyboardEvent } from 'react'
 import { api, useLoad } from '../api'
-import { filterRunning, groupRunning, limitItems, sharedOf, sortRunning, splitBackground, type RunGroup, type RunGroupBy, type RunSort, type RunState } from '../lib/aiView'
+import { filterRunning, groupRunning, limitItems, pinKey, sharedOf, sortRunning, splitBackground, type RunGroup, type RunGroupBy, type RunSort, type RunState } from '../lib/aiView'
 import { usePersisted } from '../lib/persist'
 import { PROVIDERS } from '../lib/usage'
-import type { AiRunningItem, Job } from '../types'
+import { relTime } from '../lib/format'
+import type { AiHistoryItem, AiRunningItem, Job } from '../types'
 import { Count, FocusBtn, Host, JobStrip, jobsOf, label, Logo, RepoName, State, uptimeShort } from './AiBits'
 import { Icon, Segmented, Spinner } from './ui'
 
@@ -17,16 +18,19 @@ const tipOf = (it: AiRunningItem) => [it.branch && 'Nhánh ' + it.branch, it.cwd
 /** Phiên chỉ có thể chọn bằng phím Enter / Space như nút. */
 const press = (fn: () => void) => (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn() } }
 
-function Title({ it }: { it: AiRunningItem }) {
-  return it.title ? <span className="truncate font-semibold text-fg" title={it.title}>{it.title}</span> : <span className="truncate text-fg-mute">{label(it.source)} · chưa có tên</span>
+function Title({ it, pinned }: { it: AiRunningItem; pinned?: boolean }) {
+  const t = it.title ? <span className="truncate font-semibold text-fg" title={it.title}>{it.title}</span> : <span className="truncate text-fg-mute">{label(it.source)} · chưa có tên</span>
+  return pinned ? <><span className="ai-pin" title="Đã ghim"><Icon name="pin" size={12} fill /></span>{t}</> : t
 }
 
+const isPinned = (pinned: string[], it: AiRunningItem) => !!pinKey(it) && pinned.includes(pinKey(it))
+
 /** Dòng phiên (xem dạng danh sách). App chủ chỉ hiện (dạng icon) khi khác với phần chung của nhóm. */
-function Row({ it, sh, sel, onSelect }: { it: AiRunningItem; sh: Shared; sel: boolean; onSelect: () => void }) {
+function Row({ it, sh, sel, onSelect, pinned }: { it: AiRunningItem; sh: Shared; sel: boolean; onSelect: () => void; pinned: boolean }) {
   return (
     <div role="button" tabIndex={0} aria-pressed={sel} className={'ai-lr' + (sel ? ' sel' : '') + (sh.host ? ' nohost' : '')} onClick={onSelect} onKeyDown={press(onSelect)} title={tipOf(it)}>
       <Logo source={it.source} />
-      <span className="ai-ti"><Title it={it} />{it.via === 'log' && <span className="chip chip-muted" title="Không thấy tiến trình CLI; suy từ log mới đổi">qua log</span>}</span>
+      <span className="ai-ti"><Title it={it} pinned={pinned} />{it.host.kind === 'bg' && it.cmdShort && <span className="ai-cmd" title={it.cmdShort}>{it.cmdShort}</span>}{it.via === 'log' && <span className="chip chip-muted" title="Không thấy tiến trình CLI; suy từ log mới đổi">qua log</span>}</span>
       <span className="ai-st-w"><State it={it} />{it.guess && <span className="ai-guess" title="Nhiều phiên cùng thư mục: bận / rảnh đoán từ log">≈</span>}</span>
       {!sh.host && <Host it={it} />}
       <span className="ai-up" title="Từ lúc mở CLI">{it.startedAt ? uptimeShort(it.startedAt) : '—'}</span>
@@ -36,11 +40,11 @@ function Row({ it, sh, sel, onSelect }: { it: AiRunningItem; sh: Shared; sel: bo
 }
 
 /** Thẻ phiên (xem dạng lưới): luôn một dòng. */
-function Card({ it, sh, sel, onSelect }: { it: AiRunningItem; sh: Shared; sel: boolean; onSelect: () => void }) {
+function Card({ it, sh, sel, onSelect, pinned }: { it: AiRunningItem; sh: Shared; sel: boolean; onSelect: () => void; pinned: boolean }) {
   return (
     <div role="button" tabIndex={0} aria-pressed={sel} className={'ai-sc' + (sel ? ' sel' : '') + (it.state === 'busy' ? ' hot' : '')} onClick={onSelect} onKeyDown={press(onSelect)} title={tipOf(it)}>
       <div className="ai-sc-h">
-        <Logo source={it.source} /><Title it={it} />
+        <Logo source={it.source} /><Title it={it} pinned={pinned} />
         {!sh.host && <Host it={it} />}
         <span className="ai-st-w"><State it={it} />{it.guess && <span className="ai-guess" title="Nhiều phiên cùng thư mục: bận / rảnh đoán từ log">≈</span>}</span>
         <span className="ai-up">{it.startedAt ? uptimeShort(it.startedAt) : '—'}</span>
@@ -50,10 +54,10 @@ function Card({ it, sh, sel, onSelect }: { it: AiRunningItem; sh: Shared; sel: b
   )
 }
 
-interface BlockProps { g: RunGroup; by: RunGroupBy; view: View; selected: string | null; onSelect: (id: string) => void; jobs: Job[]; folded: boolean; expanded: boolean; onFold: () => void; onMore: () => void }
+interface BlockProps { pinned: string[]; g: RunGroup; by: RunGroupBy; view: View; selected: string | null; onSelect: (id: string) => void; jobs: Job[]; folded: boolean; expanded: boolean; onFold: () => void; onMore: () => void }
 
 /** Một nhóm = MỘT khung liền: đầu nhóm, các phiên (mặc định 2), nút "+N phiên", chân Job. */
-function GroupBlock({ g, by, view, selected, onSelect, jobs, folded, expanded, onFold, onMore }: BlockProps) {
+function GroupBlock({ pinned, g, by, view, selected, onSelect, jobs, folded, expanded, onFold, onMore }: BlockProps) {
   const sh: Shared = { host: sharedOf(g.items, by).host }
   const first = g.items[0]
   const lim = limitItems(g.items, expanded)
@@ -72,8 +76,8 @@ function GroupBlock({ g, by, view, selected, onSelect, jobs, folded, expanded, o
         <>
           <div className={view === 'grid' ? 'ai-grid' : 'ai-list'}>
             {lim.shown.map((it) => view === 'grid'
-              ? <Card key={it.id} it={it} sh={sh} sel={selected === it.id} onSelect={() => onSelect(it.id)} />
-              : <Row key={it.id} it={it} sh={sh} sel={selected === it.id} onSelect={() => onSelect(it.id)} />)}
+              ? <Card key={it.id} it={it} sh={sh} sel={selected === it.id} onSelect={() => onSelect(it.id)} pinned={isPinned(pinned, it)} />
+              : <Row key={it.id} it={it} sh={sh} sel={selected === it.id} onSelect={() => onSelect(it.id)} pinned={isPinned(pinned, it)} />)}
           </div>
           {lim.canFold && (
             <button className="ai-more2" onClick={onMore}>
@@ -86,8 +90,36 @@ function GroupBlock({ g, by, view, selected, onSelect, jobs, folded, expanded, o
   )
 }
 
+/** Phiên đã hết trong 24 giờ qua (từ log): thu gọn mặc định, chỉ để xem lại, không có thao tác. */
+function History({ items }: { items: AiHistoryItem[] }) {
+  const [open, setOpen] = useState(false)
+  if (!items.length) return null
+  return (
+    <section className="ai-grp hist" aria-label="Phiên đã kết thúc gần đây">
+      <button className="ai-grp-h ai-hist-h" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="ai-fold" aria-hidden="true"><span style={{ display: 'inline-flex', transform: open ? undefined : 'rotate(-90deg)' }}><Icon name="down" size={13} /></span></span>
+        <span className="ai-gn">Đã kết thúc gần đây</span>
+        <span className="ai-gp">Không còn tiến trình, có hoạt động trong 24 giờ qua (từ log)</span>
+        <span className="ai-cnt">{items.length} phiên</span>
+      </button>
+      {open && (
+        <div className="ai-list">
+          {items.map((it) => (
+            <div key={it.source + it.session} className="ai-hr" title={[it.branch && 'Nhánh ' + it.branch, it.cwd].filter(Boolean).join('\n')}>
+              <Logo source={it.source} />
+              <span className="ai-ti"><span className="truncate text-fg-soft">{it.title || label(it.source) + ' · chưa có tên'}</span></span>
+              <span className="truncate text-[12px] text-fg-mute"><RepoName it={it} /></span>
+              <span className="text-[12px] text-fg-mute">{relTime(it.lastActive)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
 /** Khối "Chạy ngầm": phiên không có cửa sổ (headless, cron, SSH, dịch vụ). Chỉ theo dõi, không có nút mở. */
-function Background({ items, selected, onSelect }: { items: AiRunningItem[]; selected: string | null; onSelect: (id: string) => void }) {
+function Background({ items, selected, onSelect, pinned }: { items: AiRunningItem[]; selected: string | null; onSelect: (id: string) => void; pinned: string[] }) {
   if (!items.length) return null
   return (
     <section className="ai-grp bg" aria-label="Phiên chạy ngầm">
@@ -96,7 +128,7 @@ function Background({ items, selected, onSelect }: { items: AiRunningItem[]; sel
         <span className="ai-gp">Không có cửa sổ: lệnh headless, cron, SSH, dịch vụ. Chỉ theo dõi.</span>
         <Count n={items.length} busy={items.filter((x) => x.state === 'busy').length} />
       </div>
-      <div className="ai-list">{items.map((it) => <Row key={it.id} it={it} sh={{ host: true }} sel={selected === it.id} onSelect={() => onSelect(it.id)} />)}</div>
+      <div className="ai-list">{items.map((it) => <Row key={it.id} it={it} sh={{ host: true }} sel={selected === it.id} onSelect={() => onSelect(it.id)} pinned={isPinned(pinned, it)} />)}</div>
     </section>
   )
 }
@@ -105,7 +137,7 @@ const GROUPS: { id: RunGroupBy; label: string }[] = [{ id: 'dir', label: 'Nhóm:
 const SORTS: { id: RunSort; label: string }[] = [{ id: 'act', label: 'Xếp: Gần nhất' }, { id: 'run', label: 'Xếp: Chạy lâu nhất' }]
 
 /** Khối "Đang chạy" ở trang AI: tìm / lọc / nhóm / sắp xếp, xem lưới hoặc danh sách, bấm phiên để mở chi tiết. */
-export function AiRunPanel({ selected, onSelect }: { selected: string | null; onSelect: (id: string | null) => void }) {
+export function AiRunPanel({ selected, onSelect, pinned }: { selected: string | null; onSelect: (id: string | null) => void; pinned: string[] }) {
   const { data, error } = useLoad(api.aiRunning, [], POLL_MS, 'aiRunning')
   const jobsData = useLoad(api.jobs, [], POLL_MS, 'aiRunningJobs').data
   const [state, setState] = usePersisted<RunState>('ai.runFilter', 'all', (v) => v === 'all' || v === 'busy' || v === 'idle')
@@ -121,9 +153,9 @@ export function AiRunPanel({ selected, onSelect }: { selected: string | null; on
 
   const all = data?.running ?? []
   const allJobs = jobsData?.jobs ?? []
-  const filtered = sortRunning(filterRunning(all, { q, state, src, host }), sort)
+  const filtered = sortRunning(filterRunning(all, { q, state, src, host }), sort, pinned)
   const { windowed, background } = splitBackground(filtered)
-  const groups = groupRunning(windowed, by)
+  const groups = groupRunning(windowed, by, pinned)
   const nBusy = all.filter((x) => x.state === 'busy').length
   const nBg = all.filter((x) => x.host.kind === 'bg').length
   const srcs = PROVIDERS.filter((p) => all.some((x) => x.source === p.id))
@@ -160,10 +192,11 @@ export function AiRunPanel({ selected, onSelect }: { selected: string | null; on
           </div>
           <div className="ai-body">
             {groups.map((g) => (
-              <GroupBlock key={g.key} g={g} by={by} view={view} selected={selected} onSelect={pick} jobs={jobsOf(g.items[0], allJobs)}
+              <GroupBlock key={g.key} pinned={pinned} g={g} by={by} view={view} selected={selected} onSelect={pick} jobs={jobsOf(g.items[0], allJobs)}
                 folded={folded.includes(g.key)} expanded={more.includes(g.key)} onFold={() => toggle(folded, setFolded, g.key)} onMore={() => toggle(more, setMore, g.key)} />
             ))}
-            <Background items={background} selected={selected} onSelect={pick} />
+            <Background items={background} selected={selected} onSelect={pick} pinned={pinned} />
+            {!q && !src && !host && state === 'all' && <History items={data?.history ?? []} />}
             {!groups.length && !background.length && <p className="empty">Không có phiên nào khớp bộ lọc.</p>}
           </div>
           <div className="ai-legend">

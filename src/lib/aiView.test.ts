@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { filterRunning, groupRunning, limitItems, sharedOf, sortRunning, splitBackground, tokensOf } from './aiView'
+import { filterRunning, groupRunning, limitItems, pinKey, sharedOf, sortRunning, splitBackground, tokensOf } from './aiView'
 import type { AiHost, AiRunningItem, UsageRow } from '../types'
 
 const H = (kind: AiHost['kind']): AiHost => ({ kind, label: kind === 'vscode' ? 'VS Code' : kind === 'bg' ? 'Chạy ngầm' : 'Windows Terminal', pid: 1 })
 const mk = (id: string, o: Partial<AiRunningItem> = {}): AiRunningItem => ({
-  id, host: H('vscode'), children: [], source: 'claude', pid: 1, via: 'proc', cwd: 'C:/w/shop', repoPath: 'C:/w/shop', repo: 'shop', branch: 'main', session: id,
+  id, host: H('vscode'), children: [], cmdShort: '', source: 'claude', pid: 1, via: 'proc', cwd: 'C:/w/shop', repoPath: 'C:/w/shop', repo: 'shop', branch: 'main', session: id,
   title: 'Phiên ' + id, state: 'idle', guess: false, startedAt: null, lastActive: null, ...o,
 })
 const NONE = { q: '', state: 'all' as const, src: '', host: '' }
@@ -87,5 +87,23 @@ describe('tokensOf', () => {
     expect(r).toMatchObject({ input: 20, output: 10, msgs: 2, models: ['m1', 'm2'] })
     expect(tokensOf({ source: 'claude', session: 'zz' }, [row('s1')])).toBeNull()
     expect(tokensOf({ source: 'claude', session: '' }, [row('')])).toBeNull()
+  })
+})
+
+describe('ghim phiên', () => {
+  const a = mk('a', { session: 'sa', lastActive: '2026-06-01T00:00:00Z' }), b = mk('b', { session: 'sb', lastActive: '2025-01-01T00:00:00Z' }), c = mk('c', { session: '', cwd: 'C:/w/other', repo: 'other' })
+  it('pinKey: nguồn + id phiên, rỗng khi chưa có id', () => {
+    expect(pinKey(a)).toBe('claude:sa')
+    expect(pinKey(c)).toBe('')
+  })
+  it('phiên ghim lên đầu dù cũ hơn; phiên chưa có id không bao giờ coi là đã ghim', () => {
+    expect(sortRunning([a, b, c], 'act', ['claude:sb']).map((x) => x.id)).toEqual(['b', 'a', 'c'])
+    expect(sortRunning([a, b, c], 'act', ['claude:']).map((x) => x.id)).toEqual(['a', 'b', 'c'])
+    expect(sortRunning([a, b], 'run', ['claude:sb'])[0].id).toBe('b')
+  })
+  it('nhóm có phiên ghim lên trước nhóm đang trả lời', () => {
+    const busy = mk('busy', { state: 'busy', cwd: 'C:/w/hot', repo: 'hot', session: 'sh' })
+    expect(groupRunning([busy, c, b], 'dir').map((g) => g.label)).toEqual(['hot', 'other', 'shop'])
+    expect(groupRunning([busy, c, b], 'dir', ['claude:sb']).map((g) => g.label)).toEqual(['shop', 'hot', 'other'])
   })
 })

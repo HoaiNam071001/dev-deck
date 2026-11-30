@@ -43,8 +43,10 @@ export type AiHostKind = 'vscode' | 'cursor' | 'windsurf' | 'jetbrains' | 'wt' |
 export interface AiProcChild { pid: number; name: string; depth: number }
 export interface AiHost { kind: AiHostKind; label: string; pid: number }
 export interface AiFocusResult { ok: boolean; reason?: 'unsupported' | 'background' | 'no-window' | 'blocked' | 'error' | 'gone'; guess?: boolean; kind: AiHostKind; title?: string }
-export interface AiRunningItem { id: string; host: AiHost; /** Tiến trình con (chỉ tên): MCP, node… */ children: AiProcChild[]; source: string; pid: number; via: 'proc' | 'log'; cwd: string; repoPath: string; repo: string; branch: string; session: string; /** Tên hội thoại (Claude: /rename hoặc tên tự sinh); '' nếu chưa có */ title?: string; state: 'busy' | 'idle'; guess: boolean; startedAt: string | null; lastActive: string | null }
-export interface AiRunning { running: AiRunningItem[]; at: string }
+export interface AiRunningItem { id: string; host: AiHost; /** Tiến trình con (chỉ tên): MCP, node… */ children: AiProcChild[]; /** Lệnh rút gọn: tên chương trình + tên cờ, không có giá trị / prompt */ cmdShort: string; source: string; pid: number; via: 'proc' | 'log'; cwd: string; repoPath: string; repo: string; branch: string; session: string; /** Tên hội thoại (Claude: /rename hoặc tên tự sinh); '' nếu chưa có */ title?: string; state: 'busy' | 'idle'; guess: boolean; startedAt: string | null; lastActive: string | null }
+/** Phiên đã hết (không còn tiến trình) nhưng có hoạt động trong 24 giờ qua, từ log */
+export interface AiHistoryItem { source: string; session: string; title: string; cwd: string; repoPath: string; repo: string; branch: string; lastActive: string }
+export interface AiRunning { running: AiRunningItem[]; history: AiHistoryItem[]; at: string }
 export interface AiDoneEvent { id: number; source: string; session: string; title?: string; project: string; projectPath: string; finishedAt: string; durationSec: number | null }
 
 export interface AccountWindow { pct: number; resetsAt: string | null }

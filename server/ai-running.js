@@ -36,6 +36,29 @@ function classify(p) {
   return null
 }
 
+/**
+ * Lệnh chạy của một phiên, rút gọn để hiện ra: tên chương trình AI + tên các cờ, BỎ mọi giá trị và đối số
+ * (prompt của người dùng, khoá API, đường dẫn). vd 'claude -p "tóm tắt" --output-format json' → 'claude -p --output-format'.
+ */
+function safeCmd(cmd, source) {
+  const toks = String(cmd || '').match(/"[^"]*"|'[^']*'|\S+/g) || []
+  const flags = toks.filter((t) => /^--?[A-Za-z][\w-]*/.test(t)).map((t) => t.replace(/=.*$/, '')).filter((t) => t.length <= 40)
+  return [source, ...flags].join(' ').slice(0, 90)
+}
+
+/** Phiên đã hết (không còn tiến trình, log im quá 5 phút) nhưng có hoạt động trong 24 giờ qua: [{source, session, title, repo, ...}], mới nhất trước, tối đa `max`. */
+function history(sessions, running, repoPaths, now = Date.now(), max = 20) {
+  const live = new Set(running.map((r) => r.source + '|' + r.session))
+  return sessions
+    .filter((s) => !live.has(s.source + '|' + s.session) && now - s.mtime <= WIDE_MS)
+    .sort((a, b) => b.mtime - a.mtime)
+    .slice(0, max)
+    .map((s) => {
+      const repoPath = s.projectPath ? repoOf(s.projectPath, repoPaths) : null
+      return { source: s.source, session: s.session, title: s.title || '', cwd: s.projectPath || '', repoPath: repoPath || '', repo: repoPath ? path.basename(repoPath) : s.project || '', branch: s.branch || '', lastActive: new Date(s.mtime).toISOString() }
+    })
+}
+
 /** Tiến trình con cháu của `pid` (chỉ tên file chạy, không lấy dòng lệnh vì có thể chứa khoá API): [{pid, name, depth}], tối đa `max`. */
 function descendants(pid, all, max = 12) {
   const kids = new Map()
@@ -46,7 +69,7 @@ function descendants(pid, all, max = 12) {
       if (out.length >= max) return
       if (seen.has(c.pid)) continue
       seen.add(c.pid)
-      out.push({ pid: c.pid, name: String(c.name || '').replace(/.(exe|cmd|bat)$/i, ''), depth })
+      out.push({ pid: c.pid, name: String(c.name || '').replace(/\.(exe|cmd|bat)$/i, ''), depth })
       walk(c.pid, depth + 1)
     }
   }
@@ -93,7 +116,7 @@ function build(procs, sessions, repoPaths, now = Date.now()) {
       branch: (s && s.branch) || '', session: s ? s.session : '', title: (s && s.title) || '',
       state: s && now - s.mtime < BUSY_MS ? 'busy' : 'idle', guess: !!s && shared,
       startedAt: p.start || null, lastActive: s ? new Date(s.mtime).toISOString() : null,
-      host: p.host || { kind: 'bg', label: 'Chạy ngầm', pid: 0 }, children: p.kids || [],
+      host: p.host || { kind: 'bg', label: 'Chạy ngầm', pid: 0 }, children: p.kids || [], cmdShort: p.cmdShort || '',
     })
   }
   for (const s of sessions) {
@@ -104,7 +127,7 @@ function build(procs, sessions, repoPaths, now = Date.now()) {
       cwd: s.projectPath || '', repoPath: repoPath || '', repo: repoPath ? path.basename(repoPath) : s.project || '',
       branch: s.branch || '', session: s.session, title: s.title || '',
       state: now - s.mtime < BUSY_MS ? 'busy' : 'idle', guess: false, startedAt: null, lastActive: new Date(s.mtime).toISOString(),
-      host: aiFocus.logHost(), children: [],
+      host: aiFocus.logHost(), children: [], cmdShort: '',
     })
   }
   return out.sort((a, b) => (b.state === 'busy') - (a.state === 'busy') || String(b.startedAt || b.lastActive).localeCompare(String(a.startedAt || a.lastActive)))
@@ -149,8 +172,10 @@ async function scan() {
   inflight = (async () => {
     const all = await jobs.listProcesses((name) => classify({ name }) !== null || /^(node|bun)(\.exe)?$/i.test(name))
     const procs = []
-    for (const p of all) { const source = classify(p); if (source) procs.push({ pid: p.pid, ppid: p.ppid, source, cwd: p.cwd || '', start: p.start || null, host: aiFocus.hostOf(p, all), kids: descendants(p.pid, all) }) }
-    const data = { running: build(procs, recentSessions(), git.repoPathsInfo().paths), at: new Date().toISOString() }
+    for (const p of all) { const source = classify(p); if (source) procs.push({ pid: p.pid, ppid: p.ppid, source, cwd: p.cwd || '', start: p.start || null, host: aiFocus.hostOf(p, all), kids: descendants(p.pid, all), cmdShort: safeCmd(p.cmd, source) }) }
+    const sessions = recentSessions(), paths = git.repoPathsInfo().paths
+    const running = build(procs, sessions, paths)
+    const data = { running, history: history(sessions, running, paths), at: new Date().toISOString() }
     cache = { at: Date.now(), data }
     return data
   })()
@@ -164,4 +189,4 @@ async function focusSession(id) {
   return aiFocus.focus(item)
 }
 
-module.exports = { scan, focusSession, _test: { classify, repoOf, build, descendants } }
+module.exports = { scan, focusSession, _test: { classify, repoOf, build, descendants, safeCmd, history } }

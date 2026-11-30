@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, useLoad } from '../api'
 import { HOST_STYLE } from '../lib/aiHost'
-import { tokensOf } from '../lib/aiView'
+import { pinKey, tokensOf } from '../lib/aiView'
 import { fmt, relTime } from '../lib/format'
 import { totalOf } from '../lib/usage'
 import type { AiRunningItem, Job } from '../types'
@@ -41,6 +41,7 @@ function Overview({ it, jobs }: { it: AiRunningItem; jobs: Job[] }) {
         <Row k="Hoạt động cuối">{it.state === 'busy' ? 'đang diễn ra' : relTime(it.lastActive)}</Row>
         <Row k="Phát hiện qua">{it.via === 'proc' ? <>tiến trình <span className="text-fg-mute">+ log</span></> : 'log'}</Row>
         <Row k="PID"><span className="mono">{it.pid || '—'}</span>{it.pid > 0 && <CopyBtn text={String(it.pid)} title="Chép PID" />}</Row>
+        {it.host.kind === 'bg' && it.cmdShort && <Row k="Lệnh"><span className="mono truncate" title={it.cmdShort}>{it.cmdShort}</span></Row>}
         <Row k="Thư mục"><span className="mono truncate" title={it.cwd}>{it.cwd || '—'}</span>{it.cwd && <CopyBtn text={it.cwd} title="Chép thư mục" />}</Row>
       </dl>
       {jobs.length > 0 && (
@@ -95,14 +96,16 @@ function Procs({ it }: { it: AiRunningItem }) {
 }
 
 /** Chi tiết một phiên AI: đặt trong `DetailDock` (khung bên phải hoặc cửa sổ nổi). */
-export function AiSessionDetail({ it, jobs, dock, onClose }: { it: AiRunningItem; jobs: Job[]; dock: { mode: DockMode; onMode: (m: DockMode) => void }; onClose: () => void }) {
+export function AiSessionDetail({ it, jobs, dock, onClose, pinned, onPin }: { it: AiRunningItem; jobs: Job[]; dock: { mode: DockMode; onMode: (m: DockMode) => void }; onClose: () => void; pinned: boolean; onPin: () => void }) {
   const [tab, setTab] = useState<Tab>('ov')
   return (
     <>
       <div className="flex flex-none flex-col gap-2 border-b border-border px-3.5 pb-2.5 pt-3">
         <div className="flex items-center gap-2 text-[12px]">
           <Logo source={it.source} /><span className="text-fg-mute">{label(it.source)}</span><State it={it} />
-          <span className="ml-auto flex items-center"><DockButtons mode={dock.mode} onMode={dock.onMode} onClose={onClose} /></span>
+          <span className="ml-auto flex items-center">
+            {pinKey(it) && <button className={'icon-btn sm' + (pinned ? ' ai-pin' : '')} title={pinned ? 'Bỏ ghim phiên' : 'Ghim phiên (lên đầu danh sách)'} aria-label={pinned ? 'Bỏ ghim phiên' : 'Ghim phiên'} aria-pressed={pinned} onClick={onPin}><Icon name="pin" size={13} fill={pinned} /></button>}
+            <DockButtons mode={dock.mode} onMode={dock.onMode} onClose={onClose} /></span>
         </div>
         <h2 className="m-0 text-[15px] font-semibold leading-snug">{it.title || label(it.source) + ' · chưa có tên'}</h2>
         <div className="flex flex-wrap gap-1.5"><Branch name={it.branch} /><span className="ai-br" title={it.cwd}><Icon name="folder" size={12} /><span className="truncate">{it.repo || it.cwd}</span></span></div>

@@ -52,9 +52,9 @@ Biết ngay AI nào (Claude, Codex, Gemini…) đang mở trên máy, ở repo /
 **Quyết định giao diện 16c (người dùng 2026-11-30):** mỗi nhóm là một khung liền; mặc định 2 phiên + nút "+N phiên"; thư mục chỉ hiện ở tooltip (không chiếm chỗ); app chủ chỉ là icon (tooltip có tên + thư mục); nhánh không hiện ở danh sách (chỉ tooltip + panel chi tiết); job ở đầu nhóm, tối đa 2 chip một dòng (co lại + cắt "…", không chồng nhau) + "+N" (tooltip liệt kê đủ). Job từng bị bỏ khỏi thiết kế v4 do sơ suất, đã thêm lại.
 
 ### 16d. Phần chạy ngầm + tính năng AI thêm
-- [x] Khối "Chạy ngầm" riêng — đã có ở 16c (khối riêng cuối trang, không có nút mở, chỉ icon xám); còn thiếu: hiện lệnh rút gọn của phiên ngầm: phiên không có cửa sổ (headless, `claude -p`, dịch vụ, SSH), hiện cwd + PID + lệnh rút gọn, không có nút focus
-- [ ] Ghim phiên, lịch sử phiên đã kết thúc hôm nay (từ log), nhóm theo app chủ
-- [ ] Badge số phiên đang trả lời ở rail (nối giai đoạn 17)
+- [x] Khối "Chạy ngầm" riêng — đã có ở 16c (khối riêng cuối trang, không có nút mở, chỉ icon xám); dòng phiên ngầm hiện lệnh rút gọn `cmdShort` = tên chương trình + TÊN cờ, bỏ mọi giá trị (prompt, khoá API, đường dẫn): `claude -p --output-format`
+- [x] Ghim phiên (nút ghim ở đầu khung chi tiết, nhớ ở `ai.pinned` theo nguồn + id phiên; phiên ghim / nhóm có phiên ghim lên đầu, có dấu ghim vàng) · lịch sử phiên đã kết thúc: khối "Đã kết thúc gần đây" thu gọn mặc định, tối đa 20 phiên trong 24 giờ từ log (`history` của `GET /api/ai/running`) · nhóm theo app chủ (đã có từ 16c). Chưa vẽ vào thiết kế `AIRunning-v4.html`
+- [x] Badge số phiên đang trả lời ở rail: đã có từ giai đoạn 17 (`Shell.tsx`, đếm phiên `busy`)
 
 ## Tiêu chí xong
 - Mở `claude` và `codex` ở hai repo khác nhau → thấy đúng 2 dòng, đúng repo, bận / rảnh đổi theo khi đang trả lời
