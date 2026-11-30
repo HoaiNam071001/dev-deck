@@ -40,9 +40,10 @@ export interface AiNotifyState {
 }
 /** Nơi AI chạy: app chủ của phiên. `bg` = chạy ngầm (không có cửa sổ); `unknown` = chỉ thấy qua log (extension của editor nào chưa rõ). */
 export type AiHostKind = 'vscode' | 'cursor' | 'windsurf' | 'jetbrains' | 'wt' | 'gitbash' | 'console' | 'terminal' | 'bg' | 'unknown'
+export interface AiProcChild { pid: number; name: string; depth: number }
 export interface AiHost { kind: AiHostKind; label: string; pid: number }
 export interface AiFocusResult { ok: boolean; reason?: 'unsupported' | 'background' | 'no-window' | 'blocked' | 'error' | 'gone'; guess?: boolean; kind: AiHostKind; title?: string }
-export interface AiRunningItem { id: string; host: AiHost; source: string; pid: number; via: 'proc' | 'log'; cwd: string; repoPath: string; repo: string; branch: string; session: string; /** Tên hội thoại (Claude: /rename hoặc tên tự sinh); '' nếu chưa có */ title?: string; state: 'busy' | 'idle'; guess: boolean; startedAt: string | null; lastActive: string | null }
+export interface AiRunningItem { id: string; host: AiHost; /** Tiến trình con (chỉ tên): MCP, node… */ children: AiProcChild[]; source: string; pid: number; via: 'proc' | 'log'; cwd: string; repoPath: string; repo: string; branch: string; session: string; /** Tên hội thoại (Claude: /rename hoặc tên tự sinh); '' nếu chưa có */ title?: string; state: 'busy' | 'idle'; guess: boolean; startedAt: string | null; lastActive: string | null }
 export interface AiRunning { running: AiRunningItem[]; at: string }
 export interface AiDoneEvent { id: number; source: string; session: string; title?: string; project: string; projectPath: string; finishedAt: string; durationSec: number | null }
 

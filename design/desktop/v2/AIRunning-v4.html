@@ -38,8 +38,12 @@
 .grp-h{display:flex;align-items:center;gap:10px;margin:0;padding:8px 12px;background:var(--raised);border-bottom:1px solid var(--border);box-shadow:inset 3px 0 0 var(--primary)}
 .grp.bg .grp-h{box-shadow:inset 3px 0 0 var(--fg-mute)}
 .grp-h .nm{font-weight:700;font-size:15px;letter-spacing:-.01em;color:var(--fg);cursor:pointer}.grp-h .nm:hover{color:var(--primary)}
-.grp-h .path{font-size:11px;opacity:.8;flex:1;min-width:0}
-.grp-h .cnt,.grp-h .host,.grp-h .br{flex:none}.grp-h .path{order:5}.grp-h .cnt{order:6}
+.grp-h .path{flex:1;min-width:0;display:flex;align-items:center;overflow:hidden}
+.jobs-s{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}.jobs-s .job{flex:0 1 auto;min-width:0}.jobs-s .job .mono.ell{max-width:150px}.job.more{flex:none !important;padding:0 7px;font-weight:600}
+.grp-h .cnt,.grp-h .host,.grp-h .nm{flex:none}
+.grp-f{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 12px;border-top:1px solid var(--line);background:rgba(0,0,0,.12);font-size:11.5px}
+.job{display:inline-flex;align-items:center;gap:6px;height:21px;max-width:100%;padding:0 8px 0 4px;border:0;border-radius:5px;background:var(--raised);color:var(--fg-soft);font-size:11.5px;cursor:pointer}.job:hover{background:var(--selected);color:var(--fg)}
+.job b{font-size:10px;padding:0 5px;border-radius:3px;background:rgba(90,169,245,.18);color:var(--ahead)}.job b.dev{background:rgba(48,207,67,.15);color:var(--accent)}
 .more{display:flex;align-items:center;width:100%;height:26px;margin:0;padding:0 12px;border:0;border-top:1px solid var(--line);background:rgba(0,0,0,.12);color:var(--fg-mute);font-size:11.5px;cursor:pointer;text-align:left}.more:hover{color:var(--fg);background:var(--selected)}
 .grp.bg .grp-h .nm{cursor:default}.grp.bg .grp-h .nm:hover{color:inherit}
 .grp.bg{background:repeating-linear-gradient(135deg,rgba(255,255,255,.015) 0 10px,transparent 10px 20px);border-style:dashed}
@@ -60,12 +64,12 @@
 
 /* Dòng phiên (danh sách) */
 .list{display:flex;flex-direction:column;overflow:hidden}
-.lr{display:grid;grid-template-columns:18px minmax(0,1fr) 128px 150px 64px 24px;gap:10px;align-items:center;height:32px;padding:0 10px;border-top:1px solid var(--line);font-size:12.5px;cursor:pointer;white-space:nowrap}
+.lr{display:grid;grid-template-columns:18px minmax(0,1fr) 128px 22px 64px 24px;gap:10px;align-items:center;height:32px;padding:0 10px;border-top:1px solid var(--line);font-size:12.5px;cursor:pointer;white-space:nowrap}
 .lr .logo{width:18px;height:18px;font-size:10px;border-radius:5px}
 .lr .br{height:17px;font-size:10.5px;padding:0 6px;margin-left:6px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;display:inline-block;line-height:15px;vertical-align:middle;max-width:45%}
 .lr .ti{display:flex;align-items:center;min-width:0}.lr .ti b{overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:40px}
 .grp ~ .grp .lr.cols{display:none}.lr.cols+.lr{border-top:0}
-.lr .host{height:19px}
+
 .lr .ib{width:24px;height:24px;border-radius:5px;border:0;background:none;color:var(--fg-mute);cursor:pointer;display:grid;place-items:center;padding:0}
 .lr .ib:hover{background:var(--primary-soft);color:var(--fg)}.lr .ib:disabled{opacity:.3;cursor:default;background:none}
 .lr:not(:hover):not(.sel) .ib:not(:disabled){opacity:.55}
@@ -86,9 +90,9 @@
 .cnt{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:11px;background:var(--raised);font-size:12px;font-weight:600}
 .cnt.hotc{background:rgba(48,207,67,.15);color:var(--accent)}
 /* Nhãn app chủ: nơi AI đang chạy */
-.host{display:inline-flex;align-items:center;gap:6px;height:21px;padding:0 8px 0 5px;border-radius:5px;font-size:11.5px;background:var(--raised);color:var(--fg-soft);white-space:nowrap;min-width:0}
-.host i{width:14px;height:14px;border-radius:3px;display:grid;place-items:center;font-style:normal;font-size:9px;font-weight:700;color:#10151c;flex:none}
-.host.bgd{background:transparent;border:1px dashed var(--border-strong);color:var(--fg-mute);padding-left:8px}
+.host{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--raised);flex:none;cursor:help}
+.host i{width:16px;height:16px;border-radius:4px;display:grid;place-items:center;font-style:normal;font-size:9px;font-weight:700;color:#10151c}
+.host.bgd{background:transparent;border:1px dashed var(--border-strong)}.host.bgd i{color:var(--fg-mute)}
 .host.guess{outline:1px dashed var(--behind);outline-offset:-1px}
 /* Nút mở cửa sổ */
 .fbtn{height:24px;padding:0 9px;border-radius:6px;border:1px solid var(--border-strong);background:var(--raised);color:var(--fg);font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
@@ -193,12 +197,18 @@ const S = [
   { id: 25, src: 'claude', title: 'Dọn import thừa', repo: 'goerp-web-2', dir: D + 'goerp-web-2', br: 'feat/PG-5131', st: 'idle', run: 201, pid: 25590, host: 'vscode', win: 'goerp-web-2 - Visual Studio Code', guessWin: true, guessSt: true, tok: 130000, cost: 1.1, act: 200 },
   { id: 7, src: 'gemini', title: 'Quét repo tìm TODO', repo: '', dir: D + 'tools\\scan', br: '', st: 'idle', run: 340, pid: 27733, host: 'bg', cmd: 'gemini --yolo -p "tìm TODO"', parent: 'sshd.exe · PID 1120', tok: 0, cost: 0, act: 300 },
 ]
+// Job chạy trong repo của phiên (tab Job): [loại, lệnh, ghi chú tiến độ / cổng]
+const JOBS = { [D + 'FE-tools\\claude-token-usage']: [['Test', 'npx vitest run', '1/4 file'], ['Dev server', 'vite --strictPort', ':5183']], [D + 'goerp-web-4']: [['Dev server', 'vite', ':5173'], ['Test', 'vitest --watch', '3/12 file'], ['Build', 'tsc -b', ''], ['Dev server', 'storybook dev', ':6006']] }
+const jobsOf = (s) => JOBS[s.dir] || []
+const jobTip = ([k, c, n]) => `${k}: ${c}${n ? '\n' + n : ''}`
+const jobChip = (j) => `<button class="job" title="${esc(jobTip(j))}\nBấm để mở tab Job" onclick="event.stopPropagation();DD.toast('Mở tab Job')"><b class="${j[0] === 'Test' ? 'tst' : 'dev'}">${j[0]}</b><span class="mono ell">${esc(j[1])}</span>${j[0] === 'Test' && j[2] ? `<span class="mono mute">${esc(j[2].split(' ')[0])}</span>` : ''}</button>`
+const jobStrip = (jobs) => !jobs.length ? '' : `<span class="jobs-s">${jobs.slice(0, 2).map(jobChip).join('')}${jobs.length > 2 ? `<button class="job more" title="${esc(jobs.slice(2).map(jobTip).join('\n\n'))}" onclick="event.stopPropagation();DD.toast('Mở tab Job')">+${jobs.length - 2}</button>` : ''}</span>`
 const F = { q: '', state: 'all', hosts: new Set(Object.keys(HOST)), src: new Set(Object.keys(SRC)), gby: 'dir', sort: 'act', mode: DD.load('ai.runView', 'grid'), sel: null, fold: new Set(), more: new Set() }
 const dur = (m) => m < 60 ? m + ' phút' : Math.floor(m / 60) + ' giờ ' + (m % 60) + ' phút'
 const ago = (m) => m === 0 ? 'vừa xong' : m < 60 ? m + ' phút trước' : Math.floor(m / 60) + ' giờ trước'
 const tokF = (n) => n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(n)
-const hostTag = (s) => { const [n, c, l] = HOST[s.host]; const lbl = s.host === 'bg' ? n : (s.host === 'vscode' || s.host === 'cursor') ? `${n} · ${esc(s.repo)}` : n
-  return s.host === 'bg' ? `<span class="host bgd" title="Không có cửa sổ">${lbl}</span>` : `<span class="host ${s.guessWin ? 'guess' : ''}" title="${esc(s.win)}${s.guessWin ? ' (đoán: nhiều cửa sổ cùng tên thư mục)' : ''}"><i style="background:${c}">${l}</i><span class="ell">${lbl}</span></span>` }
+const hostTag = (s) => { const [n, c, l] = HOST[s.host]; const name = (s.host === 'vscode' || s.host === 'cursor') ? `${n} · ${s.repo}` : n
+  return `<span class="host ${s.host === 'bg' ? 'bgd' : ''} ${s.guessWin ? 'guess' : ''}" title="${esc(name)}${s.win ? '\n' + esc(s.win) : ''}${s.guessWin ? '\n(đoán: nhiều cửa sổ cùng tên thư mục)' : ''}"><i style="${s.host === 'bg' ? '' : 'background:' + c}">${l}</i></span>` }
 const stHtml = (s) => s.st === 'busy' ? `<span class="st"><span class="pulse"></span>Đang trả lời${s.guessSt ? '<span class="gs">≈</span>' : ''}</span>` : `<span class="st mute"><span class="idle"></span>Rảnh · ${ago(s.act)}${s.guessSt ? '<span class="gs">≈</span>' : ''}</span>`
 const dShort = (m) => dur(m).replace(' giờ ', 'g').replace(' phút', 'p')
 const stShort = (s) => s.st === 'busy' ? `<span class="st"><span class="pulse"></span>Đang trả lời${s.guessSt ? '<span class="gs">≈</span>' : ''}</span>` : `<span class="st mute"><span class="idle"></span>${ago(s.act).replace(' trước', '')}${s.guessSt ? '<span class="gs">≈</span>' : ''}</span>`
@@ -216,13 +226,13 @@ function view() {
 }
 // U = phần đã nằm ở đầu nhóm (cả nhóm cùng app chủ / cùng nhánh) nên thẻ không lặp lại
 const U0 = { host: false, br: false }
-const card = (s, U = U0) => `<article class="sc ${s.st === 'busy' ? 'hot' : ''} ${F.sel === s.id ? 'sel' : ''}" data-id="${s.id}" title="PID ${s.pid} · ${tokF(s.tok)} token">
-  <div class="sc-h">${logo(s)}<span class="ti ell" title="${esc(s.title)}">${esc(s.title)}</span>${stShort(s)}<span class="mono mute">${dShort(s.run)} · ${tokF(s.tok)}</span>${ibtn(s)}</div>
-  ${U.host && U.br ? '' : `<div class="sc-f">${U.host ? '' : hostTag(s)}${U.br || !s.br ? '' : `<span class="br ell">${icon('branch', 'sm')}${esc(s.br)}</span>`}</div>`}
+const tip = (s) => esc([s.br && 'Nhánh ' + s.br, s.dir, 'PID ' + s.pid].filter(Boolean).join('\n'))
+const card = (s, U = U0) => `<article class="sc ${s.st === 'busy' ? 'hot' : ''} ${F.sel === s.id ? 'sel' : ''}" data-id="${s.id}" title="${tip(s)}">
+  <div class="sc-h">${logo(s)}<span class="ti ell">${esc(s.title)}</span>${U.host ? '' : hostTag(s)}${stShort(s)}<span class="mono mute">${dShort(s.run)}</span>${ibtn(s)}</div>
 </article>`
-const row = (s, U = U0) => `<div class="lr ${F.sel === s.id ? 'sel' : ''}" data-id="${s.id}" ${U.host ? 'style="grid-template-columns:18px minmax(0,1fr) 128px 64px 24px"' : ''} title="PID ${s.pid} · ${tokF(s.tok)} token">${logo(s)}<span class="ti"><b>${esc(s.title)}</b>${s.br && !U.br ? `<span class="br">${esc(s.br)}</span>` : ''}</span>${stShort(s)}${U.host ? '' : hostTag(s)}<span class="mono mute" style="text-align:right">${dShort(s.run)}</span>${ibtn(s)}</div>`
+const row = (s, U = U0) => `<div class="lr ${F.sel === s.id ? 'sel' : ''}" data-id="${s.id}" ${U.host ? 'style="grid-template-columns:18px minmax(0,1fr) 128px 64px 24px"' : ''} title="${tip(s)}">${logo(s)}<span class="ti"><b>${esc(s.title)}</b></span>${stShort(s)}${U.host ? '' : hostTag(s)}<span class="mono mute" style="text-align:right">${dShort(s.run)}</span>${ibtn(s)}</div>`
 const body = (items, U = U0) => F.mode === 'grid' ? `<div class="grid">${items.map((s) => card(s, U)).join('')}</div>`
-  : `<div class="list"><div class="lr cols" ${U.host ? 'style="grid-template-columns:18px minmax(0,1fr) 128px 64px 24px"' : ''}><span></span><span>Phiên</span><span>Trạng thái</span>${U.host ? '' : '<span>Chạy ở</span>'}<span style="text-align:right">Chạy</span><span></span></div>${items.map((s) => row(s, U)).join('')}</div>`
+  : `<div class="list"><div class="lr cols" ${U.host ? 'style="grid-template-columns:18px minmax(0,1fr) 128px 64px 24px"' : ''}><span></span><span>Phiên</span><span>Trạng thái</span>${U.host ? '' : '<span></span>'}<span style="text-align:right">Chạy</span><span></span></div>${items.map((s) => row(s, U)).join('')}</div>`
 const uni = (g) => F.gby === 'dir' && g.length > 1 ? { host: g.every((s) => s.host === g[0].host && s.win === g[0].win), br: g.every((s) => s.br === g[0].br) && !!g[0].br } : F.gby === 'dir' ? { host: true, br: !!g[0].br } : U0
 
 function render() {
@@ -241,8 +251,9 @@ function render() {
   win.forEach((s) => { const k = F.gby === 'dir' ? s.dir : F.gby === 'host' ? s.host : F.gby === 'src' ? s.src : 'all'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s) })
   const LIM = 2
   const head = (k, g) => { const U = uni(g), b = g.filter((s) => s.st === 'busy').length, fold = F.fold.has(k)
-    const [nm, path] = F.gby === 'dir' ? [g[0].repo || '(không phải repo)', k] : F.gby === 'host' ? [HOST[k][0], ''] : F.gby === 'src' ? [SRC[k][0], ''] : ['Tất cả phiên có cửa sổ', '']
-    return `<div class="grp-h"><button class="icon-btn fold" data-fold="${esc(k)}" title="${fold ? 'Mở nhóm' : 'Thu gọn nhóm'}" style="width:22px;height:22px;transform:rotate(${fold ? -90 : 0}deg)">${icon('down', 'sm')}</button><span class="nm" ${F.gby === 'dir' && g[0].repo ? 'title="Mở repo ở trang Git"' : ''}>${esc(nm)}</span>${U.host ? hostTag(g[0]) : ''}${U.br ? `<span class="br">${icon('branch', 'sm')}${esc(g[0].br)}</span>` : ''}<span class="path mono mute ell" title="${esc(path)}">${esc(path)}</span><span class="cnt ${b ? 'hotc' : ''}">${b ? `<span class="pulse"></span>${b}/${g.length}` : g.length} phiên</span></div>` }
+    const nm = F.gby === 'dir' ? (g[0].repo || '(không phải repo)') : F.gby === 'host' ? HOST[k][0] : F.gby === 'src' ? SRC[k][0] : 'Tất cả phiên có cửa sổ'
+    const jobs = F.gby === 'dir' ? jobsOf(g[0]) : []
+    return `<div class="grp-h"><button class="icon-btn fold" data-fold="${esc(k)}" title="${fold ? 'Mở nhóm' : 'Thu gọn nhóm'}" style="width:22px;height:22px;transform:rotate(${fold ? -90 : 0}deg)">${icon('down', 'sm')}</button><span class="nm" title="${esc(F.gby === 'dir' ? k : '')}">${esc(nm)}</span>${U.host ? hostTag(g[0]) : ''}<span class="path">${jobStrip(jobs)}</span><span class="cnt ${b ? 'hotc' : ''}">${b ? `<span class="pulse"></span>${b}/${g.length}` : g.length} phiên</span></div>` }
   const inner = (k, g) => { if (F.fold.has(k)) return ''; const open = F.more.has(k) || g.length <= LIM; const shown = open ? g : g.slice(0, LIM)
     return body(shown, uni(g)) + (open ? (g.length > LIM ? `<button class="more" data-more="${esc(k)}">Thu gọn ↑</button>` : '') : `<button class="more" data-more="${esc(k)}">+${g.length - LIM} phiên${g.slice(LIM).some((s) => s.st === 'busy') ? ` · ${g.slice(LIM).filter((s) => s.st === 'busy').length} đang trả lời` : ''} ↓</button>`) }
   let h = [...groups].map(([k, g]) => `<section class="grp">${head(k, g)}${inner(k, g)}</section>`).join('')
@@ -279,6 +290,7 @@ function detail() {
       <dt>Thư mục</dt><dd class="mono ell" title="${esc(s.dir)}">${esc(s.dir)}<button class="icon-btn" style="width:22px;height:22px" title="Sao chép" onclick="DD.toast('Đã sao chép thư mục')">${icon('copy', 'sm')}</button></dd>
       ${s.cmd ? `<dt>Lệnh</dt><dd class="mono ell" title="${esc(s.cmd)}">${esc(s.cmd)}</dd>` : ''}
     </dl>
+    ${jobsOf(s).length ? `<div class="sec"><h5>Job đang chạy trong repo này</h5><div style="display:flex;flex-wrap:wrap;gap:6px">${jobsOf(s).map(jobChip).join('')}</div></div>` : ''}
     <div style="display:flex;gap:8px;flex-wrap:wrap">${s.repo ? `<button class="btn sm" onclick="DD.toast('Mở repo ở trang Git','${esc(s.repo)}')">${icon('git', 'sm')}Mở repo ở trang Git</button>` : ''}<button class="btn sm" onclick="DD.toast('Mở thư mục trong Explorer')">${icon('folder', 'sm')}Mở thư mục</button></div>`
   : tab === 'tok' ? `
     <div class="sec"><h5>Phiên này</h5><div class="tok"><div><b>${tokF(s.tok)}</b><span>token</span></div><div><b>$${s.cost.toFixed(2)}</b><span>chi phí ước tính</span></div><div><b>${s.run ? tokF(Math.round(s.tok / s.run)) : '0'}</b><span>token / phút</span></div></div>

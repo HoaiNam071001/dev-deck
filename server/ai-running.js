@@ -36,6 +36,24 @@ function classify(p) {
   return null
 }
 
+/** Tiến trình con cháu của `pid` (chỉ tên file chạy, không lấy dòng lệnh vì có thể chứa khoá API): [{pid, name, depth}], tối đa `max`. */
+function descendants(pid, all, max = 12) {
+  const kids = new Map()
+  for (const p of all) { if (!kids.has(p.ppid)) kids.set(p.ppid, []); kids.get(p.ppid).push(p) }
+  const out = [], seen = new Set([pid])
+  const walk = (id, depth) => {
+    for (const c of (kids.get(id) || []).sort((a, b) => a.pid - b.pid)) {
+      if (out.length >= max) return
+      if (seen.has(c.pid)) continue
+      seen.add(c.pid)
+      out.push({ pid: c.pid, name: String(c.name || '').replace(/.(exe|cmd|bat)$/i, ''), depth })
+      walk(c.pid, depth + 1)
+    }
+  }
+  walk(pid, 1)
+  return out
+}
+
 /** Repo đã quét chứa `cwd` (đường dẫn dài nhất thắng); null nếu cwd không nằm trong repo nào. */
 function repoOf(cwd, repoPaths) {
   const c = norm(cwd)
@@ -75,7 +93,7 @@ function build(procs, sessions, repoPaths, now = Date.now()) {
       branch: (s && s.branch) || '', session: s ? s.session : '', title: (s && s.title) || '',
       state: s && now - s.mtime < BUSY_MS ? 'busy' : 'idle', guess: !!s && shared,
       startedAt: p.start || null, lastActive: s ? new Date(s.mtime).toISOString() : null,
-      host: p.host || { kind: 'bg', label: 'Chạy ngầm', pid: 0 },
+      host: p.host || { kind: 'bg', label: 'Chạy ngầm', pid: 0 }, children: p.kids || [],
     })
   }
   for (const s of sessions) {
@@ -86,7 +104,7 @@ function build(procs, sessions, repoPaths, now = Date.now()) {
       cwd: s.projectPath || '', repoPath: repoPath || '', repo: repoPath ? path.basename(repoPath) : s.project || '',
       branch: s.branch || '', session: s.session, title: s.title || '',
       state: now - s.mtime < BUSY_MS ? 'busy' : 'idle', guess: false, startedAt: null, lastActive: new Date(s.mtime).toISOString(),
-      host: aiFocus.logHost(),
+      host: aiFocus.logHost(), children: [],
     })
   }
   return out.sort((a, b) => (b.state === 'busy') - (a.state === 'busy') || String(b.startedAt || b.lastActive).localeCompare(String(a.startedAt || a.lastActive)))
@@ -131,7 +149,7 @@ async function scan() {
   inflight = (async () => {
     const all = await jobs.listProcesses((name) => classify({ name }) !== null || /^(node|bun)(\.exe)?$/i.test(name))
     const procs = []
-    for (const p of all) { const source = classify(p); if (source) procs.push({ pid: p.pid, ppid: p.ppid, source, cwd: p.cwd || '', start: p.start || null, host: aiFocus.hostOf(p, all) }) }
+    for (const p of all) { const source = classify(p); if (source) procs.push({ pid: p.pid, ppid: p.ppid, source, cwd: p.cwd || '', start: p.start || null, host: aiFocus.hostOf(p, all), kids: descendants(p.pid, all) }) }
     const data = { running: build(procs, recentSessions(), git.repoPathsInfo().paths), at: new Date().toISOString() }
     cache = { at: Date.now(), data }
     return data
@@ -146,4 +164,4 @@ async function focusSession(id) {
   return aiFocus.focus(item)
 }
 
-module.exports = { scan, focusSession, _test: { classify, repoOf, build } }
+module.exports = { scan, focusSession, _test: { classify, repoOf, build, descendants } }

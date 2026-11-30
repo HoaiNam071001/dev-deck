@@ -43,14 +43,16 @@ Biết ngay AI nào (Claude, Codex, Gemini…) đang mở trên máy, ở repo /
 - [x] Test với fixture cây tiến trình + danh sách cửa sổ giả; cập nhật `README.md` › An toàn
 
 ### 16c. Lưới / danh sách + chi tiết
-- [ ] Công tắc Lưới ↔ Danh sách cho khối "Đang chạy" (nhớ ở `ai.runningView`), tái dùng kiểu công tắc của Git (15e)
-- [ ] Lọc theo nguồn (Claude / Codex / …), app chủ, trạng thái; sắp theo hoạt động gần nhất / thời gian chạy
-- [ ] Bấm thẻ / dòng → **panel bên phải** (như Jira / Remotes); có thể thêm chế độ modal nếu panel chật *(chốt sau khi xem thiết kế)*
-- [ ] Panel chi tiết: tiêu đề phiên, repo + nhánh, app chủ + nút Mở cửa sổ, PID, thời gian chạy, trạng thái bận / rảnh, token + chi phí phiên (từ log, giai đoạn 11), cây tiến trình con (MCP, node)
+- [x] Công tắc Lưới ↔ Danh sách (`ai.runView`; nhóm, sắp xếp, lọc cũng nhớ: `ai.runGroup`, `ai.runSort`, `ai.runFilter`) cho khối "Đang chạy" (nhớ ở `ai.runningView`), tái dùng kiểu công tắc của Git (15e)
+- [x] Lọc theo nguồn (ô tìm + lọc trạng thái / nguồn / app chủ; lọc app chủ và nguồn chỉ hiện khi có từ 2 loại trở lên) (Claude / Codex / …), app chủ, trạng thái; sắp theo hoạt động gần nhất / thời gian chạy
+- [x] Bấm thẻ / dòng → **panel bên phải** — dùng `DetailDock` như trang Job: đổi được panel ↔ cửa sổ nổi, nhớ ở `ai.detailMode` (như Jira / Remotes); có thể thêm chế độ modal nếu panel chật *(chốt sau khi xem thiết kế)*
+- [x] Panel chi tiết: Làm: 3 tab Tổng quan / Token / Tiến trình (`AiSessionDetail.tsx`). Token lấy từ log (không có chi phí vì log không ghi giá); tiến trình con chỉ hiện tên + PID, không lấy dòng lệnh (có thể chứa khoá API) tiêu đề phiên, repo + nhánh, app chủ + nút Mở cửa sổ, PID, thời gian chạy, trạng thái bận / rảnh, token + chi phí phiên (từ log, giai đoạn 11), cây tiến trình con (MCP, node)
 - [x] Thiết kế mới `design/desktop/v2/AIRunning-v4.html` (đã duyệt 2026-11-30: nhãn app chủ, nút mở cửa sổ dạng icon, lưới / danh sách gọn, nhóm theo thư mục dạng một khung, mặc định 2 phiên + nút "+N phiên", chi tiết bằng DD.dock)
 
+**Quyết định giao diện 16c (người dùng 2026-11-30):** mỗi nhóm là một khung liền; mặc định 2 phiên + nút "+N phiên"; thư mục chỉ hiện ở tooltip (không chiếm chỗ); app chủ chỉ là icon (tooltip có tên + thư mục); nhánh không hiện ở danh sách (chỉ tooltip + panel chi tiết); job ở đầu nhóm, tối đa 2 chip một dòng (co lại + cắt "…", không chồng nhau) + "+N" (tooltip liệt kê đủ). Job từng bị bỏ khỏi thiết kế v4 do sơ suất, đã thêm lại.
+
 ### 16d. Phần chạy ngầm + tính năng AI thêm
-- [ ] Khối "Chạy ngầm" riêng: phiên không có cửa sổ (headless, `claude -p`, dịch vụ, SSH), hiện cwd + PID + lệnh rút gọn, không có nút focus
+- [x] Khối "Chạy ngầm" riêng — đã có ở 16c (khối riêng cuối trang, không có nút mở, chỉ icon xám); còn thiếu: hiện lệnh rút gọn của phiên ngầm: phiên không có cửa sổ (headless, `claude -p`, dịch vụ, SSH), hiện cwd + PID + lệnh rút gọn, không có nút focus
 - [ ] Ghim phiên, lịch sử phiên đã kết thúc hôm nay (từ log), nhóm theo app chủ
 - [ ] Badge số phiên đang trả lời ở rail (nối giai đoạn 17)
 

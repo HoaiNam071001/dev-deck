@@ -42,4 +42,13 @@ assert.deepStrictEqual([r.length, r[0].via, r[0].pid], [1, 'log', 0])
   r = t.build([{ pid: 7, ppid: 0, source: 'claude', cwd: P('/w/shop-web'), start }], [S({ session: 'cu', mtime: now - 3 * H, title: 'Cũ' })], repos, now)
   assert.deepStrictEqual([r[0].session, r[0].title], ['', ''], 'log trước lúc mở tiến trình không phải của phiên này')
 }
+// Tiến trình con của phiên (MCP, node…): chỉ tên, theo độ sâu, không lấy dòng lệnh; giới hạn số lượng, chống chu trình
+const tree = [{ pid: 1, ppid: 0, name: 'claude.exe' }, { pid: 2, ppid: 1, name: 'node.exe', cmd: 'node server.js --api-key=SECRET' }, { pid: 3, ppid: 2, name: 'esbuild.exe' }, { pid: 4, ppid: 1, name: 'cmd.exe' }, { pid: 9, ppid: 8, name: 'khac.exe' }]
+let d = t.descendants(1, tree)
+assert.deepStrictEqual(d.map((x) => [x.pid, x.name, x.depth]), [[2, 'node', 1], [3, 'esbuild', 2], [4, 'cmd', 1]])
+assert.ok(!JSON.stringify(d).includes('SECRET'), 'không lộ dòng lệnh')
+assert.strictEqual(t.descendants(1, tree, 2).length, 2)
+assert.strictEqual(t.descendants(1, [{ pid: 1, ppid: 2, name: 'a' }, { pid: 2, ppid: 1, name: 'b' }]).length, 1, 'chu trình ppid không treo')
+r = t.build([{ pid: 10, ppid: 1, source: 'claude', cwd: P('/w/shop-web'), start: 'a', kids: d }], [], repos, now)
+assert.strictEqual(r[0].children.length, 3)
 console.log('ok ai-running')

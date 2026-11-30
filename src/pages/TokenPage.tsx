@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { api, useLoad } from '../api'
 import { AiNotifyPanel } from '../components/AiNotifyPanel'
 import { AiRunning } from '../components/AiRunning'
+import { jobsOf } from '../components/AiBits'
+import { AiSessionDetail } from '../components/AiSessionDetail'
+import { DetailDock, useDockMode } from '../components/DetailDock'
 import { RefreshInfo, useRefreshMs } from '../components/RefreshInfo'
 import { SideSlot, StatusSlot } from '../components/Shell'
 import { GroupChart, TypeLegend } from '../components/GroupChart'
@@ -68,6 +71,11 @@ export function TokenPage() {
   const [branch, setBranch] = useState('')   // lọc theo nhánh, chỉ khi đã chọn dự án; không nhớ giữa các lần mở
   const [onlyRunning, setOnlyRunning] = usePersisted<boolean>('ai.onlyRunning', false, (v) => typeof v === 'boolean')
   const running = useLoad(api.aiRunning, [], 5000, 'aiRunning').data?.running
+  // Phiên đang xem chi tiết ở tab Đang chạy (khung bên phải hoặc cửa sổ nổi, như trang Job)
+  const [selRun, setSelRun] = useState<string | null>(null)
+  const [dockMode, setDockMode] = useDockMode('ai', 'panel')
+  const selItem = tab === 'running' ? running?.find((x) => x.id === selRun) : undefined
+  const runJobs = useLoad(async () => (selItem ? api.jobs() : null), [!!selItem], 5000, 'aiRunDetailJobs').data?.jobs ?? []
   const sources = useLoad(api.usageSources, [], ms, 'usageSources').data ?? []
 
   const all = data ?? []
@@ -200,7 +208,8 @@ ${s.files} file · ${s.rows} tin` : `Chưa thấy log${s.root ? ' tại ' + s.ro
         <RefreshInfo at={at} ms={tookMs} loading={loading} sec={sec} onSec={setSec} />
       </StatusSlot>
 
-      <div className="page">
+      <div className="relative flex min-h-0 flex-1">
+      <div className="page min-w-0">
         <header className="page-h">
           <div className="flex min-w-0 flex-col gap-px">
             <div className="flex min-w-0 items-center gap-3">
@@ -237,7 +246,7 @@ ${s.files} file · ${s.rows} tin` : `Chưa thấy log${s.root ? ' tại ' + s.ro
             }, { id: 'detail', label: 'Chi tiết', count: byProvider.length + byModel.length + byProject.length }]} /></span>
         </div>
 
-        {tab === 'running' && <AiRunning />}
+        {tab === 'running' && <AiRunning selected={selRun} onSelect={setSelRun} />}
 
         {tab !== 'running' && <UsageWindows rows={provider ? all.filter((r) => r.provider === provider) : all} />}
 
@@ -317,6 +326,12 @@ ${x.models.join(', ')}` : k }
         })()}
         <p className="muted px-1">Số liệu theo nhánh chỉ gồm Claude Code và Codex (Gemini, Antigravity không ghi nhánh → "không rõ nhánh").</p>
         </>}
+      </div>
+      {selItem && (
+        <DetailDock pageKey="ai" mode={dockMode} open onClose={() => setSelRun(null)} label={'Chi tiết phiên ' + (selItem.title || selItem.repo)} minW={360} maxW={640} defW={420}>
+          <AiSessionDetail key={selItem.id} it={selItem} jobs={jobsOf(selItem, runJobs)} dock={{ mode: dockMode, onMode: setDockMode }} onClose={() => setSelRun(null)} />
+        </DetailDock>
+      )}
       </div>
     </>
   )

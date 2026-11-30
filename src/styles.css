@@ -481,22 +481,47 @@ dialog.modal::backdrop { background: rgba(8,9,10,.6); }
 .ai-sum b { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 20px; font-weight: 600; line-height: 1.2; }
 .ai-sum span { font-size: 11.5px; color: var(--fg-mute); }
 .ai-sum .busy b { color: var(--accent); }
-.ai-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 9px 14px; background: var(--bg); }
-.ai-src { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border: 1px solid var(--border); border-radius: 12px; background: transparent; color: var(--fg-mute); font-size: 12px; cursor: pointer; }
-.ai-src i { width: 8px; height: 8px; border-radius: 50%; }
-.ai-src b { font-family: var(--font-mono); font-weight: 600; }
-.ai-src.on { border-color: var(--primary); background: var(--primary-soft); color: var(--fg); }
-.ai-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 12px; padding: 4px 14px 14px; align-items: start; background: var(--bg); }
-/* Thẻ giống .rcard của trang Git: --surface + --border, nổi lên trên vùng chìm --bg */
-.ai-fc { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
-.ai-fc.hot { border-color: rgba(48,207,67,.45); box-shadow: inset 3px 0 0 var(--accent); }
-.ai-fc-h { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px 8px; }
-.ai-fc-f { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 12px; border-top: 1px solid var(--line); background: rgba(0,0,0,.12); font-size: 11.5px; }
-.ai-ss { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto minmax(0, 190px) 92px 24px; gap: 10px; align-items: center; padding: 6px 12px; border-top: 1px solid var(--line); font-size: 12.5px; }
-.ai-ss .ai-logo, .ai-stack .ai-logo { width: 20px; height: 20px; border-radius: 6px; font-size: 10px; }
-.ai-host { display: inline-flex; align-items: center; gap: 6px; height: 21px; min-width: 0; padding: 0 8px 0 5px; border-radius: 5px; background: var(--raised); color: var(--fg-soft); font-size: 11.5px; white-space: nowrap; }
-.ai-host i { width: 14px; height: 14px; border-radius: 3px; display: grid; place-items: center; font-style: normal; font-size: 9px; font-weight: 700; color: #10151c; flex: none; }
-.ai-host.bg { background: transparent; border: 1px dashed var(--border-strong); color: var(--fg-mute); padding-left: 8px; }
+.ai-tb { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 9px 14px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.ai-q { flex: 1 1 150px; min-width: 130px; max-width: 260px; height: 28px; }
+.ai-body { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px 14px; background: var(--bg); }
+/* Mỗi nhóm là MỘT khung liền: đầu nhóm, các phiên dính nhau (chỉ có đường kẻ mảnh), nút +N phiên, chân Job */
+.ai-grp { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.ai-grp.hot { border-color: rgba(48,207,67,.35); }
+.ai-grp.bg { border-style: dashed; background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.015) 0 10px, transparent 10px 20px); }
+.ai-grp-h { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--raised); border-bottom: 1px solid var(--border); box-shadow: inset 3px 0 0 var(--primary); }
+.ai-grp.bg .ai-grp-h { box-shadow: inset 3px 0 0 var(--fg-mute); }
+.ai-gn { font-size: 15px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+.ai-gp { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; font-size: 11px; color: var(--fg-mute); }
+.ai-grp-h .ai-host, .ai-grp-h .ai-cnt, .ai-gn { flex: none; }
+/* Job ở đầu nhóm: một dòng, mỗi chip co lại và cắt "…" (không bao giờ chồng nhau); phần dư gom vào +N */
+.ai-jobs-s { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
+.ai-jobs-s .ai-job { flex: 0 1 auto; min-width: 0; }
+.ai-jobs-s .ai-job .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+.ai-job.more { flex: none !important; padding: 0 7px; font-weight: 600; }
+.ai-fold { width: 22px; height: 22px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--fg-mute); cursor: pointer; flex: none; }
+.ai-fold:hover { background: var(--selected); color: var(--fg); }
+.ai-list { display: flex; flex-direction: column; }
+.ai-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); overflow: hidden; }
+.ai-lr, .ai-sc { cursor: pointer; }
+.ai-lr:hover, .ai-sc:hover { background: rgba(255,255,255,.03); }
+.ai-lr.sel, .ai-sc.sel { background: var(--selected); box-shadow: inset 0 0 0 1px var(--primary); }
+.ai-lr { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto 22px 64px 24px; gap: 10px; align-items: center; min-height: 32px; padding: 3px 12px; border-top: 1px solid var(--line); font-size: 12.5px; white-space: nowrap; }
+.ai-list > .ai-lr:first-child { border-top: 0; }
+.ai-lr.nohost { grid-template-columns: 20px minmax(0, 1fr) auto 64px 24px; }
+.ai-ti { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ai-lr .ai-logo, .ai-sc .ai-logo, .ai-stack .ai-logo { width: 20px; height: 20px; border-radius: 6px; font-size: 10px; }
+.ai-sc { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -1px -1px 0; }
+.ai-sc.hot { box-shadow: inset 3px 0 0 var(--accent); }
+.ai-sc.hot.sel { box-shadow: inset 3px 0 0 var(--accent), inset 0 0 0 1px var(--primary); }
+.ai-sc-h { display: flex; align-items: center; gap: 8px; padding: 7px 10px; font-size: 12.5px; min-width: 0; }
+.ai-sc-h > .truncate { flex: 1; min-width: 0; }
+.ai-more2 { display: block; width: 100%; height: 26px; padding: 0 12px; border: 0; border-top: 1px solid var(--line); background: rgba(0,0,0,.12); color: var(--fg-mute); font-size: 11.5px; text-align: left; cursor: pointer; }
+.ai-more2:hover { color: var(--fg); background: var(--selected); }
+.ai-stack .ai-logo { width: 20px; height: 20px; border-radius: 6px; font-size: 10px; }
+.ai-host { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 6px; background: var(--raised); cursor: help; }
+.ai-host i { width: 16px; height: 16px; border-radius: 4px; display: grid; place-items: center; font-style: normal; font-size: 9px; font-weight: 700; color: #10151c; }
+.ai-host.bg { background: transparent; border: 1px dashed var(--border-strong); }
+.ai-host.bg i { color: var(--fg-mute); }
 .ai-ib { width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--fg-mute); cursor: pointer; }
 .ai-ib:hover:not(:disabled) { background: var(--primary-soft); color: var(--fg); }
 .ai-ib:disabled { opacity: .3; cursor: default; }
