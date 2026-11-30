@@ -56,6 +56,25 @@ Mục tiêu: thấy ticket của mình, ghim thêm ticket cần để mắt, và
 - [x] Phạm vi báo riêng từng nhóm (tick loại thay đổi khi thêm; mặc định trạng thái + comment; ticket của tôi / đã ghim vẫn báo đủ)
 - [ ] Kiểm bằng mắt, thử trên Jira thật (tìm user Cloud `/user/search?query=`, DC `?username=`)
 
+## Giai đoạn 13f — Cấu hình thông báo theo nguồn và loại thay đổi *(người dùng yêu cầu 2026-11-30)*
+
+Mục tiêu: bật/tắt thông báo cho ticket của chính mình và chỉnh loại thay đổi nào được báo (comment, đổi status…), giống cấu hình thông báo của Jira. Hiện "Việc của tôi" và "Đã ghim" luôn báo đủ, chỉ nhóm theo dõi (13e) có tick riêng.
+
+Đã chốt:
+- Cấu hình **riêng từng nguồn**: Việc của tôi · Đã ghim · mỗi nhóm theo dõi. Mỗi nguồn có công tắc bật/tắt + tick loại sự kiện (trạng thái, comment, người nhận, ưu tiên, sprint). Nhóm theo dõi tái dùng tick sẵn có ở 13e.
+- Loại bị tắt thì **không tạo dòng thay đổi trong "Có gì mới" và không tính badge** (không chỉ tắt popup).
+- Lọc chi tiết: (1) comment chỉ khi có nhắc @tôi (tùy chọn); (2) chỉ báo khi đổi sang trạng thái chọn trước (vd Done, In Review).
+
+Việc cần làm:
+- [ ] Server: mở rộng `server/jira/watch.js` để áp bộ lọc theo nguồn trước khi tạo sự kiện; cấu hình lưu ở `data/jira-watch.json`; validate (loại sự kiện hợp lệ, tên trạng thái ≤ 50 ký tự, tối đa ~20 trạng thái); ghi `data/audit.log`
+- [ ] Server: nhận diện mention `@tôi` trong comment (Cloud ADF node `mention` theo accountId; DC `[~username]`); ticket mốc `seen` vẫn cập nhật dù sự kiện bị lọc để không báo lại khi bật
+- [ ] API: `GET/PUT /api/jira/notify` (types + api.ts)
+- [ ] Giao diện: panel cấu hình mở từ chuông ở header Jira (và lệnh trong CommandPalette): mỗi nguồn một hàng công tắc + tick loại + ô "chỉ khi sang trạng thái…" + tick "chỉ comment nhắc tôi"
+- [ ] Test: lọc theo nguồn / loại / trạng thái đích / mention; sự kiện bị lọc không vào hộp tin và badge; bật lại không báo dồn thay đổi cũ
+- [ ] Kiểm bằng mắt, thử mention trên Jira Cloud và Data Center thật
+
+Rủi ro: mention ADF khác DC; "bật lại không báo dồn" cần mốc seen vẫn tiến khi lọc.
+
 ## Tiêu chí xong
 
 - Nhánh `feature/ABC-123-...` hiện chip ABC-123 đúng trạng thái trên Jira.
