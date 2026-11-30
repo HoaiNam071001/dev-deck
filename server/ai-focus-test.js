@@ -100,6 +100,11 @@ assert.strictEqual(t.pickWindow(item({ host: { kind: 'unknown', pid: 0 } }), [W(
   assert.deepStrictEqual(wins.map((w) => w.hwnd), [80410001, 80410002, 770000], 'hwnd = pid*10000 + idx; app không cửa sổ → mục cả app')
   let r = t.pickWindow(it, wins)
   assert.deepStrictEqual([r.window.hwnd, r.guess], [80410002, false])
+  // Phiên chỉ thấy qua log: khớp theo tên tiến trình editor + tên thư mục, bỏ qua Chrome có cùng tên thư mục
+  const lw = f._test.parseMacWindows(JSON.stringify({ denied: false, apps: [], wins: [{ pid: 28233, idx: 1, app: 'Google Chrome', title: 'shop-web - Google Chrome' }, { pid: 8041, idx: 1, app: 'Code', title: 'a.ts — api' }, { pid: 8041, idx: 2, app: 'Code', title: 'b.ts — shop-web' }] }))
+  r = t.pickWindow({ ...it, host: { kind: 'unknown', pid: 0 } }, lw)
+  assert.deepStrictEqual([r.window.hwnd, r.guess], [80410002, true], 'mac: phiên log khớp cửa sổ editor')
+  assert.strictEqual(t.pickWindow({ ...it, host: { kind: 'unknown', pid: 0 } }, lw.filter((w) => w.pid !== 8041)).reason, 'no-window')
   // Chưa cấp Accessibility: chỉ có mục cả ứng dụng, vẫn focus được nhưng là đoán
   const coarse = f._test.parseMacWindows(JSON.stringify({ denied: true, apps: [{ pid: 8041 }], wins: [] }))
   r = t.pickWindow(it, coarse)

@@ -11,6 +11,8 @@ const SCRIPT = path.join(__dirname, 'windows.ps1').replace('app.asar' + path.sep
 /** Loại app chủ → nhãn hiển thị. `bg` = chạy ngầm (không có cửa sổ). `unknown` = phiên chỉ thấy qua log. */
 const LABEL = { vscode: 'VS Code', cursor: 'Cursor', windsurf: 'Windsurf', jetbrains: 'JetBrains', wt: 'Windows Terminal', gitbash: 'Git Bash', console: 'Cửa sổ dòng lệnh', terminal: 'Terminal', bg: 'Chạy ngầm', unknown: 'Không rõ' }
 /** Đuôi tiêu đề cửa sổ của editor ("… - Visual Studio Code"): để khớp cửa sổ khi chưa biết tiến trình chủ. */
+/** macOS: tên tiến trình của editor (tiêu đề cửa sổ mac không có đuôi tên app). */
+const APP_RE = /^(code( - insiders)?|cursor|windsurf)$/i
 const TITLE_RE = { vscode: /visual studio code/i, cursor: /\bcursor\b/i, windsurf: /\bwindsurf\b/i }
 
 const baseName = (name) => String(name || '').toLowerCase().replace(/\.(exe|cmd|bat)$/, '')
@@ -113,7 +115,7 @@ function pickWindow(item, windows) {
   const matches = (w) => names.some((n) => titleHas(w.title, n))
   const title = TITLE_RE[host.kind]
   let cands
-  if (host.kind === 'unknown') cands = windows.filter((w) => Object.values(TITLE_RE).some((re) => re.test(w.title)) && matches(w))
+  if (host.kind === 'unknown') cands = windows.filter((w) => (Object.values(TITLE_RE).some((re) => re.test(w.title)) || (w.mac && APP_RE.test(w.app || ''))) && matches(w))
   else if (host.pid) cands = windows.filter((w) => w.pid === host.pid && (!title || w.coarse || w.mac || title.test(w.title)))
   else cands = []
   if (host.kind === 'console' && !cands.length) cands = windows.filter((w) => w.cls === 'ConsoleWindowClass' && matches(w))
@@ -144,8 +146,8 @@ async function listWindowsWin() {
 // "hwnd" trên macOS = pid * 10000 + số thứ tự cửa sổ (1-based; 0 = cả ứng dụng): số nguyên do server tự tính từ danh sách của máy.
 const MAC_LIST = `const se = Application('System Events'), wins = [], apps = []; let denied = false
 for (const p of se.processes.whose({ backgroundOnly: false })()) {
-  const pid = p.unixId(); apps.push({ pid })
-  try { p.windows.name().forEach((t, i) => wins.push({ pid, idx: i + 1, title: String(t || '') })) } catch (e) { denied = true }
+  const pid = p.unixId(), app = p.name(); apps.push({ pid })
+  try { p.windows.name().forEach((t, i) => wins.push({ pid, idx: i + 1, app, title: String(t || '') })) } catch (e) { denied = true }
 }
 JSON.stringify({ denied, apps, wins })`
 const MAC_SPAN = 10000
@@ -158,7 +160,7 @@ function parseMacWindows(out) {
   let r
   try { r = JSON.parse(out) } catch { return [] }
   const wins = (r.wins || []).filter((w) => Number.isInteger(w.pid) && Number.isInteger(w.idx) && w.idx > 0 && w.idx < MAC_SPAN)
-    .map((w) => ({ hwnd: w.pid * MAC_SPAN + w.idx, pid: w.pid, title: String(w.title || ''), cls: '', mac: true }))
+    .map((w) => ({ hwnd: w.pid * MAC_SPAN + w.idx, pid: w.pid, title: String(w.title || ''), cls: '', app: String(w.app || ''), mac: true }))
   // Không đọc được cửa sổ (thiếu quyền) hoặc ứng dụng không có cửa sổ nào: dùng mục cả ứng dụng
   const has = new Set(wins.map((w) => w.pid))
   const coarse = (r.apps || []).filter((a) => Number.isInteger(a.pid) && (r.denied || !has.has(a.pid))).map((a) => ({ hwnd: a.pid * MAC_SPAN, pid: a.pid, title: '', cls: '', coarse: true }))
