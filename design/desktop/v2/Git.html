@@ -7,7 +7,16 @@
 <!-- File độc lập: mở thẳng bằng trình duyệt. Số liệu là dữ liệu mẫu. -->
 <link rel="stylesheet" href="shell.css">
 <style>
-.git{display:flex;min-height:0}
+.git{display:flex;min-height:0;--pin:#F5C451;--pin-soft:rgba(245,196,81,.10);--pin-line:rgba(245,196,81,.45)}
+/* Repo ghim: viền vàng + nền ánh vàng, nổi hơn repo thường (cả danh sách lẫn lưới) */
+.rp.pin{background:linear-gradient(90deg,var(--pin-soft),transparent 70%);box-shadow:inset 3px 0 0 var(--pin)}
+.rp.pin:hover{background:linear-gradient(90deg,rgba(245,196,81,.15),var(--surface) 70%)}
+.rp.pin.on{background:var(--selected);border-color:var(--primary);box-shadow:inset 3px 0 0 var(--pin)}
+.pinm{color:var(--pin)!important;font-size:12px!important;filter:drop-shadow(0 0 4px rgba(245,196,81,.5))}
+.grp-l.pin{color:var(--pin);display:flex;align-items:center;gap:6px}
+.card.pin{border-color:var(--pin-line);background:linear-gradient(180deg,var(--pin-soft),var(--surface) 55%);box-shadow:inset 0 2px 0 var(--pin)}
+.card.pin:hover{border-color:var(--pin);background:linear-gradient(180deg,rgba(245,196,81,.15),var(--raised) 55%)}
+.card.pin.on{border-color:var(--primary);background:var(--selected);box-shadow:inset 0 2px 0 var(--pin),0 0 0 1px var(--primary),0 6px 18px -8px rgba(0,0,0,.6)}
 .list{display:flex;flex-direction:column;min-height:0;min-width:0;flex:1}
 .lt{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
 .lt .search{flex:1}
@@ -22,6 +31,39 @@
 .rp .cnt{display:flex;gap:8px;font-family:var(--font-mono);font-size:12px;align-items:center}
 .rp .err{color:var(--danger);font-size:12px}
 .rp .more{opacity:0}.rp:hover .more,.rp.on .more{opacity:1}
+.lt .search{flex:1 1 110px;min-width:0}
+.rows.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));grid-auto-rows:max-content;gap:12px;align-content:start;padding:12px 14px 18px}
+.rows.grid .grp-l{grid-column:1/-1;padding:8px 2px 0;display:flex;align-items:center;gap:8px}
+.rows.grid .grp-l:after{content:"";flex:1;height:1px;background:var(--line)}
+.rows.grid .empty{grid-column:1/-1}
+.card{display:flex;flex-direction:column;border-radius:10px;background:var(--surface);border:1px solid var(--border);cursor:pointer;min-width:0;transition:border-color .12s,background .12s,box-shadow .12s}
+.card:hover{border-color:var(--border-strong);background:var(--raised)}
+.card.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary),0 6px 18px -8px rgba(0,0,0,.6);background:var(--selected)}
+.card .bd{display:flex;flex-direction:column;gap:8px;padding:12px 12px 10px;min-width:0}
+.card .h{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.card .h .sdot{margin-top:5px}
+.card .h .t{flex:1;min-width:0}
+.card .h .nm{display:flex;align-items:center;gap:6px;font-weight:600;font-size:13.5px;min-width:0}
+.card .h .nm span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .h .pinm{color:var(--behind);font-size:11px;flex:none}
+.card .h .path{font-family:var(--font-mono);font-size:10.5px;color:var(--fg-mute);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .h .chip{flex:none;font-family:var(--font-mono);font-size:11px;height:19px}
+.card .refs{display:flex;align-items:center;gap:6px;min-width:0}
+.card .refs .br{min-width:0;flex:0 1 auto}
+.card .refs .jk{flex:none}
+.card .cm{display:flex;gap:7px;font-size:12px;color:var(--fg-soft);line-height:1.45;min-height:2.9em}
+.card .cm .gd{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--fg-mute);flex:none;margin-top:5px}
+.card .cm .tx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .cm.err{color:var(--danger)}
+.card .f{border-radius:0 0 9px 9px;display:flex;align-items:center;gap:6px;height:36px;padding:0 6px 0 12px;border-top:1px solid var(--line);background:rgba(0,0,0,.12);font-size:11px;color:var(--fg-mute)}
+.card .f .tm{display:flex;align-items:center;gap:5px;flex:1;min-width:0;white-space:nowrap}
+.card .f .qa{display:flex;gap:2px;opacity:0;transition:opacity .12s}
+.card:hover .f .qa,.card.on .f .qa,.card:focus-within .f .qa{opacity:1}
+.card .f .qa .icon-btn{width:26px;height:26px}
+.card .f .qa .icon-btn.hot{color:var(--ahead)}
+.card .f .qa .icon-btn.hot.dn{color:var(--behind)}
+.card.broken{border-style:dashed;background:transparent}
+.card.broken .nm{color:var(--fg-soft)}
 .grp-l{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--fg-mute);font-weight:600;padding:10px 10px 4px}
 .detail{width:440px;border-left:1px solid var(--line);background:var(--surface-2);display:flex;flex-direction:column;min-height:0}
 .dh{padding:12px 14px 10px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
@@ -94,6 +136,7 @@
         <div class="lt">
           <div class="seg" id="filters"></div>
           <div class="search"><span id="mag"></span><input class="in" id="q" placeholder="Lọc repo, nhánh…" style="height:28px"></div>
+          <div class="seg" id="viewSeg"></div>
           <button class="icon-btn bd" id="sortBtn" title="Sắp xếp"></button>
           <button class="icon-btn bd" id="bulkBtn" title="Thao tác hàng loạt"></button>
           <button class="icon-btn bd" id="newBtn" title="Tạo repo / Clone"></button>
@@ -135,7 +178,7 @@ const REPOS = [
   { n: 'notes', root: '~/Documents/job', b: 'main', up: 0, dn: 0, last: ['cập nhật', '5 ngày'], staged: [], unstaged: [], branches: [['main', 0, 0, '', true]], stash: [], scripts: [] },
 ]
 const COMMITS = [['a1f3c92', 'Sửa làm tròn khi áp nhiều mã', 'Nguyễn Nam', '2 giờ', true], ['9be0412', 'Thêm test cho mã giảm giá theo %', 'Nguyễn Nam', '3 giờ'], ['77c1d0e', 'Merge branch main', 'Lê Hà', 'hôm qua'], ['3d9a6b1', 'PG-430: chuyển ảnh sang WebP', 'Lê Hà', '2 ngày'], ['e02f5aa', 'Tách module checkout', 'Phạm Quân', '3 ngày']]
-const S = { filter: 'all', q: '', root: '', sel: 'shop-web', tab: 'changes', open: 'src/checkout/discount.ts', sort: 0 }
+const S = { filter: 'all', q: '', root: '', sel: 'shop-web', tab: 'changes', open: 'src/checkout/discount.ts', sort: 0, view: (() => { try { return localStorage.getItem('git.view') || 'list' } catch { return 'list' } })() }
 const SORTS = ['tên', 'commit mới nhất', 'nhiều thay đổi nhất']
 const ch = (r) => r.staged.length + r.unstaged.length
 const tone = (r) => r.err ? 'var(--danger)' : ch(r) ? 'var(--behind)' : r.up ? 'var(--ahead)' : r.dn ? 'var(--behind)' : 'var(--accent)'
@@ -153,21 +196,31 @@ function renderSide() {
   const roots = [...new Set(REPOS.map((r) => r.root))]
   $('#roots').innerHTML = `<button class="ri ${!S.root ? 'on' : ''}" data-root=""><span class="ic">${icon('folder', 'sm')}</span><span class="lb">Tất cả</span><span class="n">${REPOS.length}</span></button>` +
     roots.map((r) => `<button class="ri ${S.root === r ? 'on' : ''}" data-root="${r}" title="${r}"><span class="ic">${icon('folder', 'sm')}</span><span class="lb mono" style="font-size:12px">${r.split('/').pop()}</span><span class="x" title="Bỏ khỏi danh sách quét">×</span><span class="n">${REPOS.filter((x) => x.root === r).length}</span></button>`).join('')
-  $('#pins').innerHTML = REPOS.filter((r) => r.pinned).map((r) => `<button class="ri" data-sel="${r.n}"><span class="ic"><span class="sdot" style="background:${tone(r)}"></span></span><span class="lb">${r.n}</span></button>`).join('') || '<div class="hint" style="padding:0 9px">Ghim repo từ menu ⋯</div>'
+  $('#pins').innerHTML = REPOS.filter((r) => r.pinned).map((r) => `<button class="ri" data-sel="${r.n}"><span class="ic"><span class="sdot" style="background:${tone(r)}"></span></span><span class="lb">${r.n}</span><span class="pinm" style="margin-left:auto">★</span></button>`).join('') || '<div class="hint" style="padding:0 9px">Ghim repo từ menu ⋯</div>'
 }
 function renderList() {
   const base = REPOS.filter((r) => !S.root || r.root === S.root)
   $('#filters').innerHTML = [['all', 'Tất cả'], ['dirty', 'Thay đổi'], ['sync', 'Lệch'], ['clean', 'Sạch']].map(([id, l]) => `<button data-f="${id}" class="${S.filter === id ? 'on' : ''}">${l}<span class="n">${base.filter(T[id]).length}</span></button>`).join('')
   const l = shown()
-  const row = (r) => `<div class="rp ${S.sel === r.n ? 'on' : ''}" data-sel="${r.n}">
+  const row = (r) => `<div class="rp ${S.sel === r.n ? 'on' : ''} ${r.pinned ? 'pin' : ''}" data-sel="${r.n}">
     <span class="sdot" style="background:${tone(r)}"></span>
     <div style="min-width:0"><div class="nm">${r.n}${r.pinned ? `<span class="pinm" title="Đã ghim">★</span>` : ''}</div>
       <div class="l2"><span class="br">${icon('branch', 'sm')}${esc(r.b)}</span>${r.j ? `<span class="jk ${r.j[1]}">${r.j[0]}</span>` : ''}<span class="msg">${esc(r.last[0])}</span></div></div>
     <div style="text-align:right">${r.err ? `<div class="err">⚠ ${esc(r.err)}</div>` : `<div class="cnt">${ch(r) ? `<span class="c-down" title="Tệp đã sửa">● ${ch(r)}</span>` : ''}${r.up ? `<span class="c-up" title="Cần push">↑${r.up}</span>` : ''}${r.dn ? `<span class="c-down" title="Cần pull">↓${r.dn}</span>` : ''}${!ch(r) && !r.up && !r.dn ? '<span class="c-ok">✓</span>' : ''}</div>`}<div class="mute" style="font-size:11px;margin-top:3px">${r.last[1]}</div></div>
     <button class="icon-btn more" data-more="${r.n}" title="Thao tác">${icon('dots', 'sm')}</button></div>`
+  const status = (r) => r.err ? ['bad', 'lỗi'] : ch(r) ? ['down', `● ${ch(r)} thay đổi`] : r.up && r.dn ? ['down', `↑${r.up} ↓${r.dn}`] : r.up ? ['up', `↑${r.up} cần push`] : r.dn ? ['down', `↓${r.dn} cần pull`] : ['ok', '✓ sạch']
+  const card = (r) => { const [k, lb] = status(r); return `<div class="card ${S.sel === r.n ? 'on' : ''} ${r.err ? 'broken' : ''} ${r.pinned ? 'pin' : ''}" data-sel="${r.n}">
+    <div class="bd"><div class="h"><span class="sdot" style="background:${tone(r)}"></span><div class="t"><div class="nm"><span title="${esc(r.n)}">${r.n}</span>${r.pinned ? '<span class="pinm" title="Đã ghim">★</span>' : ''}</div><div class="path" title="${r.root}/${r.n}">${r.root}</div></div><span class="chip ${k}">${lb}</span></div>
+      <div class="refs"><span class="br" title="${esc(r.b)}">${icon('branch', 'sm')}${esc(r.b)}</span>${r.j ? `<span class="jk ${r.j[1]}">${r.j[0]}</span>` : ''}</div>
+      ${r.err ? `<div class="cm err"><span>⚠</span><span class="tx">${esc(r.err)}</span></div>` : `<div class="cm" title="${esc(r.last[0])}"><span class="gd"></span><span class="tx">${esc(r.last[0])}</span></div>`}</div>
+    <div class="f"><span class="tm">${icon('clock', 'sm')}${r.last[1]}${/^d/.test(r.last[1]) ? ' trước' : ''}</span>
+      <span class="qa">${r.err ? '' : `<button class="icon-btn" data-qa="Fetch" data-r="${r.n}" title="Fetch">${icon('refresh', 'sm')}</button><button class="icon-btn ${r.dn ? 'hot dn' : ''}" data-qa="Pull" data-r="${r.n}" title="Pull">${icon('down', 'sm')}</button><button class="icon-btn ${r.up ? 'hot' : ''}" data-qa="Push" data-r="${r.n}" title="Push">${icon('up', 'sm')}</button>`}<button class="icon-btn" data-qa="VS Code" data-r="${r.n}" title="Mở VS Code">${icon('code', 'sm')}</button><button class="icon-btn" data-more="${r.n}" title="Thao tác">${icon('dots', 'sm')}</button></span></div></div>` }
+  const item = S.view === 'grid' ? card : row
+  $('#rows').classList.toggle('grid', S.view === 'grid')
+  $('#viewSeg').innerHTML = [['list', 'Danh sách'], ['grid', 'Lưới']].map(([id, t]) => `<button data-view="${id}" class="${S.view === id ? 'on' : ''}" title="${t}" aria-label="${t}" style="padding:0 7px">${icon(id, 'sm')}</button>`).join('')
   const pinned = l.filter((r) => r.pinned), rest = l.filter((r) => !r.pinned)
   $('#rows').innerHTML = !l.length ? '<div class="empty"><b>Không có repo khớp</b>Thử bộ lọc khác hoặc thêm thư mục quét.</div>'
-    : (pinned.length && rest.length ? `<div class="grp-l">Đã ghim</div>${pinned.map(row).join('')}<div class="grp-l">Khác · sắp theo ${SORTS[S.sort]}</div>${rest.map(row).join('')}` : l.map(row).join(''))
+    : (pinned.length && rest.length ? `<div class="grp-l pin">★ Đã ghim · ${pinned.length}</div>${pinned.map(item).join('')}<div class="grp-l">Khác · ${rest.length} · sắp theo ${SORTS[S.sort]}</div>${rest.map(item).join('')}` : l.map(item).join(''))
   $('#sbN').textContent = `${l.length} / ${REPOS.length} repo`
 }
 
@@ -244,6 +297,13 @@ document.addEventListener('click', (e) => {
     menu(el, [{ label: r.pinned ? 'Bỏ ghim' : 'Ghim lên đầu', run: () => { r.pinned = !r.pinned; render() } }, { label: 'Mở VS Code', key: '⌘O' }, { label: 'Mở Terminal', key: '⌘T' }, { label: 'Hiện trong Finder' }, { label: 'Chép đường dẫn', key: '⌘⇧C', run: () => toast('Đã chép đường dẫn', r.root + '/' + r.n) }, 'sep', { label: 'Xoá repo khỏi máy…', danger: true }])
     return
   }
+  if ((el = e.target.closest('[data-qa]'))) {
+    e.stopPropagation(); const r = R(el.dataset.r), k = el.dataset.qa
+    if (k === 'VS Code') { toast('Đã mở VS Code', r.n); return }
+    if (k === 'Push') { if (!r.up) { toast('Không có gì để push', r.n); return } const n = r.up; r.up = 0; render(); toast('Đã push ' + n + ' commit', r.n); return }
+    if (k === 'Pull') { if (ch(r)) { toast('Không pull được', 'Còn thay đổi chưa commit: commit hoặc stash trước', { kind: 'err' }); return } const n = r.dn; r.dn = 0; render(); toast(n ? `Đã pull ${n} commit` : 'Đã cập nhật', r.n); return }
+    toast('Fetch xong', r.n); return
+  }
   if ((el = e.target.closest('[data-stage]'))) {
     e.stopPropagation(); const r = R(S.sel); const on = el.dataset.on === '1'
     const from = on ? r.unstaged : r.staged, to = on ? r.staged : r.unstaged
@@ -253,6 +313,7 @@ document.addEventListener('click', (e) => {
   if ((el = e.target.closest('[data-file]'))) { S.open = S.open === el.dataset.file ? '' : el.dataset.file; renderDetail(); return }
   if ((el = e.target.closest('[data-sel]'))) { S.sel = el.dataset.sel; S.open = R(S.sel).staged[0]?.p || ''; render(); dockApi.open(); return }
   if ((el = e.target.closest('[data-root]'))) { if (e.target.classList.contains('x')) { toast('Đã bỏ thư mục khỏi danh sách quét', el.dataset.root); return } S.root = el.dataset.root; render(); return }
+  if ((el = e.target.closest('[data-view]'))) { S.view = el.dataset.view; try { localStorage.setItem('git.view', S.view) } catch {} renderList(); return }
   if ((el = e.target.closest('[data-f]'))) { S.filter = el.dataset.f; renderList(); return }
   if ((el = e.target.closest('[data-tab]'))) { S.tab = el.dataset.tab; renderDetail(); return }
   if ((el = e.target.closest('[data-sync]'))) {
