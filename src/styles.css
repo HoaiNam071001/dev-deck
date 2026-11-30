@@ -496,12 +496,15 @@ dialog.modal::backdrop { background: rgba(8,9,10,.6); }
 /* Job ở đầu nhóm: một dòng, mỗi chip co lại và cắt "…" (không bao giờ chồng nhau); phần dư gom vào +N */
 .ai-jobs-s { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
 .ai-jobs-s .ai-job { flex: 0 1 auto; min-width: 0; }
-.ai-jobs-s .ai-job .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+.ai-jobs-s .ai-job .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 110px; }
+.ai-jobs-s .ai-job { overflow: hidden; white-space: nowrap; }
+.ai-jobs-s .ai-job-k, .ai-jobs-s .ai-job .flex-none { flex: none; }
 .ai-job.more { flex: none !important; padding: 0 7px; font-weight: 600; }
 .ai-fold { width: 22px; height: 22px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--fg-mute); cursor: pointer; flex: none; }
 .ai-fold:hover { background: var(--selected); color: var(--fg); }
 .ai-list { display: flex; flex-direction: column; }
-.ai-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); overflow: hidden; }
+/* tối đa 2 phiên trên một dòng: cột rộng ít nhất 300px và ít nhất nửa khung */
+.ai-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(300px, calc(50% - 1px)), 1fr)); overflow: hidden; }
 .ai-lr, .ai-sc { cursor: pointer; }
 .ai-lr:hover, .ai-sc:hover { background: rgba(255,255,255,.03); }
 .ai-lr.sel, .ai-sc.sel { background: var(--selected); box-shadow: inset 0 0 0 1px var(--primary); }

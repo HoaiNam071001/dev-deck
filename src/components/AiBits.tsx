@@ -105,7 +105,7 @@ export function JobStrip({ jobs }: { jobs: Job[] }) {
         const p = j.progress && !j.progress.finished ? j.progress : null
         return (
           <button key={j.pid} className="ai-job" title={jobTip(j) + '\nBấm để mở tab Job'} onClick={go}>
-            {kind && <b className={'ai-job-k chip-' + kind.tone}>{kind.label}</b>}
+            {kind && <b className={'ai-job-k chip-' + kind.tone}>{kind.label === 'Dev server' ? 'Dev' : kind.label}</b>}
             <span className="mono">{shortCmd(j.cmd) || j.name}</span>
             {p && <span className="mono flex-none text-fg-mute">{p.done}/{p.total}</span>}
           </button>

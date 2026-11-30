@@ -39,18 +39,18 @@
 .grp.bg .grp-h{box-shadow:inset 3px 0 0 var(--fg-mute)}
 .grp-h .nm{font-weight:700;font-size:15px;letter-spacing:-.01em;color:var(--fg);cursor:pointer}.grp-h .nm:hover{color:var(--primary)}
 .grp-h .path{flex:1;min-width:0;display:flex;align-items:center;overflow:hidden}
-.jobs-s{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}.jobs-s .job{flex:0 1 auto;min-width:0}.jobs-s .job .mono.ell{max-width:150px}.job.more{flex:none !important;padding:0 7px;font-weight:600}
+.jobs-s{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}.jobs-s .job{flex:0 1 auto;min-width:0}.jobs-s .job .mono.ell{max-width:110px}.jobs-s .job .mono{flex:none}.jobs-s .job .mono.ell{flex:0 1 auto}.job.more{flex:none !important;padding:0 7px;font-weight:600}
 .grp-h .cnt,.grp-h .host,.grp-h .nm{flex:none}
 .grp-f{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 12px;border-top:1px solid var(--line);background:rgba(0,0,0,.12);font-size:11.5px}
-.job{display:inline-flex;align-items:center;gap:6px;height:21px;max-width:100%;padding:0 8px 0 4px;border:0;border-radius:5px;background:var(--raised);color:var(--fg-soft);font-size:11.5px;cursor:pointer}.job:hover{background:var(--selected);color:var(--fg)}
-.job b{font-size:10px;padding:0 5px;border-radius:3px;background:rgba(90,169,245,.18);color:var(--ahead)}.job b.dev{background:rgba(48,207,67,.15);color:var(--accent)}
+.job{display:inline-flex;align-items:center;gap:6px;height:21px;max-width:100%;white-space:nowrap;overflow:hidden;padding:0 8px 0 4px;border:0;border-radius:5px;background:var(--raised);color:var(--fg-soft);font-size:11.5px;cursor:pointer}.job:hover{background:var(--selected);color:var(--fg)}
+.job b{flex:none;font-size:10px;padding:0 5px;border-radius:3px;background:rgba(90,169,245,.18);color:var(--ahead)}.job b.dev{background:rgba(48,207,67,.15);color:var(--accent)}
 .more{display:flex;align-items:center;width:100%;height:26px;margin:0;padding:0 12px;border:0;border-top:1px solid var(--line);background:rgba(0,0,0,.12);color:var(--fg-mute);font-size:11.5px;cursor:pointer;text-align:left}.more:hover{color:var(--fg);background:var(--selected)}
 .grp.bg .grp-h .nm{cursor:default}.grp.bg .grp-h .nm:hover{color:inherit}
 .grp.bg{background:repeating-linear-gradient(135deg,rgba(255,255,255,.015) 0 10px,transparent 10px 20px);border-style:dashed}
 
 /* Thẻ phiên (lưới) */
 /* Các thẻ cùng nhóm dính liền nhau như một danh sách, chỉ có đường kẻ mảnh giữa các thẻ */
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0;overflow:hidden}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(300px,calc(50% - 1px)),1fr));gap:0;overflow:hidden}
 .sc{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0;border-radius:0;background:var(--surface);display:flex;flex-direction:column;min-width:0;cursor:pointer;transition:background .12s;position:relative}
 .sc:hover{background:var(--surface-2)}
 .sc.sel{background:var(--selected);box-shadow:inset 0 0 0 1px var(--primary)}
@@ -201,7 +201,7 @@ const S = [
 const JOBS = { [D + 'FE-tools\\claude-token-usage']: [['Test', 'npx vitest run', '1/4 file'], ['Dev server', 'vite --strictPort', ':5183']], [D + 'goerp-web-4']: [['Dev server', 'vite', ':5173'], ['Test', 'vitest --watch', '3/12 file'], ['Build', 'tsc -b', ''], ['Dev server', 'storybook dev', ':6006']] }
 const jobsOf = (s) => JOBS[s.dir] || []
 const jobTip = ([k, c, n]) => `${k}: ${c}${n ? '\n' + n : ''}`
-const jobChip = (j) => `<button class="job" title="${esc(jobTip(j))}\nBấm để mở tab Job" onclick="event.stopPropagation();DD.toast('Mở tab Job')"><b class="${j[0] === 'Test' ? 'tst' : 'dev'}">${j[0]}</b><span class="mono ell">${esc(j[1])}</span>${j[0] === 'Test' && j[2] ? `<span class="mono mute">${esc(j[2].split(' ')[0])}</span>` : ''}</button>`
+const jobChip = (j) => `<button class="job" title="${esc(jobTip(j))}\nBấm để mở tab Job" onclick="event.stopPropagation();DD.toast('Mở tab Job')"><b class="${j[0] === 'Test' ? 'tst' : 'dev'}">${j[0] === 'Dev server' ? 'Dev' : j[0]}</b><span class="mono ell">${esc(j[1])}</span>${j[0] === 'Test' && j[2] ? `<span class="mono mute">${esc(j[2].split(' ')[0])}</span>` : ''}</button>`
 const jobStrip = (jobs) => !jobs.length ? '' : `<span class="jobs-s">${jobs.slice(0, 2).map(jobChip).join('')}${jobs.length > 2 ? `<button class="job more" title="${esc(jobs.slice(2).map(jobTip).join('\n\n'))}" onclick="event.stopPropagation();DD.toast('Mở tab Job')">+${jobs.length - 2}</button>` : ''}</span>`
 const F = { q: '', state: 'all', hosts: new Set(Object.keys(HOST)), src: new Set(Object.keys(SRC)), gby: 'dir', sort: 'act', mode: DD.load('ai.runView', 'grid'), sel: null, fold: new Set(), more: new Set() }
 const dur = (m) => m < 60 ? m + ' phút' : Math.floor(m / 60) + ' giờ ' + (m % 60) + ' phút'
