@@ -3,7 +3,8 @@ import { relTime } from '../lib/format'
 import { PROVIDERS, providerOf } from '../lib/usage'
 import { navigate } from '../lib/router'
 import { setState } from '../lib/store'
-import type { AiRunningItem } from '../types'
+import type { AiRunningItem, Job } from '../types'
+import { KIND, PortLinks, shortCmd } from './JobDetail'
 import { Chip } from './ui'
 
 const POLL_MS = 5000
@@ -31,7 +32,30 @@ function State({ it }: { it: AiRunningItem }) {
     : <span className="ai-st text-fg-mute"><i className="ai-idle" />Rảnh{it.lastActive ? ' · ' + relTime(it.lastActive) : ''}</span>
 }
 
-function Row({ it, compact }: { it: AiRunningItem; compact?: boolean }) {
+const SEP = String.fromCharCode(92)
+const norm = (p: string) => p.split('/').join(SEP).replace(/[\\/]+$/, '').toLowerCase()
+const within = (child: string, parent: string) => !!parent && (child === parent || child.startsWith(parent + SEP))
+
+/** Job chạy cùng repo với phiên AI (hoặc trong thư mục phiên đang đứng). */
+export function jobsOf(it: AiRunningItem, jobs: Job[]): Job[] {
+  const repo = norm(it.repoPath), cwd = norm(it.cwd)
+  return jobs.filter((j) => (repo && norm(j.repo) === repo) || (cwd && (within(norm(j.cwd), cwd) || within(cwd, norm(j.cwd)))))
+}
+
+function JobChip({ j }: { j: Job }) {
+  const kind = KIND[j.kind]
+  const p = j.progress && !j.progress.finished ? j.progress : null
+  return (
+    <button className="ai-job" title={j.cmd + '\n' + j.cwd + '\nBấm để mở tab Job'} onClick={() => navigate('/jobs')}>
+      {kind && <b className={'ai-job-k chip-' + kind.tone}>{kind.label}</b>}
+      <span className="mono">{shortCmd(j.cmd) || j.name}</span>
+      {p && <span className="mono text-fg-mute">{p.done}/{p.total} file{p.fail ? ` · ${p.fail} lỗi` : ''}</span>}
+      {j.ports.length > 0 && <PortLinks ports={j.ports} small />}
+    </button>
+  )
+}
+
+function Row({ it, compact, jobs }: { it: AiRunningItem; compact?: boolean; jobs?: Job[] }) {
   const openRepo = () => { if (it.repoPath) { setState({ selected: it.repoPath }); navigate('/git') } }
   return (
     <div className={'ai-run' + (compact ? ' compact' : '')}>
@@ -48,6 +72,7 @@ function Row({ it, compact }: { it: AiRunningItem; compact?: boolean }) {
         <div className="min-w-0">
           <div className="truncate font-mono text-[12px]">{it.branch || <span className="text-fg-mute">(không rõ nhánh)</span>}</div>
           <div className="truncate font-mono text-[11.5px] text-fg-mute" title={it.cwd}>{it.cwd}</div>
+          {jobs && jobs.length > 0 && <div className="ai-jobs">{jobs.map((j) => <JobChip key={j.pid} j={j} />)}</div>}
         </div>
       )}
       <State it={it} />
@@ -60,6 +85,8 @@ function Row({ it, compact }: { it: AiRunningItem; compact?: boolean }) {
 /** Panel "AI đang chạy": đầu trang AI (đầy đủ) và Tổng quan (gọn). Chỉ theo dõi, không có thao tác dừng. */
 export function AiRunning({ compact, onMore }: { compact?: boolean; onMore?: () => void }) {
   const { data, error } = useLoad(api.aiRunning, [], POLL_MS, 'aiRunning')
+  const jobsData = useLoad(async () => (compact ? null : api.jobs()), [compact], POLL_MS, 'aiRunningJobs').data
+  const allJobs = jobsData?.jobs ?? []
   const list = data?.running ?? []
   const counts = PROVIDERS.map((p) => ({ p, n: list.filter((x) => x.source === p.id).length })).filter((c) => c.n)
   return (
@@ -74,9 +101,9 @@ export function AiRunning({ compact, onMore }: { compact?: boolean; onMore?: () 
       {!compact && list.length > 0 && (
         <div className="ai-run ai-head"><span /><span>Repo · nguồn</span><span>Nhánh · thư mục đang đứng</span><span>Trạng thái</span><span title="Từ lúc mở CLI trong terminal">Đã mở</span><span>PID</span></div>
       )}
-      {list.map((it) => <Row key={it.id} it={it} compact={compact} />)}
+      {list.map((it) => <Row key={it.id} it={it} compact={compact} jobs={compact ? undefined : jobsOf(it, allJobs)} />)}
       {data && !list.length && <div className="px-3.5 py-4 text-center text-[12.5px] text-fg-mute">Không có AI nào đang chạy. Mở <span className="font-mono">claude</span>, <span className="font-mono">codex</span>… trong terminal là thấy ở đây.</div>}
-      {!compact && list.length > 0 && <div className="px-3.5 py-2 text-[11.5px] text-fg-mute">Thư mục lấy từ tiến trình nên có thể là thư mục con của repo. “qua log”: không thấy tiến trình CLI. “đoán”: nhiều phiên cùng thư mục nên bận / rảnh suy từ log.</div>}
+      {!compact && list.length > 0 && <div className="px-3.5 py-2 text-[11.5px] text-fg-mute">Thư mục lấy từ tiến trình nên có thể là thư mục con của repo. “qua log”: không thấy tiến trình CLI. “đoán”: nhiều phiên cùng thư mục nên bận / rảnh suy từ log. Job = test / dev server / build đang chạy trong cùng repo.</div>}
     </section>
   )
 }

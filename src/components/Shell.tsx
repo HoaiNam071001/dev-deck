@@ -117,6 +117,8 @@ function Sidebar({ slotRef }: { slotRef: (el: HTMLElement | null) => void }) {
   const waiting = useStore((s) => s.reviewQueue.waiting)
   const jobs = useLoad(api.jobs, [], 60000, 'jobs')
   const jobCount = jobs.data?.jobs.length ?? 0
+  const aiRun = useLoad(api.aiRunning, [], 15000, 'aiRunningRail')
+  const aiCount = aiRun.data?.running.filter((x) => x.state === 'busy').length ?? 0
   useEffect(() => { if (route === '/remotes') markRemotesRead() }, [route])
   const cur = NAV.find((n) => n.to === route) ?? NAV[0]
   // Độ rộng panel trái nhớ riêng từng trang; khóa chung cũ dùng làm mặc định để không mất cài đặt trước đây
@@ -131,6 +133,7 @@ function Sidebar({ slotRef }: { slotRef: (el: HTMLElement | null) => void }) {
             <Icon name={n.icon} size={19} />
             {n.to === '/git' && attention > 0 && <span className="rail-badge" title="Repo có thay đổi hoặc lệch remote">{attention}</span>}
             {n.to === '/remotes' && route !== '/remotes' && remoteUnread > 0 && <span className="rail-badge" title="Thread review mới chưa xem">{remoteUnread > 99 ? '99+' : remoteUnread}</span>}
+            {n.to === '/ai' && aiCount > 0 && <span className="rail-badge" title="AI đang chạy">{aiCount > 99 ? '99+' : aiCount}</span>}
             {n.to === '/jobs' && jobCount > 0 && <span className="rail-badge" title="Job đang chạy">{jobCount > 99 ? '99+' : jobCount}</span>}
             {n.to === '/jira' && route !== '/jira' && jiraUnread > 0 && <span className="rail-badge" title="Ticket Jira có thay đổi chưa xem">{jiraUnread > 99 ? '99+' : jiraUnread}</span>}
             {n.to === '/remotes' && route !== '/remotes' && remoteUnread === 0 && waiting > 0 && <span className="rail-badge" title="MR / PR đang chờ bạn review">{waiting > 99 ? '99+' : waiting}</span>}

@@ -4,6 +4,7 @@ import { AiNotifyPanel } from '../components/AiNotifyPanel'
 import { AiRunning } from '../components/AiRunning'
 import { RefreshInfo, useRefreshMs } from '../components/RefreshInfo'
 import { SideSlot, StatusSlot } from '../components/Shell'
+import { GroupChart, TypeLegend } from '../components/GroupChart'
 import { StackedChart } from '../components/StackedChart'
 import { UsageWindows } from '../components/UsageWindows'
 import { ErrorBanner, Icon, Kpi, KpiStrip, NavLabel, Segmented, ShareBar, Spinner } from '../components/ui'
@@ -56,6 +57,7 @@ export function TokenPage() {
   const [range, setRange] = usePersisted<string>('ai.range', '1', (v) => typeof v === 'string' && RANGES.some((r) => r.id === v))
   const [gran, setGran] = usePersisted<number>('ai.gran', 0, (v) => typeof v === 'number')
   const [tab, setTab] = usePersisted<'chart' | 'detail' | 'running'>('ai.tab', 'chart', (v) => v === 'chart' || v === 'detail' || v === 'running')
+  const [view, setView] = usePersisted<'chart' | 'table'>('ai.detailView', 'chart', (v) => v === 'chart' || v === 'table')
   const [stack, setStack] = usePersisted<'type' | 'provider' | 'project' | 'line'>('ai.stack', 'type', (v) => v === 'type' || v === 'provider' || v === 'project' || v === 'line')
   const [project, setProject] = usePersisted<string>('ai.project', '', (v) => typeof v === 'string')
   const [provider, setProvider] = usePersisted<string>('ai.provider', '', (v) => typeof v === 'string')
@@ -246,22 +248,48 @@ ${s.files} file · ${s.rows} tin` : `Chưa thấy log${s.root ? ' tại ' + s.ro
         </>}
 
         {data && tab === 'detail' && <>
-        <div className="two">
-          <GroupTable title="Theo nhà cung cấp" label="Nhà cung cấp" rows={byProvider} render={(k) => providerOf(k)?.label ?? k} dot={(k) => providerOf(k)?.color} />
-          <GroupTable title="Theo model" label="Model" rows={byModel} render={(k) => k} dot={(k) => providerOf(modelProvider.get(k) ?? '')?.color} />
+        <div className="flex flex-wrap items-center gap-3">
+          {view === 'chart' && <TypeLegend />}
+          <span className="ml-auto"><Segmented label="Kiểu hiển thị" value={view} onChange={setView} options={[{ id: 'chart', label: 'Biểu đồ' }, { id: 'table', label: 'Bảng' }]} /></span>
         </div>
-        <div className="two">
-          <GroupTable title="Theo dự án" label="Dự án" rows={byProject} render={(k) => k} tip={(k) => projPath.get(k)} />
-          <GroupTable title="Theo nhánh" label="Repo · nhánh" rows={branchGroups} render={branchLabel} tip={(k) => k.split('\0')[0]}
-            extra={{ label: 'Phiên · lần cuối', of: (k) => { const b = branchInfo.get(k); return b ? `${b.sessions} · ${relTime(b.last)}` : '' } }} />
-        </div>
-        <div className="two">
-          <GroupTable title="Phiên ngốn nhiều nhất (20)" label="Phiên" rows={sessionRows.map((x) => ({ ...x, k: x.provider + '\0' + x.session }))}
-            render={(k) => { const x = sessionRows.find((y) => y.provider + '\0' + y.session === k); return x ? `${x.project} · ${x.branches.join(', ') || 'không rõ nhánh'}` : k }}
-            tip={(k) => { const x = sessionRows.find((y) => y.provider + '\0' + y.session === k); return x ? `${x.session}\n${x.models.join(', ')}` : k }}
-            dot={(k) => providerOf(k.split('\0')[0])?.color}
-            extra={{ label: 'Bắt đầu', of: (k) => { const x = sessionRows.find((y) => y.provider + '\0' + y.session === k); return x ? relTime(x.start) : '' } }} />
-        </div>
+        {(() => {
+          const sessKey = (x: { provider: string; session: string }) => x.provider + '\0' + x.session
+          const sess = (k: string) => sessionRows.find((y) => sessKey(y) === k)
+          const sessRows = sessionRows.map((x) => ({ ...x, k: sessKey(x) }))
+          const sessLabel = (k: string) => { const x = sess(k); return x ? `${x.project} · ${x.branches.join(', ') || 'không rõ nhánh'}` : k }
+          const sessTip = (k: string) => { const x = sess(k); return x ? `${x.session}
+${x.models.join(', ')}` : k }
+          const sessDot = (k: string) => providerOf(k.split('\0')[0])?.color
+          const branchSub = (k: string) => { const b = branchInfo.get(k); return b ? `${b.sessions} phiên · ${relTime(b.last)}` : '' }
+          const sessSub = (k: string) => { const x = sess(k); return x ? 'bắt đầu ' + relTime(x.start) : '' }
+          const modelDot = (k: string) => providerOf(modelProvider.get(k) ?? '')?.color
+          const provLabel = (k: string) => providerOf(k)?.label ?? k
+          return view === 'chart' ? <>
+            <div className="two">
+              <GroupChart title="Theo nhà cung cấp" rows={byProvider} render={provLabel} dot={(k) => providerOf(k)?.color} />
+              <GroupChart title="Theo model" rows={byModel} render={(k) => k} dot={modelDot} />
+            </div>
+            <div className="two">
+              <GroupChart title="Theo dự án" rows={byProject} render={(k) => k} tip={(k) => projPath.get(k)} />
+              <GroupChart title="Theo nhánh" rows={branchGroups} render={branchLabel} tip={(k) => k.split('\0')[0]} sub={branchSub} />
+            </div>
+            <GroupChart title="Phiên ngốn nhiều nhất (20)" rows={sessRows} render={sessLabel} tip={sessTip} dot={sessDot} sub={sessSub} />
+          </> : <>
+            <div className="two">
+              <GroupTable title="Theo nhà cung cấp" label="Nhà cung cấp" rows={byProvider} render={provLabel} dot={(k) => providerOf(k)?.color} />
+              <GroupTable title="Theo model" label="Model" rows={byModel} render={(k) => k} dot={modelDot} />
+            </div>
+            <div className="two">
+              <GroupTable title="Theo dự án" label="Dự án" rows={byProject} render={(k) => k} tip={(k) => projPath.get(k)} />
+              <GroupTable title="Theo nhánh" label="Repo · nhánh" rows={branchGroups} render={branchLabel} tip={(k) => k.split('\0')[0]}
+                extra={{ label: 'Phiên · lần cuối', of: (k) => { const b = branchInfo.get(k); return b ? `${b.sessions} · ${relTime(b.last)}` : '' } }} />
+            </div>
+            <div className="two">
+              <GroupTable title="Phiên ngốn nhiều nhất (20)" label="Phiên" rows={sessRows} render={sessLabel} tip={sessTip} dot={sessDot}
+                extra={{ label: 'Bắt đầu', of: (k) => { const x = sess(k); return x ? relTime(x.start) : '' } }} />
+            </div>
+          </>
+        })()}
         <p className="muted px-1">Số liệu theo nhánh chỉ gồm Claude Code và Codex (Gemini, Antigravity không ghi nhánh → "không rõ nhánh").</p>
         </>}
       </div>

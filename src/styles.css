@@ -455,3 +455,23 @@ dialog.modal::backdrop { background: rgba(8,9,10,.6); }
 .ai-idle { background: var(--fg-mute); }
 @keyframes ai-pulse { 0% { box-shadow: 0 0 0 0 rgba(48,207,67,.5); } 100% { box-shadow: 0 0 0 7px rgba(48,207,67,0); } }
 @media (prefers-reduced-motion: reduce) { .ai-pulse { animation: none; } }
+
+/* ---------- Biểu đồ nhóm (tab Chi tiết) ---------- */
+.gc { display: flex; flex-direction: column; padding: 2px 14px 12px; }
+.gc-row { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-top: 1px solid var(--line); }
+.gc-row:first-child { border-top: 0; }
+.gc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; }
+.gc-name { display: flex; align-items: center; min-width: 0; font-weight: 500; }
+.gc-val { display: flex; align-items: baseline; gap: 8px; flex: none; font-family: var(--font-mono); }
+.gc-pct { color: var(--fg-mute); font-size: 11px; min-width: 32px; text-align: right; }
+.gc-bar { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
+.gc-fill { display: flex; height: 100%; min-width: 3px; border-radius: 5px; overflow: hidden; }
+.gc-fill > span { min-width: 1px; }
+.gc-sub { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--fg-mute); }
+
+/* Job chạy trong repo của phiên AI (tab Đang chạy): chip nhỏ ngay dưới thư mục */
+.ai-jobs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.ai-job { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 20px; padding: 0 7px 0 4px; border: 0; border-radius: 5px; background: rgba(163,177,198,.1); color: var(--fg-soft); font-size: 11px; cursor: pointer; }
+.ai-job:hover { background: rgba(163,177,198,.2); color: var(--fg); }
+.ai-job .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-job-k { padding: 1px 5px; border-radius: 3px; font-size: 10px; font-weight: 600; letter-spacing: .02em; flex: none; }
