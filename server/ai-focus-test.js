@@ -74,3 +74,35 @@ assert.strictEqual(t.pickWindow(item({ host: { kind: 'unknown', pid: 0 } }), [W(
   assert.deepStrictEqual([x.ok, x.reason], [false, 'error'])
   console.log('ok ai-focus')
 })().catch((e) => { console.error(e); process.exit(1) })
+
+// macOS: nhận diện theo đường dẫn .app (tên tiến trình chỉ là "Code", "Code Helper", "Electron"…)
+;(() => {
+  const M = (pid, ppid, name, p) => ({ pid, ppid, name, path: p })
+  const VS = '/Applications/Visual Studio Code.app/Contents'
+  const tree = [M(8041, 1, 'Code', VS + '/MacOS/Code'), M(8048, 8041, 'Code Helper', VS + '/Frameworks/Code Helper.app/Contents/MacOS/Code Helper'), M(8100, 8048, 'zsh', '/bin/zsh'), M(9000, 8100, 'node', '/usr/local/bin/node')]
+  const claude = M(9100, 9000, 'claude', '/x/claude')
+  let h = f.hostOf(claude, [...tree, claude])
+  assert.deepStrictEqual(h, { kind: 'vscode', label: 'VS Code', pid: 8041 }, 'mac: lên tới tiến trình Code gốc')
+  const TERM = '/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal'
+  h = f.hostOf(claude, [M(500, 1, 'Terminal', TERM), M(501, 500, 'login', '/usr/bin/login'), M(502, 501, 'zsh', '/bin/zsh'), M(9000, 502, 'node', '/usr/local/bin/node'), claude])
+  assert.deepStrictEqual([h.kind, h.pid], ['terminal', 500], 'mac: shell dưới Terminal.app là terminal')
+  h = f.hostOf(claude, [M(600, 1, 'iTerm2', '/Applications/iTerm.app/Contents/MacOS/iTerm2'), M(9000, 600, 'zsh', '/bin/zsh'), claude])
+  assert.strictEqual(h.kind, 'terminal')
+  assert.strictEqual(f.hostOf(claude, [M(700, 1, 'tmux', '/opt/homebrew/bin/tmux'), M(9000, 700, 'zsh', '/bin/zsh'), claude]).kind, 'bg', 'mac: tmux không có terminal cha = ngầm')
+  assert.strictEqual(t.appKind('Electron', '/Applications/Cursor.app/Contents/MacOS/Electron'), 'cursor')
+  assert.strictEqual(t.appKind('Electron', '/Applications/Slack.app/Contents/MacOS/Electron'), null, 'Electron của app khác không phải editor')
+  assert.strictEqual(t.appKind('idea', '/Applications/IntelliJ IDEA.app/Contents/MacOS/idea'), 'jetbrains')
+
+  // Tiêu đề cửa sổ mac không có đuôi "- Visual Studio Code"; cwd dạng POSIX
+  const it = { cwd: '/Users/m/w/shop-web/src', repoPath: '/Users/m/w/shop-web', repo: 'shop-web', host: { kind: 'vscode', pid: 8041 } }
+  assert.deepStrictEqual(t.folderNames(it), ['src', 'shop-web'])
+  const wins = f._test.parseMacWindows(JSON.stringify({ denied: false, apps: [{ pid: 8041 }, { pid: 77 }], wins: [{ pid: 8041, idx: 1, title: 'a.ts — api' }, { pid: 8041, idx: 2, title: 'b.ts — shop-web' }] }))
+  assert.deepStrictEqual(wins.map((w) => w.hwnd), [80410001, 80410002, 770000], 'hwnd = pid*10000 + idx; app không cửa sổ → mục cả app')
+  let r = t.pickWindow(it, wins)
+  assert.deepStrictEqual([r.window.hwnd, r.guess], [80410002, false])
+  // Chưa cấp Accessibility: chỉ có mục cả ứng dụng, vẫn focus được nhưng là đoán
+  const coarse = f._test.parseMacWindows(JSON.stringify({ denied: true, apps: [{ pid: 8041 }], wins: [] }))
+  r = t.pickWindow(it, coarse)
+  assert.strictEqual(r.window.coarse, true)
+  f.focus(it, { listWindows: async () => coarse, focusWindow: async () => ({ ok: true }) }).then((x) => { assert.deepStrictEqual([x.ok, x.guess], [true, true]); console.log('ok ai-focus mac') }).catch((e) => { console.error(e); process.exit(1) })
+})()

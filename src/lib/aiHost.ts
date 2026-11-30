@@ -38,8 +38,8 @@ export function focusMessage(r: AiFocusResult, label: string): { kind: 'ok' | 'e
   switch (r.reason) {
     case 'background': return { kind: 'err', title: 'Phiên chạy ngầm', detail: 'Không có cửa sổ để mở' }
     case 'no-window': return { kind: 'err', title: `Không thấy cửa sổ ${label}`, detail: 'Cửa sổ có thể đã đóng hoặc chạy bằng quyền cao hơn DevDeck' }
-    case 'blocked': return { kind: 'err', title: 'Windows không cho đưa cửa sổ lên trước', detail: 'Thanh tác vụ có thể đang nhấp nháy: bấm vào đó' }
-    case 'unsupported': return { kind: 'err', title: 'Chưa hỗ trợ trên hệ điều hành này', detail: 'Mở cửa sổ mới chỉ có trên Windows' }
+    case 'blocked': return { kind: 'err', title: 'Hệ điều hành không cho đưa cửa sổ lên trước', detail: 'Windows: thanh tác vụ có thể đang nhấp nháy, bấm vào đó. macOS: cấp quyền Trợ năng (Accessibility) cho DevDeck' }
+    case 'unsupported': return { kind: 'err', title: 'Chưa hỗ trợ trên hệ điều hành này', detail: 'Mở cửa sổ chỉ có trên Windows và macOS' }
     case 'gone': return { kind: 'err', title: 'Phiên đã kết thúc', detail: 'Không còn trong danh sách đang chạy' }
     default: return { kind: 'err', title: 'Không mở được cửa sổ' }
   }

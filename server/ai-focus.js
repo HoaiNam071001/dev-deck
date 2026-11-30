@@ -5,6 +5,7 @@ const path = require('path')
 const { execFile } = require('child_process')
 
 const WIN = process.platform === 'win32'
+const MAC = process.platform === 'darwin'
 const SCRIPT = path.join(__dirname, 'windows.ps1').replace('app.asar' + path.sep, 'app.asar.unpacked' + path.sep)
 
 /** Loại app chủ → nhãn hiển thị. `bg` = chạy ngầm (không có cửa sổ). `unknown` = phiên chỉ thấy qua log. */
@@ -16,8 +17,24 @@ const baseName = (name) => String(name || '').toLowerCase().replace(/\.(exe|cmd|
 const SHELL = /^(cmd|powershell|pwsh|bash|sh|zsh|fish|nu|wsl)$/
 const DETACHED = /^(sshd|svchost|services|taskeng|taskhostw|cron|crond|launchd|systemd|init|wslhost|winlogon)$/
 
-/** Loại app của một tiến trình theo tên, hoặc null. */
-function appKind(name) {
+/** macOS: tên bundle `.app` ngoài cùng trong đường dẫn tiến trình → loại app (Code Helper nằm trong cùng .app nên cùng loại). */
+const MAC_APP = [
+  [/^visual studio code( - insiders)?$/, 'vscode'], [/^cursor$/, 'cursor'], [/^windsurf$/, 'windsurf'],
+  [/^(intellij idea.*|webstorm|pycharm.*|phpstorm|rider|goland|clion|datagrip|rubymine|android studio.*)$/, 'jetbrains'],
+  [/^(terminal|iterm2?|warp|ghostty|alacritty|kitty|wezterm|hyper|tabby|rio)$/, 'terminal'],
+]
+function macAppKind(p) {
+  const m = /\/([^/]+)\.app\//.exec(String(p || ''))
+  if (!m) return null
+  const n = m[1].toLowerCase()
+  for (const [re, kind] of MAC_APP) if (re.test(n)) return kind
+  return null
+}
+
+/** Loại app của một tiến trình theo tên (và đường dẫn trên macOS), hoặc null. */
+function appKind(name, exePath) {
+  const mac = macAppKind(exePath)
+  if (mac) return mac
   const n = baseName(name)
   if (/^code(\s-\sinsiders)?$/.test(n)) return 'vscode'
   if (n === 'cursor') return 'cursor'
@@ -42,10 +59,10 @@ function hostOf(proc, all) {
   for (let i = 0; cur && i < 40 && !seen.has(cur.pid); i++) {
     seen.add(cur.pid)
     const n = baseName(cur.name)
-    const kind = appKind(cur.name)
+    const kind = appKind(cur.name, cur.path)
     if (kind) {
       let root = cur
-      for (let up = byPid.get(root.ppid); up && appKind(up.name) === kind && !seen.has(up.pid); up = byPid.get(root.ppid)) { seen.add(up.pid); root = up }
+      for (let up = byPid.get(root.ppid); up && appKind(up.name, up.path) === kind && !seen.has(up.pid); up = byPid.get(root.ppid)) { seen.add(up.pid); root = up }
       return { kind, label: LABEL[kind], pid: root.pid }
     }
     if (DETACHED.test(n)) return { kind: 'bg', label: LABEL.bg, pid: 0 }
@@ -71,12 +88,12 @@ const titleHas = (title, name) => !!name && new RegExp('(^|[\\s\\[(•·|\\\\/])
 /** Tên thư mục để khớp tiêu đề: từ cwd đi lên tới thư mục repo (VS Code thường mở thư mục gốc repo). */
 function folderNames(item) {
   const out = []
-  const stop = String(item.repoPath || '').replace(/[\\/]+$/, '').toLowerCase()
-  let dir = String(item.cwd || '').replace(/[\\/]+$/, '')
+  const stop = String(item.repoPath || '').replace(/[\\/]+$/, '').replace(/\//g, '\\').toLowerCase()
+  let dir = String(item.cwd || '').replace(/[\\/]+$/, '').replace(/\//g, '\\')
   for (let i = 0; dir && i < 6; i++) {
-    out.push(path.win32.basename(dir.replace(/\//g, '\\')))
+    out.push(path.win32.basename(dir))
     if (!stop || dir.toLowerCase() === stop) break
-    const up = path.win32.dirname(dir.replace(/\//g, '\\'))
+    const up = path.win32.dirname(dir)
     if (up === dir) break
     dir = up
   }
@@ -97,7 +114,7 @@ function pickWindow(item, windows) {
   const title = TITLE_RE[host.kind]
   let cands
   if (host.kind === 'unknown') cands = windows.filter((w) => Object.values(TITLE_RE).some((re) => re.test(w.title)) && matches(w))
-  else if (host.pid) cands = windows.filter((w) => w.pid === host.pid && (!title || title.test(w.title)))
+  else if (host.pid) cands = windows.filter((w) => w.pid === host.pid && (!title || w.coarse || w.mac || title.test(w.title)))
   else cands = []
   if (host.kind === 'console' && !cands.length) cands = windows.filter((w) => w.cls === 'ConsoleWindowClass' && matches(w))
   if (!cands.length) return { reason: 'no-window' }
@@ -116,27 +133,67 @@ const run = (args) => new Promise((resolve, reject) => {
 })
 
 /** Danh sách cửa sổ thấy được (Windows). */
-async function listWindows() {
+async function listWindowsWin() {
   const r = await run(['-Mode', 'list'])
   return (Array.isArray(r) ? r : []).filter((w) => Number.isInteger(w.hwnd) && Number.isInteger(w.pid))
     .map((w) => ({ hwnd: w.hwnd, pid: w.pid, title: String(w.title || ''), cls: String(w.cls || '') }))
+}
+
+// macOS: dùng System Events (JXA). Đọc tiêu đề cửa sổ cần quyền Accessibility cho app đang chạy server; chưa cấp thì
+// vẫn liệt kê được ứng dụng (coarse) và chỉ đưa cả ứng dụng lên trước, không chọn được cửa sổ.
+// "hwnd" trên macOS = pid * 10000 + số thứ tự cửa sổ (1-based; 0 = cả ứng dụng): số nguyên do server tự tính từ danh sách của máy.
+const MAC_LIST = `const se = Application('System Events'), wins = [], apps = []; let denied = false
+for (const p of se.processes.whose({ backgroundOnly: false })()) {
+  const pid = p.unixId(); apps.push({ pid })
+  try { p.windows.name().forEach((t, i) => wins.push({ pid, idx: i + 1, title: String(t || '') })) } catch (e) { denied = true }
+}
+JSON.stringify({ denied, apps, wins })`
+const MAC_SPAN = 10000
+const osa = (args) => new Promise((resolve, reject) => {
+  execFile('osascript', args, { timeout: 15000, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => err ? reject(err) : resolve(String(stdout).trim()))
+})
+
+/** Gộp kết quả JXA thành danh sách cửa sổ cùng dạng với Windows. */
+function parseMacWindows(out) {
+  let r
+  try { r = JSON.parse(out) } catch { return [] }
+  const wins = (r.wins || []).filter((w) => Number.isInteger(w.pid) && Number.isInteger(w.idx) && w.idx > 0 && w.idx < MAC_SPAN)
+    .map((w) => ({ hwnd: w.pid * MAC_SPAN + w.idx, pid: w.pid, title: String(w.title || ''), cls: '', mac: true }))
+  // Không đọc được cửa sổ (thiếu quyền) hoặc ứng dụng không có cửa sổ nào: dùng mục cả ứng dụng
+  const has = new Set(wins.map((w) => w.pid))
+  const coarse = (r.apps || []).filter((a) => Number.isInteger(a.pid) && (r.denied || !has.has(a.pid))).map((a) => ({ hwnd: a.pid * MAC_SPAN, pid: a.pid, title: '', cls: '', coarse: true }))
+  return [...wins, ...coarse]
+}
+const listWindowsMac = async () => parseMacWindows(await osa(['-l', 'JavaScript', '-e', MAC_LIST]))
+
+/** Đưa cửa sổ lên trước trên macOS. h = pid * 10000 + idx; chỉ số nguyên được ghép vào script. */
+async function focusWindowMac(h) {
+  if (!Number.isInteger(h) || h < MAC_SPAN) return { ok: false }
+  const pid = Math.floor(h / MAC_SPAN), idx = h % MAC_SPAN
+  const raise = idx ? `; try { p.windows[${idx - 1}].actions.byName('AXRaise').perform() } catch (e) {}` : ''
+  const out = await osa(['-l', 'JavaScript', '-e', `const p = Application('System Events').processes.whose({ unixId: ${pid} })[0]; p.frontmost = true${raise}; 'ok'`])
+  return { ok: out === 'ok' }
 }
 
 /**
  * Đưa cửa sổ của phiên lên trước. item: phần tử của /api/ai/running (do server tự quét).
  * Trả {ok, reason?, guess?, kind, title?}. reason: unsupported | background | no-window | blocked | error.
  */
-async function focus(item, deps = { listWindows, focusWindow: (hwnd) => run(['-Mode', 'focus', '-Hwnd', String(hwnd)]) }) {
+async function focus(item, deps) {
   const kind = (item.host || logHost()).kind
-  if (!WIN && deps.listWindows === listWindows) return { ok: false, reason: 'unsupported', kind }
+  if (!deps) {
+    if (WIN) deps = { listWindows: listWindowsWin, focusWindow: (hwnd) => run(['-Mode', 'focus', '-Hwnd', String(hwnd)]) }
+    else if (MAC) deps = { listWindows: listWindowsMac, focusWindow: focusWindowMac }
+    else return { ok: false, reason: 'unsupported', kind }
+  }
   if (kind === 'bg') return { ok: false, reason: 'background', kind }
   let picked
   try { picked = pickWindow(item, await deps.listWindows()) } catch (e) { return { ok: false, reason: 'error', kind, error: e.message } }
   if (!picked.window) return { ok: false, reason: picked.reason, kind }
   try {
     const r = await deps.focusWindow(picked.window.hwnd)
-    return { ok: !!(r && r.ok), reason: r && r.ok ? undefined : 'blocked', guess: picked.guess, kind, title: picked.window.title }
+    return { ok: !!(r && r.ok), reason: r && r.ok ? undefined : 'blocked', guess: picked.guess || !!picked.window.coarse, kind, title: picked.window.title }
   } catch (e) { return { ok: false, reason: 'error', kind, error: e.message } }
 }
 
-module.exports = { hostOf, logHost, focus, _test: { appKind, pickWindow, folderNames, titleHas } }
+module.exports = { hostOf, logHost, focus, _test: { parseMacWindows, appKind, pickWindow, folderNames, titleHas } }

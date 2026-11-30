@@ -75,7 +75,7 @@ plan/     kế hoạch theo giai đoạn
 |---|---|
 | `GET /api/usage` | Mỗi phản hồi của model: nhà cung cấp, thời điểm, dự án, model, 4 loại token |
 | `GET /api/ai/running` | AI đang chạy: tiến trình CLI (claude, codex, gemini) ghép với log → repo, nhánh, đang trả lời / rảnh, app chủ (`host`: VS Code, Cursor, terminal, chạy ngầm…); không dừng được tiến trình |
-| `POST /api/ai/focus` | `{ id }`: đưa cửa sổ chứa phiên AI lên trước (chỉ Windows); `id` phải có trong lần quét của server |
+| `POST /api/ai/focus` | `{ id }`: đưa cửa sổ chứa phiên AI lên trước (Windows, macOS; macOS cần quyền Trợ năng để chọn đúng cửa sổ); `id` phải có trong lần quét của server |
 | `GET /api/ai/done?since=<id>` | Các lượt AI vừa chạy xong (đã lọc theo cấu hình thông báo) + mã mới nhất `last` |
 | `GET /api/ai/notify` · `PUT /api/ai/notify` | Cấu hình thông báo "AI xong" (công tắc, ngưỡng giây, nguồn, quy tắc bật / tắt theo thư mục) + thư mục đã thấy trong log + trạng thái hook Claude |
 | `POST /api/ai/hook/install` | `{action: 'install' \| 'uninstall', dir?}`: ghi / gỡ hook Stop của DevDeck trong `settings.json` của tài khoản Claude (sao lưu `.devdeck-bak`) |

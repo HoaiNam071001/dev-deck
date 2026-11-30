@@ -71,7 +71,7 @@ async function listProcesses(wantCwd) {
   ])
   if (!stat.stdout) throw new Error('Không đọc được danh sách tiến trình' + (stat.err ? ': ' + stat.err.message : ''))
   const names = parsePidText(comm.stdout), cmds = parsePidText(cmd.stdout)
-  const procs = parseStat(stat.stdout).filter((p) => p.pid > 1).map((p) => ({ ...p, name: baseName(names.get(p.pid)), cmd: cmds.has(p.pid) ? clean(cmds.get(p.pid)) : null, cwd: null }))
+  const procs = parseStat(stat.stdout).filter((p) => p.pid > 1).map((p) => ({ ...p, name: baseName(names.get(p.pid)), path: names.get(p.pid) || '', cmd: cmds.has(p.pid) ? clean(cmds.get(p.pid)) : null, cwd: null }))
   const ids = procs.filter((p) => wantCwd(p.name)).map((p) => p.pid)
   if (ids.length) {
     const cwds = parseLsof((await run('lsof', ['-a', '-d', 'cwd', '-Fpn', '-p', ids.join(',')], 20000)).stdout)

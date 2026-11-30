@@ -17,8 +17,8 @@ Cách dùng: thêm một dòng `- [ ] ...` vào mục "Chưa phân loại". Khi 
 
 ## Chờ làm trên hệ điều hành khác *(ghi 2026-11-30, người dùng tự làm sau)*
 Giai đoạn 16b (nhận diện app chủ + nút Mở cửa sổ của phiên AI) mới làm và thử trên **Windows**. Việc còn lại cho macOS / Linux:
-- [ ] Focus cửa sổ: `server/ai-focus.js` trả `reason: 'unsupported'` ngoài Windows. macOS: `osascript` / `open -a` (cần quyền Accessibility để chọn đúng cửa sổ theo tiêu đề); Linux: `wmctrl -a` / `xdotool` (X11), Wayland phần lớn không cho
-- [ ] Nhận diện app chủ: `appKind()` / `hostOf()` khớp theo tên tiến trình kiểu Windows (`Code.exe`, `WindowsTerminal.exe`…). macOS tên tiến trình là `Electron` / `Code Helper (…)`, `iTerm2`, `Terminal`; Linux là `code`, `gnome-terminal-server`… → cần bổ sung khớp theo đường dẫn `.app` / dòng lệnh và thử với `ps` thật (`procs-unix.js`)
-- [ ] Console cổ điển (`conhost` / `ConsoleWindowClass`) chỉ có ở Windows: macOS / Linux phải coi shell dưới terminal emulator là terminal
-- [ ] Liệt kê cửa sổ + tiêu đề trên macOS / Linux (tương đương `server/windows.ps1`), rồi dùng lại `pickWindow` (hàm thuần, đã có test)
-- [ ] Thêm fixture cây tiến trình macOS / Linux vào `server/ai-focus-test.js`
+- [x] macOS **đã làm 2026-11-30** (thử thật trên VS Code): `osascript` JXA qua System Events, hwnd = pid×10000 + số thứ tự cửa sổ; chưa cấp Accessibility thì chỉ đưa cả ứng dụng lên trước và báo "đoán". Còn thiếu: phiên chỉ thấy qua log (host `unknown`) chưa khớp được cửa sổ trên mac. Linux chưa làm: [ ] `wmctrl -a` / `xdotool` (X11), Wayland phần lớn không cho
+- [x] (macOS xong: khớp theo tên `.app` trong đường dẫn tiến trình, `procs-unix.js` có thêm `path`; Linux còn lại) Nhận diện app chủ: `appKind()` / `hostOf()` khớp theo tên tiến trình kiểu Windows (`Code.exe`, `WindowsTerminal.exe`…). macOS tên tiến trình là `Electron` / `Code Helper (…)`, `iTerm2`, `Terminal`; Linux là `code`, `gnome-terminal-server`… → cần bổ sung khớp theo đường dẫn `.app` / dòng lệnh và thử với `ps` thật (`procs-unix.js`)
+- [x] (macOS xong, Linux dùng chung tên terminal sẵn có) Console cổ điển (`conhost` / `ConsoleWindowClass`) chỉ có ở Windows: macOS / Linux phải coi shell dưới terminal emulator là terminal
+- [x] (macOS xong; Linux chưa) Liệt kê cửa sổ + tiêu đề trên macOS / Linux (tương đương `server/windows.ps1`), rồi dùng lại `pickWindow` (hàm thuần, đã có test)
+- [x] (macOS xong; Linux chưa) Thêm fixture cây tiến trình macOS / Linux vào `server/ai-focus-test.js`
