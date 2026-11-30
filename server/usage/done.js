@@ -4,6 +4,7 @@ const profiles = require('./profiles')
 const notifyConfig = require('./notify-config')
 const claudeHook = require('./claude-hook')
 const { parseCached } = require('./util')
+const { sessionTitle } = require('./title')
 
 const ADAPTERS = [require('./claude'), require('./codex'), require('./gemini'), require('./antigravity')]
 const TAIL = 256 * 1024
@@ -92,7 +93,7 @@ function tick(now = Date.now()) {
     st.pending = false; st.turnStart = null
     const rows = parseCached(file, a.parse)
     const last = rows[rows.length - 1] || {}
-    emit({ source: a.id, session: path.basename(file, path.extname(file)), project: last.project || '', projectPath: last.projectPath || '', finishedAt: new Date(st.mtime).toISOString(), durationSec })
+    emit({ source: a.id, session: path.basename(file, path.extname(file)), title: a.id === 'claude' ? sessionTitle(file) : '', project: last.project || '', projectPath: last.projectPath || '', finishedAt: new Date(st.mtime).toISOString(), durationSec })
   }
   seeded = true
 }
@@ -105,13 +106,14 @@ function fromHook(payload, now = Date.now()) {
   const session = typeof p.session_id === 'string' ? p.session_id.slice(0, 80) : ''
   const cwd = typeof p.cwd === 'string' && path.isAbsolute(p.cwd) ? p.cwd.slice(0, 1000) : ''
   if (events.some((e) => e.source === 'claude' && e.session === session && session && now - Date.parse(e.finishedAt) < 3000)) return null
-  let durationSec = null
+  let durationSec = null, title = ''
   const tp = typeof p.transcript_path === 'string' ? path.resolve(p.transcript_path) : ''
   if (tp && profiles.dirs().some((d) => tp.startsWith(path.join(d, 'projects') + path.sep))) {
     const text = readText(tp, false)
     if (text) durationSec = turnSeconds(text, now)
+    title = sessionTitle(tp)
   }
-  return emit({ source: 'claude', session, project: cwd ? path.basename(cwd) : '', projectPath: cwd, finishedAt: new Date(now).toISOString(), durationSec })
+  return emit({ source: 'claude', session, title, project: cwd ? path.basename(cwd) : '', projectPath: cwd, finishedAt: new Date(now).toISOString(), durationSec })
 }
 
 /** Số giây từ tin nhắn thật cuối của người dùng (không tính kết quả tool) đến `now`. */

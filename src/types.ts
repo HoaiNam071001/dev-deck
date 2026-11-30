@@ -38,9 +38,9 @@ export interface AiNotifyState {
   projects: { path: string; name: string; providers: string[]; last: string }[]
   hooks: { dir: string; path: string; installed: boolean; stale: boolean; error: string }[]
 }
-export interface AiRunningItem { id: string; source: string; pid: number; via: 'proc' | 'log'; cwd: string; repoPath: string; repo: string; branch: string; session: string; state: 'busy' | 'idle'; guess: boolean; startedAt: string | null; lastActive: string | null }
+export interface AiRunningItem { id: string; source: string; pid: number; via: 'proc' | 'log'; cwd: string; repoPath: string; repo: string; branch: string; session: string; /** Tên hội thoại (Claude: /rename hoặc tên tự sinh); '' nếu chưa có */ title?: string; state: 'busy' | 'idle'; guess: boolean; startedAt: string | null; lastActive: string | null }
 export interface AiRunning { running: AiRunningItem[]; at: string }
-export interface AiDoneEvent { id: number; source: string; session: string; project: string; projectPath: string; finishedAt: string; durationSec: number | null }
+export interface AiDoneEvent { id: number; source: string; session: string; title?: string; project: string; projectPath: string; finishedAt: string; durationSec: number | null }
 
 export interface AccountWindow { pct: number; resetsAt: string | null }
 export interface ClaudeAccount { error?: string; plan?: string | null; email?: string | null; org?: string | null; five?: AccountWindow | null; week?: AccountWindow | null; fetchedAt?: string }

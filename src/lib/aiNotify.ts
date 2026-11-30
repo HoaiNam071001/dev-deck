@@ -42,7 +42,10 @@ export function formatDuration(sec: number | null): string {
 
 /** Nội dung thông báo cho một hoặc nhiều sự kiện xong cùng lúc. */
 export function doneMessage(events: AiDoneEvent[]): { title: string; body: string } {
-  const one = (e: AiDoneEvent) => ({ title: `${SOURCE_LABEL[e.source] ?? e.source} đã xong`, body: [e.project || e.session, formatDuration(e.durationSec)].filter(Boolean).join(' · ') })
+  const one = (e: AiDoneEvent) => ({
+    title: `${SOURCE_LABEL[e.source] ?? e.source} đã xong`,
+    body: [e.title ? `“${e.title}”` : '', [e.project || (e.title ? '' : e.session), formatDuration(e.durationSec)].filter(Boolean).join(' · ')].filter(Boolean).join('\n'),
+  })
   if (events.length === 1) return one(events[0])
-  return { title: `${events.length} phiên AI đã xong`, body: events.slice(0, 3).map((e) => `${SOURCE_LABEL[e.source] ?? e.source}: ${e.project || e.session}`).join('\n') }
+  return { title: `${events.length} phiên AI đã xong`, body: events.slice(0, 3).map((e) => `${SOURCE_LABEL[e.source] ?? e.source}: ${e.title ? `“${e.title}” · ` : ''}${e.project || e.session}`).join('\n') }
 }

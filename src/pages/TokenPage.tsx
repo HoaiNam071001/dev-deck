@@ -14,6 +14,7 @@ import { baseName } from '../lib/repo'
 import { setState, useStore } from '../lib/store'
 import { downloadCsv } from '../lib/csv'
 import { usePersisted } from '../lib/persist'
+import { groupByCwd, runningProjects } from '../lib/aiGroups'
 import { buckets, byBranch, bySession, filterRows, granOf, group, KEYS, topSeries, PROVIDERS, providerOf, sum, totalOf, type Totals } from '../lib/usage'
 
 const RANGES = [
@@ -65,11 +66,19 @@ export function TokenPage() {
   const wantNotify = useStore((s) => s.openAiNotify)
   useEffect(() => { if (wantNotify) { setNotifyOpen(true); setState({ openAiNotify: false }) } }, [wantNotify])
   const [branch, setBranch] = useState('')   // lọc theo nhánh, chỉ khi đã chọn dự án; không nhớ giữa các lần mở
+  const [onlyRunning, setOnlyRunning] = usePersisted<boolean>('ai.onlyRunning', false, (v) => typeof v === 'boolean')
+  const running = useLoad(api.aiRunning, [], 5000, 'aiRunning').data?.running
   const sources = useLoad(api.usageSources, [], ms, 'usageSources').data ?? []
 
   const all = data ?? []
   const projects = useMemo(() => [...new Set(all.map((r) => r.project))].sort(), [all])
   const projPath = useMemo(() => { const m = new Map<string, string>(); for (const r of all) if (r.projectPath && !m.has(r.project)) m.set(r.project, r.projectPath); return m }, [all])
+  const runMap = useMemo(() => runningProjects(running ?? [], projPath), [running, projPath])
+  // Số cho viên "live" ở header và số trên tab Đang chạy
+  const runN = running?.length ?? 0
+  const busyN = running?.filter((x) => x.state === 'busy').length ?? 0
+  const runDirs = useMemo(() => groupByCwd(running ?? []).length, [running])
+  const shownProjects = onlyRunning ? projects.filter((p) => runMap.has(p)) : projects
   // Đổi nhà cung cấp mà dự án đang chọn không có ở đó thì bỏ lọc dự án
   useEffect(() => { if (project && data && !data.some((r) => r.project === project && (!provider || r.provider === provider))) setProject('') }, [provider, project, data])
   const inRange = useMemo(() => filterRows(all, range, '', provider), [all, range, provider])
@@ -149,12 +158,16 @@ export function TokenPage() {
       <SideSlot>
         <div className="side-group">
           <NavLabel>Dự án</NavLabel>
+          <button className={'nav-item' + (onlyRunning ? ' on' : '')} aria-pressed={onlyRunning} title="Chỉ hiện dự án đang có AI chạy trên máy" onClick={() => setOnlyRunning(!onlyRunning)}>
+            <span className="flex items-center gap-1.5"><i className="ai-pulse" />Đang chạy</span><span className="nav-n">{runMap.size}</span>
+          </button>
           <button className={'nav-item' + (!project ? ' on' : '')} aria-pressed={!project} onClick={() => setProject('')}>
             Mọi dự án<span className="nav-n">{<ShortNum n={totalOf(sum(inRange))} />}</span>
           </button>
-          {projects.map((p) => (
+          {onlyRunning && !shownProjects.length && <span className="px-2 text-sm text-fg-mute">Không dự án nào đang có AI chạy</span>}
+          {shownProjects.map((p) => (
             <button key={p} className={'nav-item' + (project === p ? ' on' : '')} aria-pressed={project === p} title={projPath.get(p) ?? p} onClick={() => setProject(p)}>
-              <span className="truncate">{p}</span><span className="nav-n">{<ShortNum n={projTotals.get(p) ?? 0} />}</span>
+              <span className="flex min-w-0 items-center gap-1.5">{runMap.has(p) && <i className={runMap.get(p)!.busy ? 'ai-pulse flex-none' : 'ai-idle flex-none'} title={runMap.get(p)!.n + ' phiên đang chạy'} />}<span className="truncate">{p}</span></span><span className="nav-n">{<ShortNum n={projTotals.get(p) ?? 0} />}</span>
             </button>
           ))}
         </div>
@@ -190,7 +203,16 @@ ${s.files} file · ${s.rows} tin` : `Chưa thấy log${s.root ? ' tại ' + s.ro
       <div className="page">
         <header className="page-h">
           <div className="flex min-w-0 flex-col gap-px">
-            <h1>Token AI</h1>
+            <div className="flex min-w-0 items-center gap-3">
+              <h1>Token AI</h1>
+              {runN > 0 && (
+                <button type="button" className={'ai-live' + (busyN ? '' : ' quiet')} onClick={() => setTab('running')}
+                  title={`${runN} phiên AI trong ${runDirs} thư mục${busyN ? `, ${busyN} đang trả lời` : ', đều rảnh'} · bấm để xem`}>
+                  <i className={busyN ? 'ai-pulse' : 'ai-idle'} /><b>{runN}</b>{busyN ? 'AI đang chạy' : 'AI đang mở'}
+                  <span className="sep" /><span className={busyN ? 'text-accent' : ''}>{busyN ? `${busyN} đang trả lời` : 'đều rảnh'}</span>
+                </button>
+              )}
+            </div>
             <span className="truncate text-[12px] text-fg-mute">{rangeName} · {project || 'mọi dự án'}</span>
           </div>
           <div className="page-tools">
@@ -209,7 +231,10 @@ ${s.files} file · ${s.rows} tin` : `Chưa thấy log${s.root ? ' tại ' + s.ro
         <div className="flex flex-wrap items-center gap-2">
           {tab !== 'running' && <Segmented label="Khoảng thời gian" value={range} onChange={setRange} options={RANGES.map(({ id, label }) => ({ id, label }))} />}
           <span className="ml-auto"><Segmented label="Mục xem" value={tab} onChange={setTab}
-            options={[{ id: 'chart', label: 'Tổng quan' }, { id: 'running', label: 'Đang chạy' }, { id: 'detail', label: 'Chi tiết', count: byProvider.length + byModel.length + byProject.length }]} /></span>
+            options={[{ id: 'chart', label: 'Tổng quan' }, {
+              id: 'running', title: runN ? `${busyN} đang trả lời / ${runN} phiên` : undefined,
+              label: <>Đang chạy{runN > 0 && <span className={'ai-tabn' + (busyN ? '' : ' quiet')}>{busyN > 0 && <i className="ai-pulse" />}{busyN ? `${busyN}/${runN}` : runN}</span>}</>,
+            }, { id: 'detail', label: 'Chi tiết', count: byProvider.length + byModel.length + byProject.length }]} /></span>
         </div>
 
         {tab === 'running' && <AiRunning />}

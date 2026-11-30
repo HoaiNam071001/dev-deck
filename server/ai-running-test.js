@@ -34,4 +34,12 @@ assert.deepStrictEqual([r[0].state, r[0].guess, r[0].branch], ['idle', false, ''
 // phiên chỉ có log: hiện nếu mới (≤ 5 phút), ẩn nếu cũ
 r = t.build([], [S({ mtime: now - 30000 }), S({ session: 'old', mtime: now - 10 * 60000 })], repos, now)
 assert.deepStrictEqual([r.length, r[0].via, r[0].pid], [1, 'log', 0])
+// phiên rảnh lâu (> 30 phút): vẫn ghép log ghi sau lúc mở tiến trình để giữ tên / nhánh; log ghi trước lúc mở thì không
+{
+  const H = 3600000, start = new Date(now - 2 * H).toISOString()
+  r = t.build([{ pid: 7, ppid: 0, source: 'claude', cwd: P('/w/shop-web'), start }], [S({ session: 'cu', mtime: now - 3 * H, title: 'Cũ' }), S({ session: 'moi', mtime: now - H, title: 'Sửa giỏ hàng', branch: 'fix/cart' })], repos, now)
+  assert.deepStrictEqual([r.length, r[0].session, r[0].title, r[0].branch, r[0].state], [1, 'moi', 'Sửa giỏ hàng', 'fix/cart', 'idle'])
+  r = t.build([{ pid: 7, ppid: 0, source: 'claude', cwd: P('/w/shop-web'), start }], [S({ session: 'cu', mtime: now - 3 * H, title: 'Cũ' })], repos, now)
+  assert.deepStrictEqual([r[0].session, r[0].title], ['', ''], 'log trước lúc mở tiến trình không phải của phiên này')
+}
 console.log('ok ai-running')

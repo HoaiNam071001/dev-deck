@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevDeck · AI đang chạy (thiết kế v3: thẻ theo thư mục)</title>
+<!-- File độc lập: mở thẳng bằng trình duyệt. Số liệu là dữ liệu mẫu (khớp ảnh chụp: 7 phiên, 4 thư mục). -->
+<link rel="stylesheet" href="shell.css">
+<style>
+.mono{font-family:var(--font-mono)}.mute{color:var(--fg-mute)}.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.view{display:none;flex-direction:column;gap:14px}.view.on{display:flex}
+
+/* 1. Dải tổng hợp: trả lời ngay "bao nhiêu" */
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.sum>div{padding:11px 16px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.sum>div:last-child{border-right:0}
+.sum .n{font-family:var(--font-mono);font-size:24px;font-weight:600;line-height:1.1;display:flex;align-items:center;gap:8px}
+.sum .l{font-size:11.5px;color:var(--fg-mute)}
+.sum .busy .n{color:var(--accent)}
+
+/* 2. Thanh lọc + nguồn */
+.fbar{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.fbar .sp{flex:1}
+.src{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:12px;font-size:12px;border:1px solid var(--border);background:transparent;color:var(--fg-soft);cursor:pointer}
+.src i{width:8px;height:8px;border-radius:50%}
+.src b{font-family:var(--font-mono);font-weight:600}
+.src.off{opacity:.45}.src.on{border-color:var(--primary);background:var(--selected)}
+
+/* 3. Thẻ thư mục: mọi nhóm cùng một cấu trúc (không còn dòng đơn / dòng nhóm khác nhau) */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:12px;padding:14px;align-items:start}
+.fc{border:1px solid var(--border);border-radius:10px;background:var(--surface);overflow:hidden;min-width:0}
+.fc.hot{border-color:rgba(48,207,67,.45);box-shadow:inset 3px 0 0 var(--accent)}
+.fc-h{display:flex;align-items:flex-start;gap:10px;padding:11px 12px 9px}
+.fc-h .t{flex:1;min-width:0}
+.fc-h .nm{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13.5px}
+.fc-h .nm span:first-child{cursor:pointer}.fc-h .nm span:first-child:hover{color:var(--primary)}
+.fc-h .path{font-size:11px;margin-top:2px}
+.cnt{flex:none;display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:11px;background:var(--raised);font-size:12px;font-weight:600}
+.cnt.hotc{background:rgba(48,207,67,.15);color:var(--accent)}
+.br{display:inline-flex;align-items:center;gap:5px;height:19px;padding:0 7px;border:1px solid var(--border);border-radius:5px;background:var(--bg-chrome,transparent);font-size:11px;font-family:var(--font-mono);color:var(--fg-soft)}
+.br.none{color:var(--fg-mute);border-style:dashed}
+.logo{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-weight:700;font-size:11px;color:#1a1a1a;flex:none}
+
+/* phiên: luôn hiện, cùng cột ở mọi thẻ */
+.ss{white-space:nowrap;display:grid;grid-template-columns:22px minmax(0,1fr) 128px 100px 56px;gap:10px;align-items:center;padding:7px 12px;border-top:1px solid var(--line);font-size:12.5px}
+.ss.cols{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-mute);padding-top:5px;padding-bottom:5px;background:rgba(255,255,255,.02)}
+.st{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:p 1.4s infinite;flex:none}
+@keyframes p{0%{box-shadow:0 0 0 0 rgba(48,207,67,.5)}100%{box-shadow:0 0 0 7px rgba(48,207,67,0)}}
+.idle{width:8px;height:8px;border-radius:50%;background:var(--fg-mute);flex:none}
+.gs{font-size:11px;color:var(--behind);cursor:help;margin-left:2px}   /* "≈": trạng thái đoán, giải thích một lần ở chân panel */
+
+/* chân thẻ: job */
+.fc-f{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 12px;border-top:1px solid var(--line);background:rgba(0,0,0,.12);font-size:11.5px}
+.job{display:inline-flex;align-items:center;gap:6px;height:21px;padding:0 8px;border-radius:5px;background:var(--raised);font-size:11.5px}
+.job b{font-size:10px;padding:0 5px;border-radius:3px;background:rgba(90,169,245,.18);color:var(--ahead)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;padding:9px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--fg-mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+
+/* Tổng quan: gọn, tối đa 3 thư mục */
+.hm{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line)}
+.hm:last-of-type{border-bottom:0}
+.hm .t{flex:1;min-width:0}
+.stack{display:flex}.stack .logo{width:20px;height:20px;font-size:10px;border:2px solid var(--surface);margin-left:-6px}.stack .logo:first-child{margin-left:0}
+.more{display:block;padding:8px 14px;border-top:1px solid var(--line);background:rgba(255,255,255,.02);color:var(--fg-mute);font-size:12px}
+</style>
+</head>
+<body>
+<p class="note"><span><b>AI đang chạy · v3</b> · mỗi thư mục một thẻ cùng cấu trúc; phiên luôn hiện (không phải mở nhóm mới thấy); số lượng nằm ngay đầu panel.</span><span>Chỉ theo dõi, không có nút dừng</span></p>
+
+<div class="win">
+  <div class="content">
+    <aside class="side"><div class="scroll"><h4>Nguồn</h4><div id="srcs"></div></div><div class="foot"><div style="display:flex;align-items:center;gap:8px"><span class="pulse"></span>Quét tiến trình mỗi 5 giây</div></div></aside>
+    <main class="pg">
+      <header class="pg-h">
+        <div><h1 id="h1">Token AI</h1><div class="hint" id="sub"></div></div>
+        <div class="r"><div class="seg" id="views"><button data-v="ai" class="on">Trang AI</button><button data-v="home">Tổng quan</button></div></div>
+      </header>
+      <div class="pg-body">
+
+        <!-- TRANG AI -->
+        <div class="view on" id="v-ai">
+          <section class="panel">
+            <div class="panel-h"><h3>Đang chạy</h3><div class="r"><span class="hint">Cập nhật 14:22:05</span><button class="btn sm ghost">Quét lại</button></div></div>
+            <div class="sum" id="sum"></div>
+            <div class="fbar">
+              <div class="seg" id="fstate"></div>
+              <span class="sp"></span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap" id="fsrc"></div>
+            </div>
+            <div class="cards" id="cards"></div>
+            <div class="legend">
+              <span><span class="pulse"></span>Đang trả lời</span>
+              <span><span class="idle"></span>Rảnh</span>
+              <span><span class="gs">≈</span>Trạng thái đoán từ log (nhiều phiên cùng thư mục)</span>
+              <span><span class="chip line">qua log</span>Không thấy tiến trình CLI</span>
+            </div>
+          </section>
+        </div>
+
+        <!-- TỔNG QUAN -->
+        <div class="view" id="v-home">
+          <section class="panel">
+            <div class="panel-h"><h3>AI đang chạy</h3><span class="chip ok"><span class="d"></span><span id="hchip"></span></span><div class="r"><a class="more" style="border:0;padding:0;background:none" href="#" onclick="go('ai');return false">Mở trang AI →</a></div></div>
+            <div id="home"></div>
+            <a class="more" href="#" onclick="go('ai');return false" id="homeMore"></a>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="shell.js"></script>
+<script>
+const { icon, esc, $ } = DD
+DD.mount({ page: 'ai', status: '<span class="live">Tiến trình</span><span>7 phiên · 4 thư mục</span><span class="r"><span>Quét mỗi 5 giây</span></span>', commands: [] })
+const SRC = { claude: ['Claude', '#F2A65A', 'C'], codex: ['Codex', '#5AA9F5', 'X'], gemini: ['Gemini', '#B18CF2', 'G'], agy: ['Antigravity', '#7DD3C0', 'A'] }
+const D = 'c:\\Users\\namnh141\\Desktop\\golabs\\'
+// [nguồn, repo, thư mục, nhánh, trạng thái, đã mở, pid, via, đoán, job?]
+const RUNS = [
+  ['claude', 'claude-token-usage', D + 'FE-tools\\claude-token-usage', 'main', 'busy', '41 phút', 18432, 'proc', true],
+  ['claude', 'claude-token-usage', D + 'FE-tools\\claude-token-usage', 'main', 'idle', '12 phút', 20516, 'proc', true],
+  ['claude', 'goerp-web', D + 'goerp-web', 'feature/PG-5123', 'idle', '13 phút', 21604, 'proc', false],
+  ['claude', 'goerp-web-2', D + 'goerp-web-2', '', 'idle', '2 giờ 4 phút', 24120, 'proc', true],
+  ['claude', 'goerp-web-2', D + 'goerp-web-2', '', 'idle', '58 phút', 24288, 'proc', true],
+  ['claude', 'goerp-web-2', D + 'goerp-web-2', '', 'idle', '9 phút', 25001, 'proc', true],
+  ['claude', 'goerp-web-4', D + 'goerp-web-4', '', 'idle', '5 giờ 27 phút', 29016, 'proc', false],
+]
+const JOBS = { [D + 'FE-tools\\claude-token-usage']: [['Dev server', 'vite --strictPort']] }
+const F = { state: 'all', src: new Set(Object.keys(SRC)) }
+const groups = () => { const m = new Map(); RUNS.filter((r) => F.src.has(r[0])).forEach((r) => { if (!m.has(r[2])) m.set(r[2], []); m.get(r[2]).push(r) }); return [...m.values()].map((g) => ({ g, busy: g.filter((r) => r[4] === 'busy').length })) }
+const stateHtml = (r, guess) => r[4] === 'busy' ? `<span class="st"><span class="pulse"></span>Đang trả lời${guess ? '<span class="gs" title="Đoán từ log">≈</span>' : ''}</span>` : `<span class="st mute"><span class="idle"></span>Rảnh${guess ? '<span class="gs" title="Đoán từ log">≈</span>' : ''}</span>`
+const sess = (r, g) => `<div class="ss"><span class="logo" style="background:${SRC[r[0]][1]}">${SRC[r[0]][2]}</span><span>${SRC[r[0]][0]}${r[7] === 'log' ? ' <span class="chip line">qua log</span>' : ''}</span>${stateHtml(r, g.length > 1 && r[8])}<span class="mono">${r[5]}</span><span class="mono mute">${r[6] || '—'}</span></div>`
+const card = ({ g, busy }) => { const [, repo, dir, br] = g[0], jobs = JOBS[dir] || []
+  return `<article class="fc ${busy ? 'hot' : ''}">
+    <div class="fc-h"><div class="t"><div class="nm"><span title="Mở repo ở trang Git">${esc(repo)}</span>${br ? `<span class="br">${icon('branch', 'sm')}${esc(br)}</span>` : '<span class="br none">không rõ nhánh</span>'}</div><div class="path mono mute ell" title="${esc(dir)}">${esc(dir)}</div></div>
+      <span class="cnt ${busy ? 'hotc' : ''}" title="${g.length} phiên, ${busy} đang trả lời">${busy ? `<span class="pulse"></span>${busy}/${g.length}` : g.length} phiên</span></div>
+    <div class="ss cols"><span></span><span>Nguồn</span><span>Trạng thái</span><span>Đã mở</span><span>PID</span></div>
+    ${g.map((r) => sess(r, g)).join('')}
+    ${jobs.length ? `<div class="fc-f"><span class="mute">Job</span>${jobs.map(([k, c]) => `<span class="job"><b>${k}</b><span class="mono">${esc(c)}</span></span>`).join('')}</div>` : ''}
+  </article>` }
+function render() {
+  const all = RUNS.filter((r) => F.src.has(r[0])), gs = groups(), nBusy = all.filter((r) => r[4] === 'busy').length
+  const shown = gs.filter((x) => F.state === 'all' || (F.state === 'busy' ? x.busy > 0 : x.busy === 0))
+  $('#sum').innerHTML = `<div><span class="n">${all.length}</span><span class="l">phiên đang mở</span></div><div><span class="n">${gs.length}</span><span class="l">thư mục</span></div><div class="busy"><span class="n">${nBusy ? '<span class="pulse"></span>' : ''}${nBusy}</span><span class="l">đang trả lời</span></div><div><span class="n">${all.length - nBusy}</span><span class="l">rảnh</span></div>`
+  const nb = gs.filter((x) => x.busy).length
+  $('#fstate').innerHTML = [['all', 'Tất cả', gs.length], ['busy', 'Đang trả lời', nb], ['idle', 'Chỉ rảnh', gs.length - nb]].map(([id, l, n]) => `<button data-f="${id}" class="${F.state === id ? 'on' : ''}">${l}<span class="n">${n}</span></button>`).join('')
+  $('#fsrc').innerHTML = Object.entries(SRC).map(([k, [n, c]]) => { const x = RUNS.filter((r) => r[0] === k).length; return `<button class="src ${F.src.has(k) ? 'on' : 'off'}" data-s="${k}" ${x ? '' : 'disabled style="opacity:.3"'}><i style="background:${c}"></i>${n}<b>${x}</b></button>` }).join('')
+  $('#cards').innerHTML = shown.length ? shown.sort((a, b) => Number(b.busy > 0) - Number(a.busy > 0)).map(card).join('') : '<div class="mute" style="grid-column:1/-1;padding:22px;text-align:center">Không có thư mục nào khớp bộ lọc.</div>'
+  $('#sub').textContent = `${all.length} phiên trong ${gs.length} thư mục · ${nBusy} đang trả lời`
+  // Tổng quan: tối đa 3 thư mục, đang trả lời lên trước
+  const top = gs.slice().sort((a, b) => Number(b.busy > 0) - Number(a.busy > 0)), hid = top.slice(3), hb = hid.filter((x) => x.busy).length
+  $('#hchip').textContent = `${all.length} phiên · ${gs.length} thư mục`
+  $('#home').innerHTML = top.slice(0, 3).map(({ g, busy }) => `<div class="hm"><span class="stack">${g.map((r) => `<span class="logo" style="background:${SRC[r[0]][1]}">${SRC[r[0]][2]}</span>`).join('')}</span><div class="t"><div class="ell"><b>${esc(g[0][1])}</b> ${g[0][3] ? `<span class="br">${esc(g[0][3])}</span>` : ''}</div></div>${busy ? `<span class="st"><span class="pulse"></span>${busy}/${g.length} đang trả lời</span>` : `<span class="st mute"><span class="idle"></span>${g.length} phiên · rảnh</span>`}</div>`).join('')
+  $('#homeMore').style.display = hid.length ? '' : 'none'
+  $('#homeMore').textContent = `Còn ${hid.length} thư mục nữa${hb ? ` (${hb} đang trả lời)` : ' (đều đang rảnh)'} · xem tất cả →`
+}
+document.addEventListener('click', (e) => {
+  let el
+  if ((el = e.target.closest('[data-f]'))) { F.state = el.dataset.f; render() }
+  if ((el = e.target.closest('[data-s]'))) { const k = el.dataset.s; F.src.has(k) ? F.src.delete(k) : F.src.add(k); render() }
+})
+$('#srcs').innerHTML = Object.entries(SRC).map(([k, [n, c, l]]) => `<div style="display:flex;align-items:center;gap:8px;padding:6px 14px"><span class="logo" style="background:${c};width:20px;height:20px;font-size:10px">${l}</span>${n}<span class="mono mute" style="margin-left:auto">${RUNS.filter((r) => r[0] === k).length}</span></div>`).join('')
+function go(v) { document.querySelectorAll('.view').forEach((e) => e.classList.toggle('on', e.id === 'v-' + v)); document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); $('#h1').textContent = v === 'ai' ? 'Token AI' : 'Tổng quan' }
+document.querySelectorAll('#views button').forEach((b) => (b.onclick = () => go(b.dataset.v)))
+render()
+</script>
+</body>
+</html>

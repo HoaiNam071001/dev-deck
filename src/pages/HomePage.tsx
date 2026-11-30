@@ -138,11 +138,13 @@ export function HomePage() {
   const keys: [string, string][] = [['Bảng lệnh', MOD + 'K'], ['Mở Git và quét', MOD + '3'], ['Mở AI', MOD + '2'], ['Quét lại repo', MOD + 'R'], ['Commit', MOD + 'Enter']]
 
   const pinnedTickets = (tickets.data?.items ?? []).filter((x) => x.pinned)
+  // Project có việc (CI lỗi của tôi, MR chờ tôi review) lên trước, rồi theo số MR / PR đang mở
   const projects = [...crs.filter((c) => c.state === 'opened').reduce((m, c) => {
-    const e = m.get(c.project) ?? { n: 0, bad: false }
-    m.set(c.project, { n: e.n + 1, bad: e.bad || (c.mine && c.ci === 'failed') })
+    const e = m.get(c.project) ?? { n: 0, bad: false, review: 0 }
+    m.set(c.project, { n: e.n + 1, bad: e.bad || (c.mine && c.ci === 'failed'), review: e.review + (c.reviewMe ? 1 : 0) })
     return m
-  }, new Map<string, { n: number; bad: boolean }>())]
+  }, new Map<string, { n: number; bad: boolean; review: number }>())]
+    .sort((a, b2) => Number(b2[1].bad) - Number(a[1].bad) || b2[1].review - a[1].review || b2[1].n - a[1].n || a[0].localeCompare(b2[0]))
   const firstChanged = (tickets.data?.items ?? []).find((x) => x.events.length > 0)
   const testJob = jobList.find((j) => j.kind === 'test' && j.progress)
   const devJob = jobList.find((j) => j.kind === 'dev' && j.ports[0])
@@ -193,8 +195,9 @@ export function HomePage() {
           <NavLabel>Project Remotes</NavLabel>
           {projects.slice(0, 8).map(([p, v]) => (
             <button key={p} className="nav-item" title={p} onClick={() => navigate('/remotes')}>
-              <span className="sdot" style={{ background: v.bad ? 'var(--danger)' : 'var(--border-pop)' }} /><span className="flex-1 truncate text-left">{p.split('/').pop()}</span>
-              <span className="font-mono text-sm text-fg-mute">{v.n}</span>
+              <span className="sdot" style={{ background: v.bad ? 'var(--danger)' : v.review ? 'var(--behind)' : 'var(--border-pop)' }} /><span className="flex-1 truncate text-left">{p.split('/').pop()}</span>
+              {v.review > 0 && <span className="font-mono text-sm text-behind" title={v.review + ' MR / PR chờ bạn review'}>R{v.review}</span>}
+              <span className="font-mono text-sm text-fg-mute" title="MR / PR đang mở">{v.n}</span>
             </button>
           ))}
           {!projects.length && <span className="px-2 text-sm text-fg-mute">{remoteAcc.data && !remoteAcc.data.length ? 'Chưa có account' : 'Chưa có MR / PR mở'}</span>}

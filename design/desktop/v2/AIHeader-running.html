@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevDeck · Số AI đang chạy ở header trang AI</title>
+<!-- File độc lập: mở thẳng bằng trình duyệt. Số liệu mẫu: 7 phiên, 4 thư mục, 1 đang trả lời. -->
+<link rel="stylesheet" href="shell.css">
+<style>
+.mono{font-family:var(--font-mono)}.mute{color:var(--fg-mute)}
+.opt{display:flex;flex-direction:column;gap:10px}
+.opt-h{display:flex;align-items:baseline;gap:10px}
+.opt-h b{font-size:14px}.opt-h span{font-size:12px;color:var(--fg-mute)}
+.frame{border:1px solid var(--border);border-radius:12px;background:var(--bg);padding:16px 20px;display:flex;flex-direction:column;gap:12px}
+.hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.hd h1{font-size:21px;margin:0;display:flex;align-items:center;gap:12px}
+.hd .sub{font-size:12.5px;color:var(--fg-mute);margin-top:3px}
+.tools{display:flex;gap:6px;align-items:center}
+.sel{height:32px;padding:0 10px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface);display:flex;align-items:center;gap:30px;font-size:13px}
+.row2{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:p 1.4s infinite;flex:none;display:inline-block}
+@keyframes p{0%{box-shadow:0 0 0 0 rgba(48,207,67,.5)}100%{box-shadow:0 0 0 7px rgba(48,207,67,0)}}
+.idle{width:8px;height:8px;border-radius:50%;background:var(--fg-mute);display:inline-block}
+
+/* A. Viên "live" cạnh tiêu đề */
+.live{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px 0 10px;border-radius:14px;border:1px solid rgba(48,207,67,.35);background:rgba(48,207,67,.08);font-size:12.5px;font-weight:500;color:var(--fg);cursor:pointer;letter-spacing:0}
+.live:hover{background:rgba(48,207,67,.15);border-color:rgba(48,207,67,.6)}
+.live b{font-family:var(--font-mono);font-size:13px}
+.live .sep{width:1px;height:12px;background:var(--border-strong)}
+.live .busy{color:var(--accent)}
+.live.quiet{border-color:var(--border);background:transparent;color:var(--fg-mute)}
+
+/* B. Số ngay trên tab */
+.tabbadge{display:inline-flex;align-items:center;gap:5px;margin-left:6px;height:18px;padding:0 6px;border-radius:9px;background:rgba(48,207,67,.15);color:var(--accent);font-family:var(--font-mono);font-size:11px;font-weight:600}
+.tabbadge.q{background:var(--raised);color:var(--fg-mute)}
+
+/* C. Dải mỏng trên hàng hạn mức */
+.strip{display:flex;align-items:center;gap:14px;padding:9px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:12.5px}
+.strip .n{font-family:var(--font-mono);font-weight:600;font-size:15px}
+.strip .grp{display:flex;align-items:center;gap:6px}
+.strip .dirs{display:flex;gap:6px;min-width:0;overflow:hidden;flex:1}
+.strip .dir{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:6px;background:var(--raised);white-space:nowrap;font-size:12px}
+.strip .dir.hot{background:rgba(48,207,67,.12);color:var(--accent)}
+.strip a{white-space:nowrap}
+
+.compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:12px 14px;font-size:12.5px;display:flex;flex-direction:column;gap:6px}
+.card h4{margin:0;font-size:13px}
+.card ul{margin:0;padding-left:16px;color:var(--fg-soft);display:flex;flex-direction:column;gap:3px}
+.rec{color:var(--accent);font-weight:600}
+</style>
+</head>
+<body>
+<p class="note"><span><b>Số AI đang chạy ở header trang AI</b> · 3 phương án, có thể kết hợp A + B. Mọi phương án bấm vào đều mở tab "Đang chạy".</span><span>Số cập nhật mỗi 5 giây</span></p>
+
+<div class="win">
+  <div class="content">
+    <main class="pg" style="width:100%">
+      <div class="pg-body" style="gap:22px;display:flex;flex-direction:column">
+
+        <!-- A -->
+        <section class="opt">
+          <div class="opt-h"><b>A · Viên "live" cạnh tiêu đề</b><span class="rec">Khuyến nghị</span><span>luôn thấy, ở mọi tab của trang AI; không tốn thêm dòng</span></div>
+          <div class="frame">
+            <div class="hd">
+              <div>
+                <h1>Token AI <button class="live" title="7 phiên AI trong 4 thư mục · bấm để xem"><span class="pulse"></span><b>7</b> AI đang chạy<span class="sep"></span><span class="busy">1 đang trả lời</span></button></h1>
+                <div class="sub">Hôm nay · inventory</div>
+              </div>
+              <div class="tools"><span class="sel">Claude <span class="mute">▾</span></span><button class="icon-btn bd">🔔</button><button class="icon-btn bd">⤓</button><button class="icon-btn bd">↻</button></div>
+            </div>
+            <div class="row2">
+              <div class="seg"><button>1h</button><button>6h</button><button>24h</button><button class="on">Hôm nay</button><button>7 ngày</button><button>30 ngày</button><button>Tất cả</button></div>
+              <div class="seg"><button class="on">Tổng quan</button><button>Đang chạy</button><button>Chi tiết <span class="n">3</span></button></div>
+            </div>
+            <div class="hd" style="padding-top:6px;border-top:1px dashed var(--line)">
+              <div><div class="sub" style="margin:0 0 6px">Khi không có phiên nào đang trả lời: viên chuyển màu xám, vẫn đếm phiên</div>
+                <h1 style="font-size:18px">Token AI <button class="live quiet"><span class="idle"></span><b>7</b> AI đang mở<span class="sep"></span>đều rảnh</button></h1></div>
+              <div><div class="sub" style="margin:0 0 6px">Không có AI nào: ẩn viên</div><h1 style="font-size:18px">Token AI</h1></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- B -->
+        <section class="opt">
+          <div class="opt-h"><b>B · Số ngay trên tab "Đang chạy"</b><span>nhỏ nhất, hợp để dùng kèm A</span></div>
+          <div class="frame">
+            <div class="row2">
+              <div class="seg"><button>1h</button><button>6h</button><button>24h</button><button class="on">Hôm nay</button><button>7 ngày</button><button>30 ngày</button><button>Tất cả</button></div>
+              <div class="seg"><button class="on">Tổng quan</button><button>Đang chạy<span class="tabbadge"><span class="pulse" style="width:6px;height:6px"></span>1/7</span></button><button>Chi tiết <span class="n">3</span></button></div>
+            </div>
+            <div class="row2"><span class="sub" style="margin:0">Không có phiên đang trả lời: số xám</span>
+              <div class="seg"><button class="on">Tổng quan</button><button>Đang chạy<span class="tabbadge q">7</span></button><button>Chi tiết <span class="n">3</span></button></div></div>
+          </div>
+        </section>
+
+        <!-- C -->
+        <section class="opt">
+          <div class="opt-h"><b>C · Dải mỏng đầu tab Tổng quan</b><span>thấy luôn thư mục nào đang chạy, nhưng tốn một dòng</span></div>
+          <div class="frame">
+            <div class="row2">
+              <div class="seg"><button>1h</button><button>6h</button><button>24h</button><button class="on">Hôm nay</button><button>7 ngày</button><button>30 ngày</button><button>Tất cả</button></div>
+              <div class="seg"><button class="on">Tổng quan</button><button>Đang chạy</button><button>Chi tiết <span class="n">3</span></button></div>
+            </div>
+            <div class="strip">
+              <span class="grp"><span class="pulse"></span><span class="n">7</span> phiên</span>
+              <span class="mute">·</span><span class="grp"><span class="n">4</span> thư mục</span>
+              <span class="mute">·</span><span class="grp" style="color:var(--accent)"><span class="n">1</span> đang trả lời</span>
+              <span class="dirs"><span class="dir hot"><span class="pulse" style="width:6px;height:6px"></span>claude-token-usage</span><span class="dir">goerp-web-2 · 3</span><span class="dir">goerp-web</span><span class="dir">goerp-web-4</span></span>
+              <a href="#">Xem →</a>
+            </div>
+            <div class="sub" style="margin:0">↓ phía dưới là "Tài khoản &amp; hạn mức" như hiện tại</div>
+          </div>
+        </section>
+
+        <section class="compare">
+          <div class="card"><h4>A · Viên live <span class="rec">(khuyến nghị)</span></h4><ul><li>Thấy ở mọi tab, mọi bộ lọc</li><li>Không thêm dòng, không đẩy nội dung xuống</li><li>Ẩn khi không có AI</li></ul></div>
+          <div class="card"><h4>B · Số trên tab</h4><ul><li>Gọn nhất, ngay chỗ bấm</li><li>Chữ nhỏ, dễ bỏ qua</li><li>Nên đi cùng A, không dùng một mình</li></ul></div>
+          <div class="card"><h4>C · Dải mỏng</h4><ul><li>Thấy tên thư mục ngay</li><li>Chỉ ở tab Tổng quan</li><li>Thêm một dòng, trùng với tab Đang chạy</li></ul></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+<script src="shell.js"></script>
+<script>DD.mount({ page: 'ai', status: '<span class="live">Tiến trình</span><span>7 phiên · 4 thư mục</span>', commands: [] })</script>
+</body>
+</html>

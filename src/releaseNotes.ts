@@ -9,8 +9,11 @@ export const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: '2.13.0',
     date: '2026-11-30',
-    title: 'Gom phiên AI theo thư mục, chọn loại thông báo Jira',
+    title: 'Git dạng lưới, gom phiên AI theo thư mục, chọn loại thông báo Jira',
     items: [
+      { tag: 'new', text: 'Git: chuyển giữa dạng Danh sách và Lưới. Thẻ lưới có trạng thái, nhánh, ticket Jira, commit cuối và nút Fetch / Pull / Push / VS Code hiện khi rê chuột. Repo đã ghim nổi màu vàng ở cả hai dạng.' },
+      { tag: 'new', text: 'Trang AI: nút "Đang chạy" ở thanh bên để chỉ xem các dự án đang có AI chạy, có chấm báo đang trả lời hay đang rảnh.' },
+      { tag: 'improve', text: 'Tổng quan: danh sách Project Remotes ở thanh bên đưa project có CI lỗi của bạn hoặc MR chờ bạn review lên đầu.' },
       { tag: 'new', text: 'AI đang chạy: các phiên cùng thư mục gộp thành một khối (repo, nhánh, số phiên, trạng thái chung). Ở Tổng quan khối mặc định thu gọn, bấm số phiên để xem từng phiên.' },
       { tag: 'new', text: 'Jira: chọn loại thay đổi được báo riêng cho Việc của tôi và Đã ghim (trạng thái, comment, người nhận, ưu tiên, sprint), chỉ báo comment khi có người nhắc tôi, chỉ báo khi ticket sang trạng thái chọn trước. Mở từ chuông ở trang Jira hoặc bảng lệnh.' },
     ],

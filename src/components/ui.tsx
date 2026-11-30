@@ -71,12 +71,12 @@ export function Chip({ tone, title, children }: { tone: Tone; title?: string; ch
 
 export function Segmented<T extends string>({ value, onChange, options, label }: {
   value: T; onChange: (v: T) => void; label: string
-  options: { id: T; label: string; count?: number | string }[]
+  options: { id: T; label: ReactNode; count?: number | string; title?: string }[]
 }) {
   return (
     <div className="seg" role="group" aria-label={label}>
       {options.map((o) => (
-        <button key={o.id} type="button" aria-pressed={value === o.id} className={value === o.id ? 'on' : ''} onClick={() => onChange(o.id)}>
+        <button key={o.id} type="button" aria-pressed={value === o.id} className={value === o.id ? 'on' : ''} title={o.title} onClick={() => onChange(o.id)}>
           {o.label}{o.count !== undefined && <span className="seg-n">{o.count}</span>}
         </button>
       ))}

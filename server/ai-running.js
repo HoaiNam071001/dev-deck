@@ -5,11 +5,14 @@ const path = require('path')
 const git = require('./git')
 const jobs = require('./jobs')
 const { parseCached } = require('./usage/util')
+const { sessionTitle } = require('./usage/title')
 
 const ADAPTERS = [require('./usage/claude'), require('./usage/codex'), require('./usage/gemini'), require('./usage/antigravity')]
 const WIN = process.platform === 'win32'
 const BUSY_MS = 20 * 1000 // log đổi trong 20 giây gần nhất = đang trả lời
-const HOT_MS = 30 * 60 * 1000 // chỉ xét log đổi trong 30 phút
+const HOT_MS = 30 * 60 * 1000 // log đổi trong 30 phút: ghép được với mọi tiến trình cùng thư mục
+// Log cũ hơn (tới 24 giờ) chỉ ghép khi được ghi sau lúc tiến trình mở: giữ được tên / nhánh của phiên rảnh lâu
+const WIDE_MS = 24 * 60 * 60 * 1000
 const LOG_ONLY_MS = 5 * 60 * 1000 // phiên không thấy tiến trình: chỉ hiện khi log đổi trong 5 phút
 const RELIST_MS = 15 * 1000
 const CACHE_MS = 4 * 1000
@@ -44,6 +47,9 @@ function repoOf(cwd, repoPaths) {
  * Ghép tiến trình với phiên log. procs: [{pid, ppid, source, cwd, start}]; sessions: [{source, projectPath, project, branch, session, mtime}].
  * Trả về danh sách đang chạy, mới nhất trước.
  */
+/** Mốc mở tiến trình (ms) hoặc null nếu không rõ. */
+const started = (p) => { const t = p.start ? Date.parse(p.start) : NaN; return Number.isFinite(t) ? t : null }
+
 function build(procs, sessions, repoPaths, now = Date.now()) {
   const ids = new Set(procs.map((p) => p.pid))
   // Tiến trình con cùng nguồn (vd codex.cmd → node → codex.exe) chỉ tính một lần, ở gốc
@@ -56,6 +62,7 @@ function build(procs, sessions, repoPaths, now = Date.now()) {
     const c = norm(p.cwd)
     const cands = sessions
       .filter((s) => s.source === p.source && !used.has(s) && c && (within(c, norm(s.projectPath)) || within(norm(s.projectPath), c)))
+      .filter((s) => now - s.mtime <= HOT_MS || (started(p) !== null && s.mtime >= started(p)))
       .sort((a, b) => b.mtime - a.mtime)
     const s = cands[0]
     if (s) used.add(s)
@@ -64,7 +71,7 @@ function build(procs, sessions, repoPaths, now = Date.now()) {
     out.push({
       id: p.source + ':' + p.pid, source: p.source, pid: p.pid, via: 'proc',
       cwd: p.cwd || (s && s.projectPath) || '', repoPath: repoPath || '', repo: repoPath ? path.basename(repoPath) : (s && s.project) || '',
-      branch: (s && s.branch) || '', session: s ? s.session : '',
+      branch: (s && s.branch) || '', session: s ? s.session : '', title: (s && s.title) || '',
       state: s && now - s.mtime < BUSY_MS ? 'busy' : 'idle', guess: !!s && shared,
       startedAt: p.start || null, lastActive: s ? new Date(s.mtime).toISOString() : null,
     })
@@ -75,7 +82,7 @@ function build(procs, sessions, repoPaths, now = Date.now()) {
     out.push({
       id: s.source + ':log:' + s.session, source: s.source, pid: 0, via: 'log',
       cwd: s.projectPath || '', repoPath: repoPath || '', repo: repoPath ? path.basename(repoPath) : s.project || '',
-      branch: s.branch || '', session: s.session,
+      branch: s.branch || '', session: s.session, title: s.title || '',
       state: now - s.mtime < BUSY_MS ? 'busy' : 'idle', guess: false, startedAt: null, lastActive: new Date(s.mtime).toISOString(),
     })
   }
@@ -97,15 +104,19 @@ function recentSessions(now = Date.now()) {
   for (const { file, a } of listed.files) {
     let mtime
     try { mtime = fs.statSync(file).mtimeMs } catch { continue }
-    if (now - mtime > HOT_MS) continue
+    if (now - mtime > WIDE_MS) continue
     const rows = parseCached(file, a.parse)
     const last = rows[rows.length - 1]
     if (!last) continue
-    out.push({ source: a.id, projectPath: last.projectPath || '', project: last.project || '', branch: last.branch || '', session: last.session || path.basename(file, path.extname(file)), mtime })
+    out.push({ source: a.id, projectPath: last.projectPath || '', project: last.project || '', branch: last.branch || '', session: last.session || path.basename(file, path.extname(file)), title: a.id === 'claude' ? sessionTitle(file) : '', mtime })
   }
   // Một phiên có thể nằm trong nhiều file (subagent, phiên được resume): giữ bản mới nhất
   const best = new Map()
-  for (const s of out) { const k = s.source + '|' + s.session; if (!best.has(k) || best.get(k).mtime < s.mtime) best.set(k, s) }
+  for (const s of out) {
+    const k = s.source + '|' + s.session, b = best.get(k)
+    if (!b || b.mtime < s.mtime) best.set(k, b && !s.title ? { ...s, title: b.title } : s)
+    else if (!b.title && s.title) b.title = s.title // file phụ (subagent) có thể không ghi tên
+  }
   return [...best.values()]
 }
 

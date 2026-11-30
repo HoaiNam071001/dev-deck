@@ -16,7 +16,7 @@ Mục tiêu: trả lời được câu "nhánh này / MR này đã tốn bao nhi
 - [x] Bỏ giá trị rỗng / `HEAD` (detached) → `branch` để trống
 - [x] Codex: đọc nhánh từ `session_meta` nếu có; thêm fixture vào `server/usage/__fixtures__`
 - [x] Chuẩn hóa `projectPath` về repo gốc: `cwd` là thư mục con hoặc worktree (xem [10b](10-git-workflow.md)) → map về repo chính trong danh sách đã quét, để khóa `repo + nhánh` ổn định
-- [ ] Giữ cache theo mtime hiện có; kiểm kích thước phản hồi `/api/usage` (thêm 2 trường mỗi dòng)
+- [x] (đã đo trên log máy này: 12.840 dòng, 4,4 MB, tăng ~40% so với trước khi có `branch` / `session` / `cwd`; cache theo mtime + size còn nguyên: lần đọc đầu 3,8 giây, lần sau khi chỉ xóa cache tổng 0,15 giây; chạy trên 127.0.0.1 nên chưa cần nén) Giữ cache theo mtime hiện có; kiểm kích thước phản hồi `/api/usage` (thêm 2 trường mỗi dòng)
 
 ### Trang AI
 - [x] Tab Chi tiết: thêm bảng "Theo nhánh" (repo · nhánh · token · số phiên · lần cuối dùng), lọc theo dự án đang chọn
@@ -30,12 +30,12 @@ Mục tiêu: trả lời được câu "nhánh này / MR này đã tốn bao nhi
 
 ### Chi tiết MR (Remotes)
 - [x] `RemoteDetail`: thẻ "Token AI" = token của nhánh nguồn trên clone local đã nối, tách theo model; không có clone local thì ẩn
-- [ ] (Tùy chọn) Cột token trong danh sách MR của tôi
+- [ ] (Tùy chọn, chưa làm: danh sách MR không có đường dẫn clone local, cần server ghép URL remote cho cả danh sách) Cột token trong danh sách MR của tôi
 
 ### Test
 - [x] Fixture Claude có 2 nhánh trong cùng một phiên → tổng theo nhánh đúng
 - [x] Hàm gom theo nhánh / phiên là hàm thuần trong `src/lib/usage.ts`, có test vitest
-- [ ] Đối chiếu tổng token trang AI trước / sau thay đổi (không được lệch)
+- [x] (trên log thật máy này: tổng mọi dòng = tổng cộng theo từng cặp dự án + nhánh = 1.836.603.299; test `byBranch` giữ tổng không đổi) Đối chiếu tổng token trang AI trước / sau thay đổi (không được lệch)
 
 Ghi chú (đã làm): `cwd` theo dòng chỉ ghi khi khác `projectPath` (giữ nhỏ phản hồi); `repoOfRow` / `byBranch` / `bySession` / `repoBranchTokens` trong `src/lib/usage.ts`, hook `useBranchTokens`. Bảng "Theo phiên" lấy 20 phiên lớn nhất. Bộ lọc nhánh ở sidebar hiện khi đã chọn dự án và có hơn một nhánh; nhánh không còn trong repo ghi "(không còn)" ở bảng Theo nhánh. Còn lại: cột token trong danh sách MR (tùy chọn), đối chiếu tổng token trên log thật. Chưa kiểm bằng mắt.
 

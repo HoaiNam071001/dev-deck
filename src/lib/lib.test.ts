@@ -266,6 +266,8 @@ describe('aiNotify (quy tắc thông báo theo thư mục)', () => {
     const ev = (o: Partial<AiDoneEvent>): AiDoneEvent => ({ id: 1, source: 'claude', session: 's', project: 'app', projectPath: '/p', finishedAt: '', durationSec: 95, ...o })
     expect(doneMessage([ev({})])).toEqual({ title: 'Claude Code đã xong', body: 'app · 1 phút 35 giây' })
     expect(doneMessage([ev({ durationSec: null, project: '' }), ev({ source: 'codex' })]).title).toBe('2 phiên AI đã xong')
+    expect(doneMessage([ev({ title: 'Sửa lỗi đăng nhập' })]).body).toBe('“Sửa lỗi đăng nhập”\napp · 1 phút 35 giây')
+    expect(doneMessage([ev({ title: 'T', project: '' })]).body).toBe('“T”\n1 phút 35 giây')
   })
 })
 

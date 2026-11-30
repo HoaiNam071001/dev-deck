@@ -38,3 +38,23 @@ assert.deepStrictEqual([a[1].input, a[1].cacheRead, a[1].model], [2176, 12883, '
 assert.strictEqual(a[0].id, 'conv-12345678-aaaa#1')
 assert.strictEqual(a[0].project, 'agy-conv-123', 'không có workspace khớp thì dùng mã hội thoại')
 console.log('ok antigravity')
+
+// ---- tên hội thoại Claude: ưu tiên tên tự đặt, đọc tăng dần ----
+{
+  const { sessionTitle, titleOf } = require('./title')
+  const os = require('os')
+  assert.strictEqual(titleOf('{"type":"ai-title","aiTitle":"A"}\n{"type":"custom-title","customTitle":"  Tên  đặt "}\n{"type":"ai-title","aiTitle":"B"}'), 'Tên đặt', 'tên tự đặt thắng tên sinh')
+  assert.strictEqual(titleOf('{"type":"user","message":{"content":"\\"type\\":\\"ai-title\\""}}\n'), '', 'không đọc nhầm nội dung hội thoại')
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'devdeck-title-'))
+  const f = path.join(dir, 's.jsonl')
+  fs.writeFileSync(f, '{"type":"user"}\n{"type":"ai-title","aiTitle":"Đầu tiên"}\n')
+  assert.strictEqual(sessionTitle(f), 'Đầu tiên')
+  fs.appendFileSync(f, '{"type":"ai-title","aiTitle":"Sau')
+  assert.strictEqual(sessionTitle(f), 'Đầu tiên', 'dòng chưa ghi xong thì giữ tên cũ')
+  fs.appendFileSync(f, ' đó"}\n')
+  assert.strictEqual(sessionTitle(f), 'Sau đó', 'đọc tiếp phần mới, ghép đủ dòng')
+  fs.writeFileSync(f, '{"type":"custom-title","customTitle":"Mới"}\n')
+  assert.strictEqual(sessionTitle(f), 'Mới', 'file bị ghi lại ngắn hơn thì quét từ đầu')
+  fs.rmSync(dir, { recursive: true, force: true })
+  console.log('ok title')
+}
