@@ -96,22 +96,23 @@ const jobTip = (j: Job) => [`${KIND[j.kind]?.label ?? 'Job'}: ${shortCmd(j.cmd) 
 /** Job của repo ở đầu nhóm: tối đa 2 chip gọn (một dòng, co lại + cắt "…" chứ không chồng nhau), còn lại gom vào "+N" (tooltip liệt kê đủ). */
 export function JobStrip({ jobs }: { jobs: Job[] }) {
   if (!jobs.length) return null
-  const shown = jobs.slice(0, 2), rest = jobs.slice(2)
   const go = (e: MouseEvent) => { e.stopPropagation(); navigate('/jobs') }
   return (
     <span className="ai-jobs-s">
-      {shown.map((j) => {
+      {jobs.slice(0, 2).map((j, i) => {
         const kind = KIND[j.kind]
         const p = j.progress && !j.progress.finished ? j.progress : null
         return (
-          <button key={j.pid} className="ai-job" title={jobTip(j) + '\nBấm để mở tab Job'} onClick={go}>
+          <button key={j.pid} className={'ai-job' + (i === 1 ? ' j2' : '')} title={jobTip(j) + '\nBấm để mở tab Job'} onClick={go}>
             {kind && <b className={'ai-job-k chip-' + kind.tone}>{kind.label === 'Dev server' ? 'Dev' : kind.label}</b>}
             <span className="mono">{shortCmd(j.cmd) || j.name}</span>
             {p && <span className="mono flex-none text-fg-mute">{p.done}/{p.total}</span>}
           </button>
         )
       })}
-      {rest.length > 0 && <button className="ai-job more" title={rest.map(jobTip).join('\n\n') + '\nBấm để mở tab Job'} onClick={go}>+{rest.length}</button>}
+      {/* Hẹp: 1 chip + "+N"; đủ rộng: 2 chip + "+N" (CSS container query ở .ai-gp) */}
+      {jobs.length > 1 && <button className="ai-job more mA" title={jobs.slice(1).map(jobTip).join('\n\n') + '\nBấm để mở tab Job'} onClick={go}>+{jobs.length - 1}</button>}
+      {jobs.length > 2 && <button className="ai-job more mB" title={jobs.slice(2).map(jobTip).join('\n\n') + '\nBấm để mở tab Job'} onClick={go}>+{jobs.length - 2}</button>}
     </span>
   )
 }

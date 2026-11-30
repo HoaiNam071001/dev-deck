@@ -491,15 +491,17 @@ dialog.modal::backdrop { background: rgba(8,9,10,.6); }
 .ai-grp-h { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--raised); border-bottom: 1px solid var(--border); box-shadow: inset 3px 0 0 var(--primary); }
 .ai-grp.bg .ai-grp-h { box-shadow: inset 3px 0 0 var(--fg-mute); }
 .ai-gn { font-size: 15px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
-.ai-gp { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; font-size: 11px; color: var(--fg-mute); }
+.ai-gp { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; font-size: 11px; color: var(--fg-mute); container-type: inline-size; }
 .ai-grp-h .ai-host, .ai-grp-h .ai-cnt, .ai-gn { flex: none; }
 /* Job ở đầu nhóm: một dòng, mỗi chip co lại và cắt "…" (không bao giờ chồng nhau); phần dư gom vào +N */
 .ai-jobs-s { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
-.ai-jobs-s .ai-job { flex: 0 1 auto; min-width: 0; }
+.ai-jobs-s .ai-job { flex: 0 1 auto; min-width: 84px; }
+.ai-jobs-s .j2, .ai-jobs-s .mB { display: none; }
+@container (min-width: 430px) { .ai-jobs-s .j2, .ai-jobs-s .mB { display: inline-flex; } .ai-jobs-s .mA { display: none; } }
 .ai-jobs-s .ai-job .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 110px; }
 .ai-jobs-s .ai-job { overflow: hidden; white-space: nowrap; }
 .ai-jobs-s .ai-job-k, .ai-jobs-s .ai-job .flex-none { flex: none; }
-.ai-job.more { flex: none !important; padding: 0 7px; font-weight: 600; }
+.ai-jobs-s .ai-job.more { flex: none; min-width: 0; padding: 0 7px; font-weight: 600; }
 .ai-fold { width: 22px; height: 22px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--fg-mute); cursor: pointer; flex: none; }
 .ai-fold:hover { background: var(--selected); color: var(--fg); }
 .ai-list { display: flex; flex-direction: column; }

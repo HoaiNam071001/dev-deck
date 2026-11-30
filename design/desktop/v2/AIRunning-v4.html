@@ -38,8 +38,10 @@
 .grp-h{display:flex;align-items:center;gap:10px;margin:0;padding:8px 12px;background:var(--raised);border-bottom:1px solid var(--border);box-shadow:inset 3px 0 0 var(--primary)}
 .grp.bg .grp-h{box-shadow:inset 3px 0 0 var(--fg-mute)}
 .grp-h .nm{font-weight:700;font-size:15px;letter-spacing:-.01em;color:var(--fg);cursor:pointer}.grp-h .nm:hover{color:var(--primary)}
-.grp-h .path{flex:1;min-width:0;display:flex;align-items:center;overflow:hidden}
-.jobs-s{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}.jobs-s .job{flex:0 1 auto;min-width:0}.jobs-s .job .mono.ell{max-width:110px}.jobs-s .job .mono{flex:none}.jobs-s .job .mono.ell{flex:0 1 auto}.job.more{flex:none !important;padding:0 7px;font-weight:600}
+.grp-h .path{flex:1;min-width:0;display:flex;align-items:center;overflow:hidden;container-type:inline-size}
+.jobs-s{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}.jobs-s .job{flex:0 1 auto;min-width:0}.jobs-s .job .mono.ell{max-width:110px}.jobs-s .job .mono{flex:none}.jobs-s .job .mono.ell{flex:0 1 auto}.jobs-s .job{min-width:84px}.jobs-s .job.more{flex:none;min-width:0;padding:0 7px;font-weight:600}
+.jobs-s .j2,.jobs-s .mB{display:none}
+@container (min-width:430px){.jobs-s .j2,.jobs-s .mB{display:inline-flex}.jobs-s .mA{display:none}}
 .grp-h .cnt,.grp-h .host,.grp-h .nm{flex:none}
 .grp-f{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 12px;border-top:1px solid var(--line);background:rgba(0,0,0,.12);font-size:11.5px}
 .job{display:inline-flex;align-items:center;gap:6px;height:21px;max-width:100%;white-space:nowrap;overflow:hidden;padding:0 8px 0 4px;border:0;border-radius:5px;background:var(--raised);color:var(--fg-soft);font-size:11.5px;cursor:pointer}.job:hover{background:var(--selected);color:var(--fg)}
@@ -202,7 +204,7 @@ const JOBS = { [D + 'FE-tools\\claude-token-usage']: [['Test', 'npx vitest run',
 const jobsOf = (s) => JOBS[s.dir] || []
 const jobTip = ([k, c, n]) => `${k}: ${c}${n ? '\n' + n : ''}`
 const jobChip = (j) => `<button class="job" title="${esc(jobTip(j))}\nBấm để mở tab Job" onclick="event.stopPropagation();DD.toast('Mở tab Job')"><b class="${j[0] === 'Test' ? 'tst' : 'dev'}">${j[0] === 'Dev server' ? 'Dev' : j[0]}</b><span class="mono ell">${esc(j[1])}</span>${j[0] === 'Test' && j[2] ? `<span class="mono mute">${esc(j[2].split(' ')[0])}</span>` : ''}</button>`
-const jobStrip = (jobs) => !jobs.length ? '' : `<span class="jobs-s">${jobs.slice(0, 2).map(jobChip).join('')}${jobs.length > 2 ? `<button class="job more" title="${esc(jobs.slice(2).map(jobTip).join('\n\n'))}" onclick="event.stopPropagation();DD.toast('Mở tab Job')">+${jobs.length - 2}</button>` : ''}</span>`
+const jobStrip = (jobs) => !jobs.length ? '' : `<span class="jobs-s">${jobs.slice(0, 2).map((j, i) => jobChip(j).replace('class="job"', i === 1 ? 'class="job j2"' : 'class="job"')).join('')}${jobs.length > 1 ? `<button class="job more mA" title="${esc(jobs.slice(1).map(jobTip).join('\n\n'))}" onclick="event.stopPropagation();DD.toast(\'Mở tab Job\')">+${jobs.length - 1}</button>` : ''}${jobs.length > 2 ? `<button class="job more mB" title="${esc(jobs.slice(2).map(jobTip).join('\n\n'))}" onclick="event.stopPropagation();DD.toast(\'Mở tab Job\')">+${jobs.length - 2}</button>` : ''}</span>`
 const F = { q: '', state: 'all', hosts: new Set(Object.keys(HOST)), src: new Set(Object.keys(SRC)), gby: 'dir', sort: 'act', mode: DD.load('ai.runView', 'grid'), sel: null, fold: new Set(), more: new Set() }
 const dur = (m) => m < 60 ? m + ' phút' : Math.floor(m / 60) + ' giờ ' + (m % 60) + ' phút'
 const ago = (m) => m === 0 ? 'vừa xong' : m < 60 ? m + ' phút trước' : Math.floor(m / 60) + ' giờ trước'
