@@ -29,6 +29,17 @@
 .view{display:none;flex-direction:column;gap:14px}.view.on{display:flex}
 .card-run{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
 .card-run:last-child{border-bottom:0}
+.grp{border-bottom:1px solid var(--line)}
+.grp:last-child{border-bottom:0}
+.grp-h{display:flex;align-items:center;gap:10px;padding:9px 14px;background:rgba(255,255,255,.025);font-size:12.5px}
+.grp-h .caret{width:14px;color:var(--fg-mute);cursor:pointer;user-select:none;transition:transform .15s}
+.grp.shut .caret{transform:rotate(-90deg)}
+.grp.shut .grp-body{display:none}
+.grp-h .path{font-size:11.5px;color:var(--fg-mute);min-width:0}
+.grp-body{border-left:2px solid var(--line);margin-left:21px}
+.grp-body .run,.grp-body .card-run{border-bottom:1px dashed var(--line)}
+.grp-body .run:last-child,.grp-body .card-run:last-child{border-bottom:0}
+.stack{display:flex}.stack .logo{width:22px;height:22px;font-size:10.5px;border:2px solid #161b27;margin-left:-6px}.stack .logo:first-child{margin-left:0}
 .dl{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;padding:14px;font-size:12.5px}
 .dl dt{color:var(--fg-mute)}.dl dd{margin:0}
 </style>
@@ -60,26 +71,27 @@
         <!-- 1. Tổng quan: thêm 1 thẻ vào hàng KPI + panel gọn -->
         <div class="view on" id="v-home">
           <section class="kpis kpis4">
-            <div class="kpi"><div class="l"><span class="pulse"></span>AI đang chạy</div><div class="v">4</div><div class="s">2 đang trả lời · 2 rảnh</div></div>
+            <div class="kpi"><div class="l"><span class="pulse"></span>AI đang chạy</div><div class="v">5</div><div class="s">2 đang trả lời · 3 rảnh</div></div>
             <div class="kpi"><div class="l">Job đang chạy</div><div class="v">2</div><div class="s">dev · test</div></div>
             <div class="kpi"><div class="l">MR cần xử lý</div><div class="v">4</div><div class="s">1 CI lỗi</div></div>
             <div class="kpi"><div class="l">Ticket có thay đổi</div><div class="v">3</div><div class="s">PG-482 mới comment</div></div>
           </section>
           <section class="panel">
-            <div class="panel-h"><h3>AI đang chạy</h3><span class="chip ok"><span class="d"></span>4</span><div class="r"><a class="more" href="#" onclick="go('ai');return false">Mở trang AI →</a></div></div>
+            <div class="panel-h"><h3>AI đang chạy</h3><span class="chip ok"><span class="d"></span>5</span><div class="r"><a class="more" href="#" onclick="go('ai');return false">Mở trang AI →</a></div></div>
             <div id="homeList"></div>
+            <a href="#" onclick="go('ai');return false" style="display:block;padding:8px 14px;border-top:1px solid var(--line);background:rgba(255,255,255,.02);color:var(--fg-mute);font-size:12px">Còn 2 phiên nữa (đều đang rảnh) · xem tất cả →</a>
           </section>
         </div>
 
         <!-- 2. Trang AI: panel "Đang chạy" nằm trên cùng, trên hàng hạn mức -->
         <div class="view" id="v-ai">
           <section class="panel">
-            <div class="panel-h"><h3>Đang chạy</h3><span class="chip ok"><span class="d"></span>4 phiên</span>
+            <div class="panel-h"><h3>Đang chạy</h3><span class="chip ok"><span class="d"></span>5 phiên · 3 nhóm</span>
               <div class="srcrow" style="margin-left:8px" id="srcChips"></div>
               <div class="r"><span class="hint">Cập nhật 14:22:05</span><button class="btn sm ghost" title="Quét lại">Quét lại</button></div></div>
             <div class="run head"><span></span><span>Repo · nguồn</span><span>Nhánh · thư mục đang đứng</span><span>Trạng thái</span><span>Đã chạy</span><span>PID</span><span></span></div>
             <div id="runs"></div>
-            <div class="sub" style="padding:8px 14px;border-top:1px solid var(--line)">Thư mục lấy từ tiến trình (cwd) nên có thể là thư mục con của repo; repo suy theo thư mục cha chứa <span class="mono">.git</span>. Thẻ <b>qua log</b>: không thấy tiến trình CLI. Thẻ <b>đoán</b>: nhiều phiên cùng repo nên bận / rảnh suy từ log.</div>
+            <div class="sub" style="padding:8px 14px;border-top:1px solid var(--line)">Thư mục lấy từ tiến trình (cwd) nên có thể là thư mục con của repo; repo suy theo thư mục cha chứa <span class="mono">.git</span>. Thẻ <b>qua log</b>: không thấy tiến trình CLI. Phiên cùng thư mục <b>gom thành một khối</b> (bấm ▾ để thu gọn). Thẻ <b>đoán</b>: nhiều phiên cùng thư mục nên bận / rảnh suy từ log.</div>
             <div id="empty" style="display:none;padding:22px;text-align:center;color:var(--fg-mute)">Không có AI nào đang chạy. Mở <span class="mono">claude</span>, <span class="mono">codex</span>… trong terminal là thấy ở đây.</div>
           </section>
           <section class="banner info">Phía dưới là phần token như cũ (hạn mức, biểu đồ, bảng theo dự án).</section>
@@ -112,12 +124,13 @@
 <script src="shell.js"></script>
 <script>
 const { icon, esc, $ } = DD
-DD.mount({ page: 'ai', status: '<span class="live">Tiến trình</span><span>4 AI đang chạy</span><span class="r"><span>Quét mỗi 5 giây</span></span>', commands: [] })
+DD.mount({ page: 'ai', status: '<span class="live">Tiến trình</span><span>5 AI đang chạy</span><span class="r"><span>Quét mỗi 5 giây</span></span>', commands: [] })
 const SRC = { claude: ['Claude Code', '#F2A65A', 'C'], codex: ['Codex', '#5AA9F5', 'X'], gemini: ['Gemini CLI', '#B18CF2', 'G'], agy: ['Antigravity', '#7DD3C0', 'A'] }
 const RUNS = [
   ['claude', 'shop-web', 'C:\\Users\\namnh141\\Desktop\\golabs\\shop-web', 'fix/PG-482-lam-tron-ma-giam-gia', 'busy', '41 phút', 18432, 'proc', ''],
-  ['claude', 'shop-web', 'C:\\Users\\namnh141\\Desktop\\golabs\\shop-web\\packages\\ui', 'fix/PG-482-lam-tron-ma-giam-gia', 'idle', '12 phút', 20516, 'proc', 'guess'],
+  ['claude', 'shop-web', 'C:\\Users\\namnh141\\Desktop\\golabs\\shop-web', 'fix/PG-482-lam-tron-ma-giam-gia', 'idle', '12 phút', 20516, 'proc', 'guess'],
   ['codex', 'dev-deck', 'C:\\Users\\namnh141\\Desktop\\golabs\\FE-tools\\claude-token-usage', 'main', 'busy', '6 phút', 22108, 'proc', ''],
+  ['claude', 'dev-deck', 'C:\\Users\\namnh141\\Desktop\\golabs\\FE-tools\\claude-token-usage', 'main', 'idle', '28 phút', 23340, 'proc', 'guess'],
   ['gemini', 'notes', 'C:\\Users\\namnh141\\Documents\\notes', '', 'idle', '—', 0, 'log', ''],
 ]
 const stateHtml = (s) => s === 'busy' ? '<span class="st"><span class="pulse"></span>Đang trả lời</span>' : '<span class="st mute"><span class="idle"></span>Rảnh · 4 phút</span>'
@@ -127,9 +140,20 @@ const row = ([s, repo, dir, br, st, up, pid, v, note]) => `<div class="run">
   <div style="min-width:0"><div class="ell"><span class="nm" title="Mở repo ở trang Git">${esc(repo)}</span> ${via(v, note)}</div><div class="sub">${SRC[s][0]}</div></div>
   <div style="min-width:0"><div class="ell mono" style="font-size:12px">${br ? esc(br) : '<span class="mute">(không phải repo git)</span>'}</div><div class="sub ell mono" title="${esc(dir)}">${esc(dir)}</div></div>
   <div>${stateHtml(st)}</div><div class="mono">${up}</div><div class="mono mute">${pid || '—'}</div><button class="icon-btn" title="Chi tiết">${icon('ext')}</button></div>`
-$('#runs').innerHTML = RUNS.map(row).join('')
-$('#homeList').innerHTML = RUNS.map(([s, repo, , br, st, up]) => `<div class="card-run"><span class="logo" style="background:${SRC[s][1]}">${SRC[s][2]}</span>
-  <div style="min-width:0;flex:1"><div class="ell"><span class="nm">${esc(repo)}</span> <span class="mono mute" style="font-size:11.5px">${esc(br)}</span></div><div class="sub">${SRC[s][0]} · ${up}</div></div>${stateHtml(st)}</div>`).join('')
+// Gom theo thư mục: cùng cwd -> một khối. Khối 1 phiên giữ dạng một dòng như cũ.
+const groups = () => { const m = new Map(); RUNS.forEach((r) => { if (!m.has(r[2])) m.set(r[2], []); m.get(r[2]).push(r) }); return [...m.values()] }
+const gState = (g) => { const b = g.filter((r) => r[4] === 'busy').length; return b ? `<span class="st"><span class="pulse"></span>Đang trả lời · ${b}/${g.length}</span>` : `<span class="st mute"><span class="idle"></span>Rảnh · ${g.length} phiên</span>` }
+const gGuess = (g) => g.some((r) => r[8] === 'guess') ? '<span class="chip down" title="Nhiều phiên cùng thư mục: bận / rảnh suy từ log, chỉ là đoán">đoán trạng thái</span>' : ''
+const stack = (g) => `<span class="stack">${g.map((r) => `<span class="logo" style="background:${SRC[r[0]][1]}">${SRC[r[0]][2]}</span>`).join('')}</span>`
+const head = (g) => { const [, repo, dir, br] = g[0]; return `<div class="grp-h"><span class="caret">▾</span>${stack(g)}<div style="min-width:0;flex:1"><div class="ell"><span class="nm" title="Mở repo ở trang Git">${esc(repo)}</span> <span class="mono mute" style="font-size:11.5px">${esc(br)}</span> <span class="chip line">${g.length} phiên</span> ${gGuess(g)}</div><div class="path ell mono" title="${esc(dir)}">${esc(dir)}</div></div>${gState(g)}</div>` }
+const sess = ([s, , , , st, up, pid]) => `<div class="run" style="grid-template-columns:34px minmax(0,2.7fr) 130px 90px 90px 28px"><span class="logo" style="background:${SRC[s][1]}">${SRC[s][2]}</span><div>${SRC[s][0]}</div><div>${stateHtml(st)}</div><div class="mono">${up}</div><div class="mono mute">${pid || '—'}</div><button class="icon-btn" title="Chi tiết">${icon('ext')}</button></div>`
+$('#runs').innerHTML = groups().map((g) => g.length === 1 ? row(g[0]) : `<div class="grp">${head(g)}<div class="grp-body">${g.map(sess).join('')}</div></div>`).join('')
+$('#homeList').innerHTML = groups().map((g) => {
+  const line = ([s, repo, , br, st, up]) => `<div class="card-run"><span class="logo" style="background:${SRC[s][1]}">${SRC[s][2]}</span><div style="min-width:0;flex:1"><div class="ell"><span class="nm">${esc(repo)}</span> <span class="mono mute" style="font-size:11.5px">${esc(br)}</span></div><div class="sub">${SRC[s][0]} · ${up}</div></div>${stateHtml(st)}</div>`
+  const sl = ([s, , , , st, up]) => `<div class="card-run" style="padding:7px 14px"><span class="logo" style="background:${SRC[s][1]};width:20px;height:20px;font-size:10px">${SRC[s][2]}</span><div style="flex:1">${SRC[s][0]} <span class="sub">· ${up}</span></div>${stateHtml(st)}</div>`
+  return g.length === 1 ? line(g[0]) : `<div class="grp">${head(g)}<div class="grp-body">${g.map(sl).join('')}</div></div>`
+}).join('')
+document.addEventListener('click', (e) => { const c = e.target.closest('.caret'); if (c) c.closest('.grp').classList.toggle('shut') })
 $('#srcChips').innerHTML = Object.entries(SRC).map(([k, [n, c]]) => { const x = RUNS.filter((r) => r[0] === k).length; return `<span class="chip ${x ? '' : 'line'}" style="${x ? `background:${c}22;color:${c}` : 'color:var(--fg-mute)'}">${n} ${x}</span>` }).join('')
 $('#srcs').innerHTML = Object.entries(SRC).map(([k, [n, c]]) => `<div class="card-run" style="border:0;padding:6px 14px"><span class="logo" style="background:${c};width:20px;height:20px;font-size:10px">${SRC[k][2]}</span>${n}<span class="mono mute" style="margin-left:auto">${RUNS.filter((r) => r[0] === k).length}</span></div>`).join('')
 $('#projs').innerHTML = [...new Set(RUNS.map((r) => r[1]))].map((p) => `<div class="card-run" style="border:0;padding:6px 14px">${p}</div>`).join('')

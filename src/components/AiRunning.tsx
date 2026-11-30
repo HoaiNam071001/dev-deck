@@ -8,6 +8,8 @@ import { KIND, PortLinks, shortCmd } from './JobDetail'
 import { Chip } from './ui'
 
 const POLL_MS = 5000
+/** Số phiên tối đa ở panel gọn (Tổng quan). */
+const COMPACT_MAX = 3
 
 /** Thời gian từ lúc tiến trình CLI được mở (không phải thời gian AI làm việc): '13 phút', '1 giờ 12 phút'. */
 function uptime(iso: string): string {
@@ -88,6 +90,12 @@ export function AiRunning({ compact, onMore }: { compact?: boolean; onMore?: () 
   const jobsData = useLoad(async () => (compact ? null : api.jobs()), [compact], POLL_MS, 'aiRunningJobs').data
   const allJobs = jobsData?.jobs ?? []
   const list = data?.running ?? []
+  // Tổng quan chỉ hiện COMPACT_MAX phiên, ưu tiên đang trả lời (sort ổn định nên giữ thứ tự cũ trong từng nhóm); trang AI hiện hết.
+  const ordered = compact ? [...list].sort((a, b) => Number(b.state === 'busy') - Number(a.state === 'busy')) : list
+  const shown = compact ? ordered.slice(0, COMPACT_MAX) : ordered
+  const rest = compact ? ordered.slice(COMPACT_MAX) : []
+  const hidden = rest.length
+  const hiddenBusy = rest.filter((x) => x.state === 'busy').length
   const counts = PROVIDERS.map((p) => ({ p, n: list.filter((x) => x.source === p.id).length })).filter((c) => c.n)
   return (
     <section className="panel" aria-label="AI đang chạy">
@@ -101,7 +109,12 @@ export function AiRunning({ compact, onMore }: { compact?: boolean; onMore?: () 
       {!compact && list.length > 0 && (
         <div className="ai-run ai-head"><span /><span>Repo · nguồn</span><span>Nhánh · thư mục đang đứng</span><span>Trạng thái</span><span title="Từ lúc mở CLI trong terminal">Đã mở</span><span>PID</span></div>
       )}
-      {list.map((it) => <Row key={it.id} it={it} compact={compact} jobs={compact ? undefined : jobsOf(it, allJobs)} />)}
+      {shown.map((it) => <Row key={it.id} it={it} compact={compact} jobs={compact ? undefined : jobsOf(it, allJobs)} />)}
+      {hidden > 0 && (
+        <button className="ai-more" onClick={onMore} disabled={!onMore}>
+          Còn {hidden} phiên nữa{hiddenBusy ? ` (${hiddenBusy} đang trả lời)` : ' (đều đang rảnh)'} · xem tất cả →
+        </button>
+      )}
       {data && !list.length && <div className="px-3.5 py-4 text-center text-[12.5px] text-fg-mute">Không có AI nào đang chạy. Mở <span className="font-mono">claude</span>, <span className="font-mono">codex</span>… trong terminal là thấy ở đây.</div>}
       {!compact && list.length > 0 && <div className="px-3.5 py-2 text-[11.5px] text-fg-mute">Thư mục lấy từ tiến trình nên có thể là thư mục con của repo. “qua log”: không thấy tiến trình CLI. “đoán”: nhiều phiên cùng thư mục nên bận / rảnh suy từ log. Job = test / dev server / build đang chạy trong cùng repo.</div>}
     </section>

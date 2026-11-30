@@ -445,6 +445,9 @@ dialog.modal::backdrop { background: rgba(8,9,10,.6); }
 .ai-run { display: grid; grid-template-columns: 30px minmax(0, 1.2fr) minmax(0, 1.4fr) 130px 110px 70px; gap: 10px; align-items: center; padding: 9px 14px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
 .ai-run:last-child { border-bottom: 0; }
 .ai-run.compact { grid-template-columns: 30px minmax(0, 1fr) auto; }
+/* Tổng quan: chỉ 3 phiên (ưu tiên đang trả lời), dòng này báo còn nữa. */
+.ai-more { display: block; width: 100%; padding: 8px 14px; border: 0; border-top: 1px solid var(--line); background: rgba(255, 255, 255, .02); color: var(--fg-mute); font-size: 12px; text-align: left; cursor: pointer; }
+.ai-more:hover:not(:disabled) { color: var(--primary); background: rgba(255, 255, 255, .04); }
 .ai-head { font-size: 11.5px; color: var(--fg-mute); padding-top: 7px; padding-bottom: 7px; }
 .ai-logo { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #1a1a1a; }
 .ai-nm { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
