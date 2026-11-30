@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevDeck · AI đang chạy (thiết kế v2)</title>
+<!-- File độc lập: mở thẳng bằng trình duyệt. Số liệu là dữ liệu mẫu. Bấm "Tổng quan / Trang AI / Chi tiết" để đổi khung nhìn. -->
+<link rel="stylesheet" href="shell.css">
+<style>
+.kpis4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.run{display:grid;grid-template-columns:34px minmax(0,1.3fr) minmax(0,1.4fr) 110px 90px 90px 28px;gap:10px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--line);font-size:12.5px}
+.run:last-child{border-bottom:0}
+.run:hover{background:rgba(255,255,255,.02)}
+.run.head{font-size:11.5px;color:var(--fg-mute);padding:7px 14px}
+.run.head:hover{background:none}
+.logo{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-weight:700;font-size:12px;color:#1a1a1a}
+.nm{cursor:pointer}.nm:hover{color:var(--primary)}
+.mono{font-family:var(--font-mono)}
+.mute{color:var(--fg-mute)}
+.st{display:inline-flex;align-items:center;gap:6px}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:p 1.4s infinite}
+@keyframes p{0%{box-shadow:0 0 0 0 rgba(48,207,67,.5)}100%{box-shadow:0 0 0 7px rgba(48,207,67,0)}}
+.idle{width:8px;height:8px;border-radius:50%;background:var(--fg-mute)}
+.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{font-size:11.5px;color:var(--fg-mute)}
+.srcrow{display:flex;gap:8px;flex-wrap:wrap}
+.hist{display:flex;gap:2px;align-items:flex-end;height:22px}
+.hist i{width:4px;background:var(--primary);opacity:.7;border-radius:1px}
+.view{display:none;flex-direction:column;gap:14px}.view.on{display:flex}
+.card-run{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.card-run:last-child{border-bottom:0}
+.dl{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;padding:14px;font-size:12.5px}
+.dl dt{color:var(--fg-mute)}.dl dd{margin:0}
+</style>
+</head>
+<body>
+<p class="note"><span><b>AI đang chạy</b> · phát hiện CLI AI đang mở trên máy (tiến trình) + đang bận hay rảnh (log).</span><span>Chỉ theo dõi, không có nút dừng</span></p>
+
+<div class="win">
+  <div class="content">
+    <aside class="side">
+      <div class="scroll">
+        <h4>Nguồn</h4>
+        <div id="srcs"></div>
+        <h4>Dự án</h4>
+        <div id="projs"></div>
+      </div>
+      <div class="foot"><div style="display:flex;align-items:center;gap:8px"><span class="pulse"></span>Quét tiến trình mỗi 5 giây</div><span class="hint">Chỉ đọc danh sách tiến trình, không đọc nội dung</span></div>
+    </aside>
+
+    <main class="pg">
+      <header class="pg-h">
+        <div><h1 id="h1">Tổng quan</h1><div class="sub" id="sub"></div></div>
+        <div class="r">
+          <div class="seg" id="views"><button data-v="home" class="on">Tổng quan</button><button data-v="ai">Trang AI</button><button data-v="detail">Chi tiết</button></div>
+        </div>
+      </header>
+
+      <div class="pg-body">
+        <!-- 1. Tổng quan: thêm 1 thẻ vào hàng KPI + panel gọn -->
+        <div class="view on" id="v-home">
+          <section class="kpis kpis4">
+            <div class="kpi"><div class="l"><span class="pulse"></span>AI đang chạy</div><div class="v">4</div><div class="s">2 đang trả lời · 2 rảnh</div></div>
+            <div class="kpi"><div class="l">Job đang chạy</div><div class="v">2</div><div class="s">dev · test</div></div>
+            <div class="kpi"><div class="l">MR cần xử lý</div><div class="v">4</div><div class="s">1 CI lỗi</div></div>
+            <div class="kpi"><div class="l">Ticket có thay đổi</div><div class="v">3</div><div class="s">PG-482 mới comment</div></div>
+          </section>
+          <section class="panel">
+            <div class="panel-h"><h3>AI đang chạy</h3><span class="chip ok"><span class="d"></span>4</span><div class="r"><a class="more" href="#" onclick="go('ai');return false">Mở trang AI →</a></div></div>
+            <div id="homeList"></div>
+          </section>
+        </div>
+
+        <!-- 2. Trang AI: panel "Đang chạy" nằm trên cùng, trên hàng hạn mức -->
+        <div class="view" id="v-ai">
+          <section class="panel">
+            <div class="panel-h"><h3>Đang chạy</h3><span class="chip ok"><span class="d"></span>4 phiên</span>
+              <div class="srcrow" style="margin-left:8px" id="srcChips"></div>
+              <div class="r"><span class="hint">Cập nhật 14:22:05</span><button class="btn sm ghost" title="Quét lại">Quét lại</button></div></div>
+            <div class="run head"><span></span><span>Repo · nguồn</span><span>Nhánh · thư mục đang đứng</span><span>Trạng thái</span><span>Đã chạy</span><span>PID</span><span></span></div>
+            <div id="runs"></div>
+            <div class="sub" style="padding:8px 14px;border-top:1px solid var(--line)">Thư mục lấy từ tiến trình (cwd) nên có thể là thư mục con của repo; repo suy theo thư mục cha chứa <span class="mono">.git</span>. Thẻ <b>qua log</b>: không thấy tiến trình CLI. Thẻ <b>đoán</b>: nhiều phiên cùng repo nên bận / rảnh suy từ log.</div>
+            <div id="empty" style="display:none;padding:22px;text-align:center;color:var(--fg-mute)">Không có AI nào đang chạy. Mở <span class="mono">claude</span>, <span class="mono">codex</span>… trong terminal là thấy ở đây.</div>
+          </section>
+          <section class="banner info">Phía dưới là phần token như cũ (hạn mức, biểu đồ, bảng theo dự án).</section>
+        </div>
+
+        <!-- 3. Chi tiết một phiên: dùng DetailDock -->
+        <div class="view" id="v-detail">
+          <section class="panel" style="max-width:520px">
+            <div class="panel-h"><span class="logo" style="background:#F2A65A">C</span><h3>Claude Code · shop-web</h3><span class="chip ok"><span class="d"></span>Đang trả lời</span>
+              <div class="r"><button class="icon-btn" id="dx"></button></div></div>
+            <dl class="dl">
+              <dt>Thư mục</dt><dd class="mono ell">C:\Users\namnh141\Desktop\golabs\shop-web</dd>
+              <dt>Nhánh</dt><dd class="mono">fix/PG-482-lam-tron-ma-giam-gia <span class="chip up" style="margin-left:6px">PG-482</span></dd>
+              <dt>PID</dt><dd class="mono">18432 <span class="mute">· terminal: Windows Terminal</span></dd>
+              <dt>Bắt đầu</dt><dd>13:41 · đã chạy 41 phút</dd>
+              <dt>Câu hỏi hiện tại</dt><dd>đang trả lời 2 phút 10 giây <span class="mute">(log đổi 3 giây trước)</span></dd>
+              <dt>Token phiên này</dt><dd class="mono">1,28M <span class="mute">· 86 tin</span></dd>
+              <dt>Hoạt động</dt><dd><div class="hist" id="hist"></div></dd>
+            </dl>
+            <div style="display:flex;gap:8px;padding:0 14px 14px">
+              <button class="btn">Mở repo ở trang Git</button><button class="btn">Xem token theo nhánh</button><button class="btn ghost">Chép đường dẫn</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="shell.js"></script>
+<script>
+const { icon, esc, $ } = DD
+DD.mount({ page: 'ai', status: '<span class="live">Tiến trình</span><span>4 AI đang chạy</span><span class="r"><span>Quét mỗi 5 giây</span></span>', commands: [] })
+const SRC = { claude: ['Claude Code', '#F2A65A', 'C'], codex: ['Codex', '#5AA9F5', 'X'], gemini: ['Gemini CLI', '#B18CF2', 'G'], agy: ['Antigravity', '#7DD3C0', 'A'] }
+const RUNS = [
+  ['claude', 'shop-web', 'C:\\Users\\namnh141\\Desktop\\golabs\\shop-web', 'fix/PG-482-lam-tron-ma-giam-gia', 'busy', '41 phút', 18432, 'proc', ''],
+  ['claude', 'shop-web', 'C:\\Users\\namnh141\\Desktop\\golabs\\shop-web\\packages\\ui', 'fix/PG-482-lam-tron-ma-giam-gia', 'idle', '12 phút', 20516, 'proc', 'guess'],
+  ['codex', 'dev-deck', 'C:\\Users\\namnh141\\Desktop\\golabs\\FE-tools\\claude-token-usage', 'main', 'busy', '6 phút', 22108, 'proc', ''],
+  ['gemini', 'notes', 'C:\\Users\\namnh141\\Documents\\notes', '', 'idle', '—', 0, 'log', ''],
+]
+const stateHtml = (s) => s === 'busy' ? '<span class="st"><span class="pulse"></span>Đang trả lời</span>' : '<span class="st mute"><span class="idle"></span>Rảnh · 4 phút</span>'
+const via = (v, note) => v === 'log' ? '<span class="chip line" title="Không thấy tiến trình CLI (có thể chạy trong extension VS Code / Cursor); suy từ log mới đổi">qua log</span>' : note === 'guess' ? '<span class="chip down" title="2 phiên log trong cùng repo: bận / rảnh là đoán">đoán trạng thái</span>' : ''
+const row = ([s, repo, dir, br, st, up, pid, v, note]) => `<div class="run">
+  <span class="logo" style="background:${SRC[s][1]}">${SRC[s][2]}</span>
+  <div style="min-width:0"><div class="ell"><span class="nm" title="Mở repo ở trang Git">${esc(repo)}</span> ${via(v, note)}</div><div class="sub">${SRC[s][0]}</div></div>
+  <div style="min-width:0"><div class="ell mono" style="font-size:12px">${br ? esc(br) : '<span class="mute">(không phải repo git)</span>'}</div><div class="sub ell mono" title="${esc(dir)}">${esc(dir)}</div></div>
+  <div>${stateHtml(st)}</div><div class="mono">${up}</div><div class="mono mute">${pid || '—'}</div><button class="icon-btn" title="Chi tiết">${icon('ext')}</button></div>`
+$('#runs').innerHTML = RUNS.map(row).join('')
+$('#homeList').innerHTML = RUNS.map(([s, repo, , br, st, up]) => `<div class="card-run"><span class="logo" style="background:${SRC[s][1]}">${SRC[s][2]}</span>
+  <div style="min-width:0;flex:1"><div class="ell"><span class="nm">${esc(repo)}</span> <span class="mono mute" style="font-size:11.5px">${esc(br)}</span></div><div class="sub">${SRC[s][0]} · ${up}</div></div>${stateHtml(st)}</div>`).join('')
+$('#srcChips').innerHTML = Object.entries(SRC).map(([k, [n, c]]) => { const x = RUNS.filter((r) => r[0] === k).length; return `<span class="chip ${x ? '' : 'line'}" style="${x ? `background:${c}22;color:${c}` : 'color:var(--fg-mute)'}">${n} ${x}</span>` }).join('')
+$('#srcs').innerHTML = Object.entries(SRC).map(([k, [n, c]]) => `<div class="card-run" style="border:0;padding:6px 14px"><span class="logo" style="background:${c};width:20px;height:20px;font-size:10px">${SRC[k][2]}</span>${n}<span class="mono mute" style="margin-left:auto">${RUNS.filter((r) => r[0] === k).length}</span></div>`).join('')
+$('#projs').innerHTML = [...new Set(RUNS.map((r) => r[1]))].map((p) => `<div class="card-run" style="border:0;padding:6px 14px">${p}</div>`).join('')
+$('#hist').innerHTML = [3, 6, 9, 4, 12, 15, 8, 14, 18, 10, 6, 16, 20, 13, 9, 17].map((h) => `<i style="height:${h}px"></i>`).join('')
+$('#dx').innerHTML = icon('x')
+const T = { home: ['Tổng quan', 'Thêm thẻ "AI đang chạy" vào hàng chỉ số và một panel gọn'], ai: ['Token AI', 'Panel "Đang chạy" nằm trên cùng trang AI'], detail: ['Chi tiết phiên', 'Mở bằng DetailDock (panel hoặc cửa sổ nổi)'] }
+function go(v) { document.querySelectorAll('.view').forEach((e) => e.classList.toggle('on', e.id === 'v-' + v)); document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); $('#h1').textContent = T[v][0]; $('#sub').textContent = T[v][1] }
+document.querySelectorAll('#views button').forEach((b) => (b.onclick = () => go(b.dataset.v)))
+go('home')
+</script>
+</body>
+</html>

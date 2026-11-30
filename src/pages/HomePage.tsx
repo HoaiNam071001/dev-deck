@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api, useLoad } from '../api'
+import { AiRunning } from '../components/AiRunning'
 import { FolderPicker } from '../components/FolderPicker'
 import { SideSlot, StatusSlot } from '../components/Shell'
 import { Chip, ErrorBanner, Icon, Kbd, NavLabel, Spinner, type Tone } from '../components/ui'
@@ -232,6 +233,8 @@ export function HomePage() {
             </Link>
           ))}
         </section>
+
+        <AiRunning compact onMore={() => navigate('/ai')} />
 
         <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] items-start gap-3.5">
           <div className="flex min-w-0 flex-col gap-3.5">

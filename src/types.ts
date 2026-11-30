@@ -38,6 +38,8 @@ export interface AiNotifyState {
   projects: { path: string; name: string; providers: string[]; last: string }[]
   hooks: { dir: string; path: string; installed: boolean; stale: boolean; error: string }[]
 }
+export interface AiRunningItem { id: string; source: string; pid: number; via: 'proc' | 'log'; cwd: string; repoPath: string; repo: string; branch: string; session: string; state: 'busy' | 'idle'; guess: boolean; startedAt: string | null; lastActive: string | null }
+export interface AiRunning { running: AiRunningItem[]; at: string }
 export interface AiDoneEvent { id: number; source: string; session: string; project: string; projectPath: string; finishedAt: string; durationSec: number | null }
 
 export interface AccountWindow { pct: number; resetsAt: string | null }

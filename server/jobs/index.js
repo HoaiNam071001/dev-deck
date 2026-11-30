@@ -51,8 +51,8 @@ function saveConfig(input) {
   return loadConfig()
 }
 
-function listProcesses() {
-  if (!WIN) return unix.listProcesses((name) => JOB_EXE.test(name))
+function listProcesses(wantCwd = (name) => JOB_EXE.test(name)) {
+  if (!WIN) return unix.listProcesses(wantCwd)
   return new Promise((resolve, reject) => {
     execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', SCRIPT],
       { windowsHide: true, timeout: 30000, maxBuffer: 32 * 1024 * 1024 }, (err, stdout) => {
@@ -318,4 +318,4 @@ async function stop(body) {
   return { ok: true, output }
 }
 
-module.exports = { scan, stop, loadConfig, saveConfig, installReporter }
+module.exports = { scan, stop, loadConfig, saveConfig, installReporter, listProcesses }

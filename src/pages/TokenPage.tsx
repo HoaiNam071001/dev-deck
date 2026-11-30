@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api, useLoad } from '../api'
 import { AiNotifyPanel } from '../components/AiNotifyPanel'
+import { AiRunning } from '../components/AiRunning'
 import { RefreshInfo, useRefreshMs } from '../components/RefreshInfo'
 import { SideSlot, StatusSlot } from '../components/Shell'
 import { StackedChart } from '../components/StackedChart'
@@ -54,7 +55,7 @@ export function TokenPage() {
   const { data, error, loading, reload, at, ms: tookMs } = useLoad(api.usage, [], ms, 'usage')
   const [range, setRange] = usePersisted<string>('ai.range', '1', (v) => typeof v === 'string' && RANGES.some((r) => r.id === v))
   const [gran, setGran] = usePersisted<number>('ai.gran', 0, (v) => typeof v === 'number')
-  const [tab, setTab] = usePersisted<'chart' | 'detail'>('ai.tab', 'chart', (v) => v === 'chart' || v === 'detail')
+  const [tab, setTab] = usePersisted<'chart' | 'detail' | 'running'>('ai.tab', 'chart', (v) => v === 'chart' || v === 'detail' || v === 'running')
   const [stack, setStack] = usePersisted<'type' | 'provider' | 'project' | 'line'>('ai.stack', 'type', (v) => v === 'type' || v === 'provider' || v === 'project' || v === 'line')
   const [project, setProject] = usePersisted<string>('ai.project', '', (v) => typeof v === 'string')
   const [provider, setProvider] = usePersisted<string>('ai.provider', '', (v) => typeof v === 'string')
@@ -204,14 +205,16 @@ ${s.files} file · ${s.rows} tin` : `Chưa thấy log${s.root ? ' tại ' + s.ro
         {error && <ErrorBanner onRetry={reload}>Không đọc được dữ liệu: {error}</ErrorBanner>}
 
         <div className="flex flex-wrap items-center gap-2">
-          <Segmented label="Khoảng thời gian" value={range} onChange={setRange} options={RANGES.map(({ id, label }) => ({ id, label }))} />
+          {tab !== 'running' && <Segmented label="Khoảng thời gian" value={range} onChange={setRange} options={RANGES.map(({ id, label }) => ({ id, label }))} />}
           <span className="ml-auto"><Segmented label="Mục xem" value={tab} onChange={setTab}
-            options={[{ id: 'chart', label: 'Tổng quan' }, { id: 'detail', label: 'Chi tiết', count: byProvider.length + byModel.length + byProject.length }]} /></span>
+            options={[{ id: 'chart', label: 'Tổng quan' }, { id: 'running', label: 'Đang chạy' }, { id: 'detail', label: 'Chi tiết', count: byProvider.length + byModel.length + byProject.length }]} /></span>
         </div>
 
-        <UsageWindows rows={provider ? all.filter((r) => r.provider === provider) : all} />
+        {tab === 'running' && <AiRunning />}
 
-        {loading && !data && <Spinner label="Đang đọc log token…" />}
+        {tab !== 'running' && <UsageWindows rows={provider ? all.filter((r) => r.provider === provider) : all} />}
+
+        {tab !== 'running' && loading && !data && <Spinner label="Đang đọc log token…" />}
 
         {data && tab === 'chart' && <>
         <KpiStrip label="Chỉ số">

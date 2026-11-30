@@ -7,6 +7,15 @@ export interface ReleaseNote { version: string; date: string; title: string; ite
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.12.0',
+    date: '2026-11-30',
+    title: 'Xem AI nào đang chạy trên máy',
+    items: [
+      { tag: 'new', text: 'Trang AI có tab "Đang chạy": thấy Claude, Codex, Gemini nào đang mở, ở repo và nhánh nào, đang trả lời hay đang rảnh. Chỉ theo dõi, không dừng được tiến trình.' },
+      { tag: 'new', text: 'Tổng quan: panel gọn "AI đang chạy" kèm nút mở trang AI.' },
+    ],
+  },
+  {
     version: '2.11.0',
     date: '2026-11-29',
     title: 'Remotes có tab Repositories, tab Test của job hiện lỗi ngay dưới file lỗi',

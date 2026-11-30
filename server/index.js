@@ -3,6 +3,7 @@ const fs = require('fs')
 const path = require('path')
 const usage = require('./usage')
 const aiDone = require('./usage/done')
+const aiRunning = require('./ai-running')
 const notifyConfig = require('./usage/notify-config')
 const claudeHook = require('./usage/claude-hook')
 const { claudeAccount } = require('./usage/account')
@@ -61,6 +62,7 @@ async function api(req, res, url) {
       usage.invalidate()
       return json(res, 200, out)
     }
+    if (url.pathname === '/api/ai/running') return json(res, 200, await aiRunning.scan())
     if (url.pathname === '/api/ai/done') return json(res, 200, aiDone.since(Number(url.searchParams.get('since')) || 0))
     if (url.pathname === '/api/ai/notify') {
       if (req.method === 'PUT') {

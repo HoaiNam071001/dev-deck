@@ -44,7 +44,7 @@ if (-not (Test-Path $dll)) {
 }
 if (Test-Path $dll) { Add-Type -Path $dll } else { Add-Type -TypeDefinition $src }
 # Chỉ đọc cwd của runtime/công cụ có thể là job (khớp JOB_EXE trong index.js); tiến trình khác bỏ qua cho nhanh
-$jobExe = '^(node|bun|deno|python[\d.]*|pythonw|py|dotnet|java|javaw|go|cargo|rustc|php|ruby|mvn|gradle|gradlew|npm|npx|pnpm|yarn|vitest|jest|pytest|tsc|vite|webpack|esbuild|playwright|cypress|.+\.test)(\.exe|\.cmd)?$'
+$jobExe = '^(node|bun|deno|python[\d.]*|pythonw|py|dotnet|java|javaw|go|cargo|rustc|php|ruby|mvn|gradle|gradlew|npm|npx|pnpm|yarn|claude|codex|gemini|vitest|jest|pytest|tsc|vite|webpack|esbuild|playwright|cypress|.+\.test)(\.exe|\.cmd)?$'
 $out = foreach ($p in Get-CimInstance Win32_Process) {
   if ($p.ProcessId -le 4) { continue }
   [pscustomobject]@{

@@ -1,0 +1,37 @@
+// Kiểm thử ghép tiến trình AI với log (giai đoạn 16): dữ liệu mẫu, không phụ thuộc máy chạy
+const assert = require('assert')
+const { _test: t } = require('./ai-running')
+
+const win = process.platform === 'win32'
+const P = (s) => (win ? s.replace(/\//g, '\\') : s)
+
+assert.strictEqual(t.classify({ name: 'claude.exe', cmd: 'claude' }), 'claude')
+assert.strictEqual(t.classify({ name: 'codex', cmd: 'codex' }), 'codex')
+assert.strictEqual(t.classify({ name: 'node.exe', cmd: 'node C:\\Users\\a\\npm\\node_modules\\@openai\\codex\\bin\\codex.js' }), 'codex')
+assert.strictEqual(t.classify({ name: 'node', cmd: 'node /usr/lib/node_modules/@anthropic-ai/claude-code/cli.js --resume' }), 'claude')
+assert.strictEqual(t.classify({ name: 'node', cmd: 'node vite.js' }), null)
+assert.strictEqual(t.classify({ name: 'claude.exe', cmd: 'C:\\Users\\a\\AppData\\Local\\AnthropicClaude\\app-1\\claude.exe --type=renderer' }), null, 'app desktop không phải CLI')
+
+const repos = [P('/w/shop-web'), P('/w/shop-web/packages/ui'), P('/w/dev-deck')]
+assert.strictEqual(t.repoOf(P('/w/shop-web/src/x'), repos), P('/w/shop-web'))
+assert.strictEqual(t.repoOf(P('/w/shop-web/packages/ui/src'), repos), P('/w/shop-web/packages/ui'), 'đường dẫn dài nhất thắng')
+assert.strictEqual(t.repoOf(P('/w/shop-web-old'), repos), null, 'không khớp nửa tên thư mục')
+
+const now = 1_000_000_000
+const S = (o) => ({ source: 'claude', projectPath: P('/w/shop-web'), project: 'shop-web', branch: 'main', session: 's', mtime: now - 60000, ...o })
+// 1 tiến trình, log đổi 5 giây trước → bận, lấy nhánh từ log
+let r = t.build([{ pid: 10, ppid: 1, source: 'claude', cwd: P('/w/shop-web/src'), start: '2026-11-30T01:00:00Z' }], [S({ mtime: now - 5000, branch: 'fix/x' })], repos, now)
+assert.deepStrictEqual([r.length, r[0].state, r[0].branch, r[0].repo, r[0].via, r[0].guess], [1, 'busy', 'fix/x', 'shop-web', 'proc', false])
+// tiến trình con cùng nguồn chỉ tính một lần
+r = t.build([{ pid: 10, ppid: 1, source: 'codex', cwd: P('/w/dev-deck'), start: 'a' }, { pid: 11, ppid: 10, source: 'codex', cwd: P('/w/dev-deck'), start: 'b' }], [], repos, now)
+assert.strictEqual(r.length, 1)
+// hai tiến trình cùng thư mục, hai phiên log → mỗi tiến trình một phiên, đánh dấu đoán
+r = t.build([{ pid: 1, ppid: 0, source: 'claude', cwd: P('/w/shop-web'), start: 'a' }, { pid: 2, ppid: 0, source: 'claude', cwd: P('/w/shop-web'), start: 'b' }], [S({ session: 'a', mtime: now - 1000 }), S({ session: 'b' })], repos, now)
+assert.strictEqual(r.length, 2); assert.ok(r.every((x) => x.guess)); assert.deepStrictEqual(r.map((x) => x.session).sort(), ['a', 'b'])
+// không có log khớp → rảnh, không đoán
+r = t.build([{ pid: 3, ppid: 0, source: 'gemini', cwd: P('/w/dev-deck'), start: 'a' }], [], repos, now)
+assert.deepStrictEqual([r[0].state, r[0].guess, r[0].branch], ['idle', false, ''])
+// phiên chỉ có log: hiện nếu mới (≤ 5 phút), ẩn nếu cũ
+r = t.build([], [S({ mtime: now - 30000 }), S({ session: 'old', mtime: now - 10 * 60000 })], repos, now)
+assert.deepStrictEqual([r.length, r[0].via, r[0].pid], [1, 'log', 0])
+console.log('ok ai-running')
