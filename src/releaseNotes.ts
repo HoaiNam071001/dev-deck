@@ -7,6 +7,15 @@ export interface ReleaseNote { version: string; date: string; title: string; ite
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.15.0',
+    date: '2026-11-30',
+    title: 'Trang AI đang chạy hỗ trợ macOS',
+    items: [
+      { tag: 'new', text: 'macOS: trang AI › Đang chạy nhận ra phiên đang mở ở VS Code, Cursor, Windsurf, JetBrains, Terminal, iTerm… và nút Mở cửa sổ đưa đúng cửa sổ đó lên trước. Cấp quyền Trợ năng (Accessibility) cho DevDeck để chọn đúng cửa sổ khi mở nhiều cửa sổ; chưa cấp thì chỉ đưa cả ứng dụng lên trước.' },
+      { tag: 'improve', text: 'Phiên chỉ thấy qua log (extension trong editor) giờ cũng mở được cửa sổ editor tương ứng trên macOS, theo tên thư mục.' },
+    ],
+  },
+  {
     version: '2.14.0',
     date: '2026-11-30',
     title: 'Hộp thông báo thống nhất và trang AI đang chạy mới',
