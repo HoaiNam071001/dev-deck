@@ -3,12 +3,13 @@ import { api, useLoad } from '../api'
 import { ticketKey } from '../lib/jiraKey'
 import { forgetNotified } from '../lib/jiraWatch'
 import { notifyEnabled } from '../lib/platform'
-import { setState, toast } from '../lib/store'
+import { setState, toast, useStore } from '../lib/store'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { JiraAccountModal } from '../components/JiraAccountModal'
 import { DetailDock, useDockMode } from '../components/DetailDock'
 import { JiraPanel } from '../components/JiraPanel'
 import { JiraFollows } from '../components/JiraFollows'
+import { JiraNotifyModal } from '../components/JiraNotifyModal'
 import { Avatar, Priority, StatusPill, TypeBadge } from '../components/JiraBits'
 import { SideSlot } from '../components/Shell'
 import { ErrorBanner, Icon, NavLabel, Spinner } from '../components/ui'
@@ -28,6 +29,9 @@ export function JiraPage() {
   const [group, setGroup] = useState<'all' | 'todo' | 'doing' | 'done'>('all')
   const [sort, setSort] = useState<'updated' | 'pri'>('updated')
   const [bell, setBell] = useState(false)
+  const [notifyCfg, setNotifyCfg] = useState(false)
+  const wantNotify = useStore((s) => s.openJiraNotify)
+  useEffect(() => { if (wantNotify) { setNotifyCfg(true); setState({ openJiraNotify: false }) } }, [wantNotify])
   const [notify, setNotify] = useState(notifyEnabled)
   const search = useRef<HTMLInputElement>(null)
   // Phím "/" nhảy vào ô tìm (bỏ qua khi đang gõ ở ô khác)
@@ -194,9 +198,11 @@ export function JiraPage() {
                   <label className="flex items-center justify-between gap-2">Thông báo hệ thống
                     <button className="jr-switch" role="switch" aria-checked={notify} onClick={() => { const v = !notify; setNotify(v); try { localStorage.setItem('notify', v ? '1' : '0') } catch { /* bỏ qua */ } }} />
                   </label>
+                  <button className="btn sm ghost self-start" onClick={() => { setBell(false); setNotifyCfg(true) }}>Chọn loại thông báo…</button>
                 </div>
               </div>
             )}
+            {notifyCfg && <JiraNotifyModal onClose={() => setNotifyCfg(false)} onSaved={news.reload} />}
           </div>
         </div>
         {hasAcc && (

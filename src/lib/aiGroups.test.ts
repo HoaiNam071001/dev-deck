@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'vitest'
+import { busyFirst, groupByCwd } from './aiGroups'
+import type { AiRunningItem } from '../types'
+
+const mk = (id: string, cwd: string, state: 'busy' | 'idle', guess = false): AiRunningItem =>
+  ({ id, source: 'claude', pid: 1, via: 'proc', cwd, repoPath: cwd, repo: 'r', branch: 'main', session: id, state, guess, startedAt: null, lastActive: null })
+
+describe('groupByCwd', () => {
+  it('gom cùng thư mục, bỏ qua kiểu gạch và hoa thường, không gộp thư mục anh em', () => {
+    const gs = groupByCwd([mk('a', 'C:\\x\\goerp-web', 'idle'), mk('b', 'c:/x/goerp-web/', 'busy', true), mk('c', 'C:\\x\\goerp-web-2', 'idle')])
+    expect(gs).toHaveLength(2)
+    expect(gs[0].items.map((i) => i.id)).toEqual(['a', 'b'])
+    expect(gs[0].busy).toBe(1)
+    expect(gs[0].guess).toBe(true)
+  })
+  it('busyFirst đưa nhóm đang trả lời lên đầu, giữ thứ tự cũ trong từng loại', () => {
+    const gs = busyFirst(groupByCwd([mk('a', '/a', 'idle'), mk('b', '/b', 'busy'), mk('c', '/c', 'idle')]))
+    expect(gs.map((g) => g.items[0].id)).toEqual(['b', 'a', 'c'])
+  })
+})

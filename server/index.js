@@ -188,6 +188,14 @@ async function api(req, res, url) {
       if (!(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { error: 'Cần application/json' })
       return json(res, 200, jira.follow(await readBody(req)))
     }
+    if (url.pathname === '/api/jira/notify') {
+      if (req.method === 'GET') return json(res, 200, jira.notify())
+      if (req.method !== 'PUT') return json(res, 405, { error: 'Chỉ nhận GET / PUT' })
+      if (!(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { error: 'Cần application/json' })
+      const r = jira.notify(await readBody(req))
+      gitActions.audit({ action: 'jira.notify.save', params: { mine: r.notify.mine.on, pinned: r.notify.pinned.on } })
+      return json(res, 200, r)
+    }
     if (url.pathname === '/api/jira/new') return json(res, 200, await jira.whatsNew())
     if (url.pathname === '/api/jira/pin' || url.pathname === '/api/jira/seen') {
       if (req.method !== 'POST') return json(res, 405, { error: 'Chỉ nhận POST' })

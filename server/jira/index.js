@@ -14,8 +14,8 @@ async function addAccount(input) {
   const email = String(input.email || '').trim()
   if (kind === 'cloud' && !email) throw new Error('Jira Cloud cần email')
   const name = String(input.name || '').trim() || 'Jira · ' + new URL(baseUrl).host
-  const { user } = await client.whoami({ baseUrl, kind, email, token })
-  return store.add({ name, baseUrl, kind, email, token, user })
+  const { user, userId } = await client.whoami({ baseUrl, kind, email, token })
+  return store.add({ name, baseUrl, kind, email, token, user, userId })
 }
 const removeAccount = (id) => store.remove(id)
 async function testAccount(id) { return { ok: true, ...(await client.whoami(store.get(id))) } }
@@ -70,8 +70,9 @@ async function whatsNew() {
   const extra = await byKeys(pins.filter((k) => !have.has(k)))
   const items = [...m.items, ...extra].slice(0, 50)
   const via = new Map()
-  const scope = new Map() // KEY → loại sự kiện được báo (chỉ ticket không phải của tôi / đã ghim)
-  const own = new Set([...items.map((i) => i.key)])
+  const scope = new Map() // KEY → loại sự kiện được báo (chỉ ticket không phải của tôi / đã ghim; hai nguồn đó dùng luật 13f)
+  const mineKeys = new Set(m.items.map((i) => i.key))
+  const cfg = watch.notifyConfig()
   for (const f of follows) {
     try {
       const acc = store.get(f.account)
@@ -79,15 +80,19 @@ async function whatsNew() {
       for (const i of list) {
         if (!via.has(i.key)) via.set(i.key, [])
         via.get(i.key).push(f.label)
-        if (!own.has(i.key)) scope.set(i.key, new Set([...(scope.get(i.key) || []), ...(f.events || watch.KINDS)]))
+        if (!mineKeys.has(i.key) && !pins.includes(i.key)) scope.set(i.key, new Set([...(scope.get(i.key) || []), ...(f.events || watch.KINDS)]))
         if (!items.some((x) => x.key === i.key)) items.push({ ...i, accountId: acc.id })
       }
     } catch (e) { errors.push({ accountId: f.account, name: 'Theo dõi “' + f.label + '”', error: e.message }) }
   }
   const capped = items.slice(0, 150)
   const ev = new Map(watch.compare(capped).map((e) => [e.key, e.events]))
+  // Sự kiện hiện ra nếu qua luật của ít nhất một nguồn: của tôi / đã ghim (13f) hoặc nhóm theo dõi (tick loại).
+  const visible = (i) => (ev.get(i.key) || []).filter((e) => (mineKeys.has(i.key) && watch.passes(e, cfg.mine)) || (pins.includes(i.key) && watch.passes(e, cfg.pinned)) || (scope.get(i.key)?.has(e.kind) ?? false))
+  // Thay đổi bị lọc hết: tiến mốc đã xem để khi bật lại không báo dồn thay đổi cũ.
+  watch.markSeen(capped.filter((i) => (ev.get(i.key) || []).length && !visible(i).length))
   return {
-    items: capped.map((i) => ({ issue: i, pinned: pins.includes(i.key), via: via.get(i.key) || [], events: (ev.get(i.key) || []).filter((e) => !scope.has(i.key) || scope.get(i.key).has(e.kind)) })),
+    items: capped.map((i) => ({ issue: i, pinned: pins.includes(i.key), via: via.get(i.key) || [], events: visible(i) })),
     follows: follows.map((f) => ({ id: f.id, label: f.label, jql: f.jql, account: f.account, events: f.events || watch.KINDS })),
     errors,
   }
@@ -191,4 +196,6 @@ async function act(input) {
 
 const pin = ({ key, on }) => ({ pinned: watch.pin(String(key || ''), on === true) })
 
-module.exports = { worktime, users, follow, transitionsOf, act, setWrite, links, whatsNew, seen, pin, accounts, addAccount, removeAccount, testAccount, issues }
+const notify = (input) => ({ notify: input === undefined ? watch.notifyConfig() : watch.setNotify(input) })
+
+module.exports = { notify, worktime, users, follow, transitionsOf, act, setWrite, links, whatsNew, seen, pin, accounts, addAccount, removeAccount, testAccount, issues }

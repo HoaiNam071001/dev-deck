@@ -21,8 +21,8 @@ function get(id) {
   if (!a) throw new Error('Không có account Jira này')
   return { ...a, token: unseal(a.token) }
 }
-function add({ name, baseUrl, kind, email, token, user }) {
-  const a = { id: crypto.randomUUID(), name, baseUrl, kind, email: email || '', user: user || '', hint: token.slice(-4), token: seal(token) }
+function add({ name, baseUrl, kind, email, token, user, userId }) {
+  const a = { id: crypto.randomUUID(), name, baseUrl, kind, email: email || '', user: user || '', userId: userId || '', hint: token.slice(-4), token: seal(token) }
   writeAll([...readAll(), a])
   return pub(a)
 }

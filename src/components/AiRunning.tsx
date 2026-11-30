@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { api, useLoad } from '../api'
 import { relTime } from '../lib/format'
 import { PROVIDERS, providerOf } from '../lib/usage'
+import { busyFirst, groupByCwd, type AiGroup } from '../lib/aiGroups'
 import { navigate } from '../lib/router'
 import { setState } from '../lib/store'
 import type { AiRunningItem, Job } from '../types'
@@ -84,18 +86,52 @@ function Row({ it, compact, jobs }: { it: AiRunningItem; compact?: boolean; jobs
   )
 }
 
+function GroupBlock({ g, compact, allJobs }: { g: AiGroup; compact?: boolean; allJobs: Job[] }) {
+  // Tổng quan: mặc định thu gọn, bấm số phiên để mở; trang AI mở sẵn.
+  const [open, setOpen] = useState(!compact)
+  if (g.items.length === 1) return <Row it={g.items[0]} compact={compact} jobs={compact ? undefined : jobsOf(g.items[0], allJobs)} />
+  const first = g.items[0]
+  const openRepo = () => { if (first.repoPath) { setState({ selected: first.repoPath }); navigate('/git') } }
+  const jobs = compact ? [] : jobsOf(first, allJobs)
+  return (
+    <div className="ai-grp">
+      <div className={'ai-run ai-grp-h' + (compact ? ' compact' : '')}>
+        <button className="ai-logo ai-logo-n ai-tg" aria-expanded={open} title={open ? 'Thu gọn' : 'Xem từng phiên'} onClick={() => setOpen(!open)}>{g.items.length}</button>
+        <div className="min-w-0">
+          <div className="truncate">
+            {first.repoPath ? <button className="ai-nm" title="Mở repo ở trang Git" onClick={openRepo}>{first.repo}</button> : <span>{first.repo || '(ngoài repo)'}</span>}{' '}
+            <Chip tone="muted">{g.items.length} phiên</Chip>{' '}
+            {g.guess && <Chip tone="behind" title="Nhiều phiên cùng thư mục: bận / rảnh là đoán từ log">đoán trạng thái</Chip>}
+          </div>
+          <div className="truncate font-mono text-[11.5px] text-fg-mute" title={first.cwd}>{first.branch || '(không rõ nhánh)'}{compact ? '' : ' · ' + first.cwd}</div>
+          {jobs.length > 0 && <div className="ai-jobs">{jobs.map((j) => <JobChip key={j.pid} j={j} />)}</div>}
+        </div>
+        {g.busy ? <span className="ai-st"><i className="ai-pulse" />Đang trả lời{g.busy < g.items.length ? ` ${g.busy}/${g.items.length}` : ''}</span> : <span className="ai-st text-fg-mute"><i className="ai-idle" />Đều rảnh</span>}
+      </div>
+      {open && g.items.map((it) => (
+        <div key={it.id} className="ai-sub">
+          <Logo source={it.source} />
+          <span>{label(it.source)}</span>
+          <State it={it} />
+          {!compact && <span className="font-mono text-[12px] text-fg-mute">{it.startedAt ? uptime(it.startedAt) : '—'} · {it.pid || '—'}</span>}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /** Panel "AI đang chạy": đầu trang AI (đầy đủ) và Tổng quan (gọn). Chỉ theo dõi, không có thao tác dừng. */
 export function AiRunning({ compact, onMore }: { compact?: boolean; onMore?: () => void }) {
   const { data, error } = useLoad(api.aiRunning, [], POLL_MS, 'aiRunning')
   const jobsData = useLoad(async () => (compact ? null : api.jobs()), [compact], POLL_MS, 'aiRunningJobs').data
   const allJobs = jobsData?.jobs ?? []
   const list = data?.running ?? []
-  // Tổng quan chỉ hiện COMPACT_MAX phiên, ưu tiên đang trả lời (sort ổn định nên giữ thứ tự cũ trong từng nhóm); trang AI hiện hết.
-  const ordered = compact ? [...list].sort((a, b) => Number(b.state === 'busy') - Number(a.state === 'busy')) : list
-  const shown = compact ? ordered.slice(0, COMPACT_MAX) : ordered
-  const rest = compact ? ordered.slice(COMPACT_MAX) : []
+  // Gom theo thư mục. Tổng quan chỉ hiện COMPACT_MAX nhóm, nhóm đang trả lời lên trước; trang AI hiện hết.
+  const groups = compact ? busyFirst(groupByCwd(list)) : groupByCwd(list)
+  const shown = compact ? groups.slice(0, COMPACT_MAX) : groups
+  const rest = compact ? groups.slice(COMPACT_MAX) : []
   const hidden = rest.length
-  const hiddenBusy = rest.filter((x) => x.state === 'busy').length
+  const hiddenBusy = rest.filter((g) => g.busy > 0).length
   const counts = PROVIDERS.map((p) => ({ p, n: list.filter((x) => x.source === p.id).length })).filter((c) => c.n)
   return (
     <section className="panel" aria-label="AI đang chạy">
@@ -109,10 +145,10 @@ export function AiRunning({ compact, onMore }: { compact?: boolean; onMore?: () 
       {!compact && list.length > 0 && (
         <div className="ai-run ai-head"><span /><span>Repo · nguồn</span><span>Nhánh · thư mục đang đứng</span><span>Trạng thái</span><span title="Từ lúc mở CLI trong terminal">Đã mở</span><span>PID</span></div>
       )}
-      {shown.map((it) => <Row key={it.id} it={it} compact={compact} jobs={compact ? undefined : jobsOf(it, allJobs)} />)}
+      {shown.map((g) => <GroupBlock key={g.key} g={g} compact={compact} allJobs={allJobs} />)}
       {hidden > 0 && (
         <button className="ai-more" onClick={onMore} disabled={!onMore}>
-          Còn {hidden} phiên nữa{hiddenBusy ? ` (${hiddenBusy} đang trả lời)` : ' (đều đang rảnh)'} · xem tất cả →
+          Còn {hidden} thư mục nữa{hiddenBusy ? ` (${hiddenBusy} đang trả lời)` : ' (đều đang rảnh)'} · xem tất cả →
         </button>
       )}
       {data && !list.length && <div className="px-3.5 py-4 text-center text-[12.5px] text-fg-mute">Không có AI nào đang chạy. Mở <span className="font-mono">claude</span>, <span className="font-mono">codex</span>… trong terminal là thấy ở đây.</div>}

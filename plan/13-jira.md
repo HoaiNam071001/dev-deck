@@ -66,11 +66,11 @@ Mục tiêu: bật/tắt thông báo cho ticket của chính mình và chỉnh l
 - Lọc chi tiết: (1) comment chỉ khi có nhắc @tôi (tùy chọn); (2) chỉ báo khi đổi sang trạng thái chọn trước (vd Done, In Review).
 
 Việc cần làm:
-- [ ] Server: mở rộng `server/jira/watch.js` để áp bộ lọc theo nguồn trước khi tạo sự kiện; cấu hình lưu ở `data/jira-watch.json`; validate (loại sự kiện hợp lệ, tên trạng thái ≤ 50 ký tự, tối đa ~20 trạng thái); ghi `data/audit.log`
-- [ ] Server: nhận diện mention `@tôi` trong comment (Cloud ADF node `mention` theo accountId; DC `[~username]`); ticket mốc `seen` vẫn cập nhật dù sự kiện bị lọc để không báo lại khi bật
-- [ ] API: `GET/PUT /api/jira/notify` (types + api.ts)
-- [ ] Giao diện: panel cấu hình mở từ chuông ở header Jira (và lệnh trong CommandPalette): mỗi nguồn một hàng công tắc + tick loại + ô "chỉ khi sang trạng thái…" + tick "chỉ comment nhắc tôi"
-- [ ] Test: lọc theo nguồn / loại / trạng thái đích / mention; sự kiện bị lọc không vào hộp tin và badge; bật lại không báo dồn thay đổi cũ
+- [x] Server: mở rộng `server/jira/watch.js` để áp bộ lọc theo nguồn trước khi tạo sự kiện; cấu hình lưu ở `data/jira-watch.json`; validate (loại sự kiện hợp lệ, tên trạng thái ≤ 50 ký tự, tối đa ~20 trạng thái); ghi `data/audit.log`
+- [x] Server: nhận diện mention `@tôi` trong comment (Cloud ADF node `mention` theo accountId; DC `[~username]`); ticket mốc `seen` vẫn cập nhật dù sự kiện bị lọc để không báo lại khi bật
+- [x] API: `GET/PUT /api/jira/notify` (types + api.ts)
+- [x] Giao diện: panel cấu hình mở từ chuông ở header Jira (và lệnh trong CommandPalette): mỗi nguồn một hàng công tắc + tick loại + ô "chỉ khi sang trạng thái…" + tick "chỉ comment nhắc tôi" *(đã làm ở bảng chuông; chưa có lệnh trong CommandPalette)*
+- [x] Test: lọc theo nguồn / loại / trạng thái đích / mention; sự kiện bị lọc không vào hộp tin và badge; bật lại không báo dồn thay đổi cũ
 - [ ] Kiểm bằng mắt, thử mention trên Jira Cloud và Data Center thật
 
 Rủi ro: mention ADF khác DC; "bật lại không báo dồn" cần mốc seen vẫn tiến khi lọc.

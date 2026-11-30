@@ -7,6 +7,15 @@ export interface ReleaseNote { version: string; date: string; title: string; ite
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.13.0',
+    date: '2026-11-30',
+    title: 'Gom phiên AI theo thư mục, chọn loại thông báo Jira',
+    items: [
+      { tag: 'new', text: 'AI đang chạy: các phiên cùng thư mục gộp thành một khối (repo, nhánh, số phiên, trạng thái chung). Ở Tổng quan khối mặc định thu gọn, bấm số phiên để xem từng phiên.' },
+      { tag: 'new', text: 'Jira: chọn loại thay đổi được báo riêng cho Việc của tôi và Đã ghim (trạng thái, comment, người nhận, ưu tiên, sprint), chỉ báo comment khi có người nhắc tôi, chỉ báo khi ticket sang trạng thái chọn trước. Mở từ chuông ở trang Jira hoặc bảng lệnh.' },
+    ],
+  },
+  {
     version: '2.12.0',
     date: '2026-11-30',
     title: 'Xem AI và job đang chạy, token chi tiết dạng biểu đồ',

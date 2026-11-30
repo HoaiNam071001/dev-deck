@@ -8,6 +8,31 @@ const acc = { baseUrl: 'https://x.atlassian.net' }
 const n = normalize(acc, { key: 'ABC-1', fields: { summary: 's', status: { name: 'In Progress', statusCategory: { key: 'indeterminate' } }, assignee: { displayName: 'A' }, customfield_10020: [{ name: 'S1', state: 'closed' }, { name: 'S2', state: 'active' }], description: 'plain' } })
 assert.strictEqual(n.category, 'doing'); assert.strictEqual(n.sprint, 'S2'); assert.strictEqual(n.url, 'https://x.atlassian.net/browse/ABC-1'); assert.strictEqual(n.description, 'plain')
 assert.ok(!JSON.stringify(n).includes('token'))
+// 13f: mention + luật thông báo
+const { mentionsMe } = require('./client')
+const adf = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'mention', attrs: { id: 'acc-1', text: '@Tôi' } }, { type: 'text', text: ' xem giúp' }] }] }
+assert.ok(mentionsMe({ kind: 'cloud', userId: 'acc-1' }, adf)); assert.ok(!mentionsMe({ kind: 'cloud', userId: 'acc-2' }, adf))
+assert.ok(mentionsMe({ kind: 'server', userId: 'nam' }, 'ok [~Nam] nhé')); assert.ok(!mentionsMe({ kind: 'server', userId: 'nam' }, 'ok [~nam2]'))
+assert.ok(mentionsMe({ kind: 'server', user: 'Hoài Nam' }, 'cc @Hoài Nam')) // account cũ chưa có userId
+{
+  process.env.DEVDECK_DATA = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'jw-'))
+  const w = require('./watch')
+  const rule = (o) => ({ on: true, kinds: w.KINDS, onlyMention: false, toStatuses: [], ...o })
+  assert.ok(w.passes({ kind: 'comment' }, rule()))
+  assert.ok(!w.passes({ kind: 'comment' }, rule({ on: false })))
+  assert.ok(!w.passes({ kind: 'sprint' }, rule({ kinds: ['status'] })))
+  assert.ok(!w.passes({ kind: 'comment', mention: false }, rule({ onlyMention: true })) && w.passes({ kind: 'comment', mention: true }, rule({ onlyMention: true })))
+  assert.ok(w.passes({ kind: 'status', to: 'done' }, rule({ toStatuses: ['Done'] })) && !w.passes({ kind: 'status', to: 'In Progress' }, rule({ toStatuses: ['Done'] })))
+  assert.ok(w.passes({ kind: 'priority' }, rule({ toStatuses: ['Done'] }))) // luật trạng thái chỉ áp cho sự kiện trạng thái
+  assert.deepStrictEqual(w.notifyConfig().mine, rule()) // mặc định: báo hết
+  assert.strictEqual(w.setNotify({ mine: { on: false, kinds: ['status', 'bad'], toStatuses: ['Done', 'Done'] } }).mine.kinds.length, 1)
+  assert.deepStrictEqual(w.notifyConfig().mine.toStatuses, ['Done']); assert.strictEqual(w.notifyConfig().mine.on, false)
+  assert.throws(() => w.setNotify({ mine: { toStatuses: ['x'.repeat(51)] } }))
+  assert.throws(() => w.setNotify({ pinned: { toStatuses: Array.from({ length: 21 }, (_, i) => 's' + i) } }))
+  const prev = { status: 'To Do', assignee: '', priority: '', sprint: '', lastComment: '1' }
+  const ev = w.diff(prev, { status: 'Done', assignee: '', priority: '', sprint: '', comments: [{ id: '1', mine: false, author: 'A', body: 'x' }, { id: '2', mine: false, mentionsMe: true, author: 'A', body: 'y' }] })
+  assert.ok(ev.find((e) => e.kind === 'status').to === 'Done' && ev.find((e) => e.kind === 'comment').mention === true)
+}
 console.log('jira: ok')
 
 // Fetch giả: Cloud (v3 + Basic, ADF) và Data Center (v2 + Bearer)

@@ -33,6 +33,17 @@ function adfText(n) {
   return ['paragraph', 'heading', 'listItem', 'codeBlock', 'blockquote'].includes(n.type) ? inner + '\n' : inner
 }
 
+/** Comment có nhắc tôi không. Cloud: node ADF `mention` theo accountId; DC: `[~username]`. Account cũ chưa lưu id thì so `@Tên hiển thị`. */
+function mentionsMe(acc, body) {
+  const id = acc.userId
+  const text = adfText(body)
+  if (acc.kind === 'cloud') {
+    const walk = (n) => !!n && typeof n === 'object' && ((n.type === 'mention' && !!id && n.attrs?.id === id) || (n.content || []).some(walk))
+    if (id && walk(body)) return true
+  } else if (id && text.toLowerCase().includes('[~' + id.toLowerCase() + ']')) return true
+  return !id && !!acc.user && text.includes('@' + acc.user)
+}
+
 const CATEGORY = { new: 'todo', indeterminate: 'doing', done: 'done' }
 /** Chuẩn hóa một issue (cả hai bản API) về dạng chung cho giao diện. */
 function normalize(acc, i) {
@@ -52,13 +63,13 @@ function normalize(acc, i) {
     description: desc.slice(0, 4000),
     url: `${acc.baseUrl}/browse/${i.key}`,
     updated: f.updated || '',
-    comments: (f.comment?.comments || []).slice(-20).map((c) => ({ id: String(c.id), author: c.author?.displayName || '', mine: !!acc.user && c.author?.displayName === acc.user, body: adfText(c.body).trim().slice(0, 200) })),
+    comments: (f.comment?.comments || []).slice(-20).map((c) => ({ id: String(c.id), author: c.author?.displayName || '', mine: !!acc.user && c.author?.displayName === acc.user, mentionsMe: mentionsMe(acc, c.body), body: adfText(c.body).trim().slice(0, 200) })),
   }
 }
 
 async function whoami(acc) {
   const me = await get(acc, '/myself')
-  return { user: me.displayName || me.name || me.emailAddress || '' }
+  return { user: me.displayName || me.name || me.emailAddress || '', userId: me.accountId || me.name || me.key || '' }
 }
 async function projectKeys(acc) {
   const p = await get(acc, '/project')
@@ -92,4 +103,4 @@ async function findUsers(acc, q) {
 }
 const jqlOfUser = (acc, id) => `assignee = "${String(id).replace(/["\\]/g, '')}" AND statusCategory != Done ORDER BY updated DESC`
 
-module.exports = { findUsers, jqlOfUser, transitions, transition, comment, worklog, rich, extractKeys, adfText, normalize, whoami, projectKeys, search, KEY_RE }
+module.exports = { mentionsMe, findUsers, jqlOfUser, transitions, transition, comment, worklog, rich, extractKeys, adfText, normalize, whoami, projectKeys, search, KEY_RE }

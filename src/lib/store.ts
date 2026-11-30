@@ -16,6 +16,7 @@ interface State {
   remoteUnread: number
   jiraUnread: number
   openAiNotify: boolean // palette xin mở panel Thông báo ở trang AI
+  openJiraNotify: boolean // palette xin mở cấu hình thông báo ở trang Jira
   /** MR / PR đang chờ tôi review (không tính draft) và số đã quá ngưỡng đỏ */
   reviewQueue: { waiting: number; late: number }
   /** MR / PR của tôi + chờ tôi review từ lần poll Remotes gần nhất (Tổng quan đọc, không gọi mạng thêm) */
@@ -37,7 +38,7 @@ const loadPinned = (): string[] => {
   try { const v = JSON.parse(localStorage.getItem('git.pinned') || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [] } catch { return [] }
 }
 
-let state: State = { repos: [], scannedAt: null, scanMs: null, scanning: false, attention: 0, remoteUnread: 0, jiraUnread: 0, openAiNotify: false, reviewQueue: { waiting: 0, late: 0 }, crs: [], selected: null, rev: 0, palette: false, toasts: [], pinned: loadPinned(), pending: null, wantTab: null, openRemote: null }
+let state: State = { repos: [], scannedAt: null, scanMs: null, scanning: false, attention: 0, remoteUnread: 0, jiraUnread: 0, openAiNotify: false, openJiraNotify: false, reviewQueue: { waiting: 0, late: 0 }, crs: [], selected: null, rev: 0, palette: false, toasts: [], pinned: loadPinned(), pending: null, wantTab: null, openRemote: null }
 const subs = new Set<() => void>()
 
 export const getState = () => state

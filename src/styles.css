@@ -478,3 +478,15 @@ dialog.modal::backdrop { background: rgba(8,9,10,.6); }
 .ai-job:hover { background: rgba(163,177,198,.2); color: var(--fg); }
 .ai-job .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ai-job-k { padding: 1px 5px; border-radius: 3px; font-size: 10px; font-weight: 600; letter-spacing: .02em; flex: none; }
+/* Nhóm phiên cùng thư mục */
+.ai-grp { border-bottom: 1px solid var(--line); }
+.ai-grp:last-child { border-bottom: 0; }
+.ai-grp .ai-grp-h { grid-template-columns: 30px minmax(0, 1fr) auto; border-bottom: 0; padding-bottom: 4px; }
+.ai-logo-n { background: var(--line); color: var(--fg); }
+.ai-sub { display: flex; align-items: center; gap: 10px; padding: 3px 14px 3px 54px; font-size: 12px; }
+.ai-sub:last-child { padding-bottom: 9px; }
+.ai-sub .ai-logo { width: 18px; height: 18px; border-radius: 5px; font-size: 10px; }
+.ai-sub .ai-st { margin-left: auto; }
+.ai-tg { border: 0; cursor: pointer; }
+.ai-tg:hover { background: var(--primary); color: #fff; }
+.ai-tg[aria-expanded="false"] { box-shadow: 0 0 0 1px var(--line) inset; }

@@ -31,6 +31,7 @@ function Palette() {
       cmd('git', 'Mở Git', MOD + '3', () => navigate('/git')),
       cmd('jobs', 'Mở Job (tiến trình đang chạy)', MOD + '4', () => navigate('/jobs')),
       cmd('jira', 'Mở Jira (ticket của tôi, có gì mới)', MOD + '6', () => navigate('/jira')),
+      cmd('jira-notify', 'Thông báo Jira (loại thay đổi nào được báo)', undefined, () => { setState({ openJiraNotify: true }); navigate('/jira') }),
       cmd('remotes', 'Mở Remotes (MR / PR trên GitLab, GitHub)', MOD + '5', () => navigate('/remotes')),
       cmd('rescan', 'Quét lại repo', MOD + 'R', () => { setState({ pending: 'rescan' }); navigate('/git') }),
       cmd('fetchAll', 'Fetch tất cả repo', undefined, () => { setState({ pending: 'fetchAll' }); navigate('/git') }),

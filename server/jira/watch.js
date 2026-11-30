@@ -7,8 +7,38 @@ const FILE = path.join(process.env.DEVDECK_DATA || path.join(__dirname, '..', '.
 const KEY = /^[A-Z][A-Z0-9]+-\d+$/
 const MAX_PINS = 50
 
+// 13f: cấu hình thông báo riêng cho "Việc của tôi" và "Đã ghim" (nhóm theo dõi dùng tick events của 13e).
+const MAX_STATUSES = 20
+const SOURCES = ['mine', 'pinned']
+function normRule(r, strict) {
+  const x = r && typeof r === 'object' ? r : {}
+  const kinds = Array.isArray(x.kinds) ? KINDS.filter((k) => x.kinds.includes(k)) : KINDS
+  const raw = Array.isArray(x.toStatuses) ? x.toStatuses.map((t) => String(t).trim()).filter(Boolean) : []
+  if (strict && raw.some((t) => t.length > 50)) throw new Error('Tên trạng thái tối đa 50 ký tự')
+  if (strict && raw.length > MAX_STATUSES) throw new Error('Tối đa ' + MAX_STATUSES + ' trạng thái')
+  return { on: x.on !== false, kinds, onlyMention: x.onlyMention === true, toStatuses: [...new Set(raw.map((t) => t.slice(0, 50)))].slice(0, MAX_STATUSES) }
+}
+function normNotify(n, strict) {
+  const o = n && typeof n === 'object' ? n : {}
+  return { mine: normRule(o.mine, strict), pinned: normRule(o.pinned, strict) }
+}
+const notifyConfig = () => read().notify
+function setNotify(input) {
+  const d = read()
+  d.notify = normNotify(input, true)
+  write(d)
+  return d.notify
+}
+/** Sự kiện có qua được luật của một nguồn không (tắt nguồn / loại / chỉ comment nhắc tôi / chỉ sang trạng thái chọn trước). */
+function passes(ev, rule) {
+  if (!rule.on || !rule.kinds.includes(ev.kind)) return false
+  if (ev.kind === 'comment' && rule.onlyMention && !ev.mention) return false
+  if (ev.kind === 'status' && rule.toStatuses.length && !rule.toStatuses.some((t) => t.toLowerCase() === String(ev.to || '').toLowerCase())) return false
+  return true
+}
+
 function read() {
-  try { const d = JSON.parse(fs.readFileSync(FILE, 'utf8')); return { follows: Array.isArray(d.follows) ? d.follows.filter((f) => f && f.id && f.jql && f.account) : [], pinned: Array.isArray(d.pinned) ? d.pinned.filter((k) => KEY.test(k)) : [], seen: d.seen && typeof d.seen === 'object' ? d.seen : {} } } catch { return { follows: [], pinned: [], seen: {} } }
+  try { const d = JSON.parse(fs.readFileSync(FILE, 'utf8')); return { follows: Array.isArray(d.follows) ? d.follows.filter((f) => f && f.id && f.jql && f.account) : [], pinned: Array.isArray(d.pinned) ? d.pinned.filter((k) => KEY.test(k)) : [], seen: d.seen && typeof d.seen === 'object' ? d.seen : {}, notify: normNotify(d.notify) } } catch { return { follows: [], pinned: [], seen: {}, notify: normNotify() } }
 }
 function write(d) { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(d, null, 2)) }
 
@@ -29,13 +59,13 @@ const snapshot = (i) => ({ status: i.status, assignee: i.assignee, priority: i.p
 /** Sự kiện = khác biệt giữa mốc đã xem và hiện tại. Comment mới của chính mình bị bỏ. */
 function diff(prev, issue) {
   const ev = []
-  if (prev.status !== issue.status) ev.push({ kind: 'status', text: `${prev.status} → ${issue.status}` })
+  if (prev.status !== issue.status) ev.push({ kind: 'status', to: issue.status, text: `${prev.status} → ${issue.status}` })
   if (prev.assignee !== issue.assignee) ev.push({ kind: 'assignee', text: `${prev.assignee || 'Chưa giao'} → ${issue.assignee || 'Chưa giao'}` })
   if (prev.priority !== issue.priority) ev.push({ kind: 'priority', text: `${prev.priority || '—'} → ${issue.priority || '—'}` })
   if (prev.sprint !== issue.sprint) ev.push({ kind: 'sprint', text: `${prev.sprint || '—'} → ${issue.sprint || '—'}` })
   const at = prev.lastComment ? issue.comments.findIndex((c) => c.id === prev.lastComment) : -1
   const fresh = prev.lastComment && at < 0 ? issue.comments : issue.comments.slice(at + 1)
-  for (const c of prev.lastComment === undefined ? [] : fresh) if (!c.mine) ev.push({ kind: 'comment', text: `${c.author}: “${c.body.split('\n')[0].slice(0, 120)}”` })
+  for (const c of prev.lastComment === undefined ? [] : fresh) if (!c.mine) ev.push({ kind: 'comment', mention: !!c.mentionsMe, text: `${c.author}: “${c.body.split('\n')[0].slice(0, 120)}”` })
   return ev
 }
 
@@ -80,4 +110,4 @@ function addFollow({ account, label, jql, events }) {
 }
 function removeFollow(id) { const d = read(); d.follows = d.follows.filter((f) => f.id !== id); write(d); return d.follows }
 
-module.exports = { KINDS, follows, addFollow, removeFollow, pin, pinned, compare, markSeen, diff, snapshot }
+module.exports = { SOURCES, notifyConfig, setNotify, passes, KINDS, follows, addFollow, removeFollow, pin, pinned, compare, markSeen, diff, snapshot }
