@@ -490,3 +490,27 @@ dialog.modal::backdrop { background: rgba(8,9,10,.6); }
 .ai-tg { border: 0; cursor: pointer; }
 .ai-tg:hover { background: var(--primary); color: #fff; }
 .ai-tg[aria-expanded="false"] { box-shadow: 0 0 0 1px var(--line) inset; }
+
+/* Git: repo ghim nổi màu vàng (cả danh sách lẫn lưới) + chế độ lưới */
+:root { --pin: #F5C451; --pin-soft: rgba(245,196,81,.10); --pin-line: rgba(245,196,81,.45); }
+.rp-pin { background: linear-gradient(90deg, var(--pin-soft), transparent 70%); box-shadow: inset 3px 0 0 var(--pin); }
+.rp-pin:hover { background: linear-gradient(90deg, rgba(245,196,81,.15), var(--surface) 70%); }
+.rp-pin.rp-on { background: var(--selected); box-shadow: inset 3px 0 0 var(--pin); }
+.pinm { color: var(--pin); font-size: 12px; filter: drop-shadow(0 0 4px rgba(245,196,81,.5)); }
+.grp-pin { color: var(--pin); }
+.repo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); grid-auto-rows: max-content; gap: 12px; align-content: start; padding: 12px 14px 18px; }
+.repo-grid .grp-l { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 8px 2px 0; font-size: 10.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--fg-mute); }
+.repo-grid .grp-l::after { content: ""; flex: 1; height: 1px; background: var(--line, var(--border)); }
+.repo-grid .empty { grid-column: 1 / -1; }
+.rcard { display: flex; flex-direction: column; min-width: 0; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); transition: border-color .12s, background .12s, box-shadow .12s; }
+.rcard:hover { border-color: var(--border-strong); background: var(--raised); }
+.rcard.on { border-color: var(--primary); background: var(--selected); box-shadow: 0 0 0 1px var(--primary), 0 6px 18px -8px rgba(0,0,0,.6); }
+.rcard.pin { border-color: var(--pin-line); background: linear-gradient(180deg, var(--pin-soft), var(--surface) 55%); box-shadow: inset 0 2px 0 var(--pin); }
+.rcard.pin:hover { border-color: var(--pin); }
+.rcard.pin.on { border-color: var(--primary); background: var(--selected); box-shadow: inset 0 2px 0 var(--pin), 0 0 0 1px var(--primary), 0 6px 18px -8px rgba(0,0,0,.6); }
+.rcard.broken { border-style: dashed; background: transparent; }
+.rcard .qa { display: flex; gap: 2px; opacity: 0; transition: opacity .12s; }
+.rcard:hover .qa, .rcard.on .qa, .rcard:focus-within .qa { opacity: 1; }
+.rcard .qa .icon-btn { width: 26px; height: 26px; }
+.rcard .qa .icon-btn.hot { color: var(--ahead); }
+.rcard .qa .icon-btn.hot.dn { color: var(--behind); }

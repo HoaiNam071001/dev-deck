@@ -78,6 +78,7 @@ export function GitPage() {
   const [q, setQ] = usePersisted('git.q', '', (v) => typeof v === 'string')
   const [filter, setFilter] = usePersisted<Filter>('git.filter', 'all', (v) => ['all', 'dirty', 'sync', 'clean'].includes(v as string))
   const [sort, setSort] = usePersisted<Sort>('git.sort', 'name', (v) => ['name', 'recent', 'changes'].includes(v as string))
+  const [view, setView] = usePersisted<'list' | 'grid'>('git.view', 'list', (v) => v === 'list' || v === 'grid')
   const [rootFilter, setRootFilter] = usePersisted<string>('git.root', '', (v) => typeof v === 'string')
   const [tab, setTab] = usePersisted<Tab>('git.tab', 'changes', (v) => ['changes', 'stash', 'worktree', 'branches', 'commits', 'remotes', 'scripts'].includes(v as string))
   useEffect(() => { if (wantTab) { setTab(wantTab as Tab); setState({ wantTab: null }) } }, [wantTab]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -234,6 +235,11 @@ export function GitPage() {
               <Icon name="search" size={12} />
               <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Lọc repo…" aria-label="Lọc repo" className="!h-auto min-w-0 flex-1 !border-0 !bg-transparent !p-0 outline-none" />
             </label>
+            <div className="seg" role="group" aria-label="Kiểu hiển thị">
+              {([['list', 'Danh sách'], ['grid', 'Lưới']] as const).map(([id, t]) => (
+                <button key={id} type="button" aria-pressed={view === id} className={view === id ? 'on' : ''} title={t} aria-label={t} style={{ padding: '0 7px' }} onClick={() => setView(id)}><Icon name={id} size={13} /></button>
+              ))}
+            </div>
             <button className="icon-btn sm" style={{ border: '1px solid var(--border-strong)' }} aria-label="Sắp xếp" title={'Sắp xếp theo ' + sortLabel + ' (bấm để đổi)'}
               onClick={() => setSort(SORTS[(SORTS.findIndex((s) => s.id === sort) + 1) % SORTS.length].id)}><Icon name="sort" size={13} /></button>
             <span className="relative flex"><button className="icon-btn sm" style={{ border: '1px solid var(--border-strong)' }} aria-label="Thao tác hàng loạt" title="Thao tác hàng loạt" aria-haspopup="menu" aria-expanded={bulkMenu} onClick={() => setBulkMenu((v) => !v)}><Icon name="dots" size={13} /></button>
@@ -250,7 +256,7 @@ export function GitPage() {
             <button className="icon-btn sm" style={{ border: '1px solid var(--border-strong)' }} aria-label="Tạo repo mới" title="Tạo repo mới" disabled={!roots.length} onClick={() => setDialog('new')}><Icon name="plus" size={13} /></button>
           </div>
           {repos.error && <ErrorBanner className="m-3" onRetry={repos.reload}>Lỗi: {repos.error}</ErrorBanner>}
-          <RepoList repos={shown} selected={selected} pinned={pinned} menu={menu} setMenu={setMenu} empty={empty} onDelete={setDeleting} ticks={ticks ?? undefined} onTick={tick} sortLabel={sortLabel}
+          <RepoList layout={view} repos={shown} selected={selected} pinned={pinned} menu={menu} setMenu={setMenu} empty={empty} onDelete={setDeleting} ticks={ticks ?? undefined} onTick={tick} sortLabel={sortLabel}
             onPick={(p) => { setState({ selected: p }) }} />
         </section>
 
