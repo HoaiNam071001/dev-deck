@@ -9,10 +9,15 @@ export const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: '2.12.0',
     date: '2026-11-30',
-    title: 'Xem AI nào đang chạy trên máy',
+    title: 'Xem AI và job đang chạy, token chi tiết dạng biểu đồ',
     items: [
       { tag: 'new', text: 'Trang AI có tab "Đang chạy": thấy Claude, Codex, Gemini nào đang mở, ở repo và nhánh nào, đang trả lời hay đang rảnh. Chỉ theo dõi, không dừng được tiến trình.' },
       { tag: 'new', text: 'Tổng quan: panel gọn "AI đang chạy" kèm nút mở trang AI.' },
+      { tag: 'new', text: 'Tab "Đang chạy": dưới mỗi phiên AI hiện các job (test, dev server, build) đang chạy trong repo đó; bấm để mở tab Job.' },
+      { tag: 'new', text: 'Thanh bên trái: mục AI có số phiên đang trả lời.' },
+      { tag: 'new', text: 'Tab Chi tiết của trang AI hiện dạng biểu đồ cột ngang cho dễ nhìn, có nút chuyển về dạng bảng.' },
+      { tag: 'new', text: 'Remotes: chi tiết MR / PR có dòng thời gian (comment chung, push, đổi reviewer / nhãn, merge), người được giao, nhãn, milestone; ô comment gợi ý @mention.' },
+      { tag: 'improve', text: 'Remotes: tab Repositories có kiểu Lưới; menu chuột phải không còn bị cắt mất ở mép khung.' },
     ],
   },
   {

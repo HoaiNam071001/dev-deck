@@ -38,6 +38,19 @@ function threadsOf(discussions) {
   return out
 }
 
+/** Dòng hoạt động ngoài thread: comment chung và ghi chú hệ thống (push commit, đổi reviewer, merge…), cũ → mới. */
+function activityOf(discussions) {
+  const out = []
+  for (const d of discussions) {
+    for (const n of d.notes || []) {
+      if (!n.system && n.resolvable) continue // thuộc thread review
+      if (!n.body) continue
+      out.push({ kind: n.system ? 'event' : 'comment', at: n.created_at, author: person(n.author), body: String(n.body), url: null })
+    }
+  }
+  return out.sort((a, b) => String(a.at).localeCompare(String(b.at)))
+}
+
 async function discussions(acc, project, iid, pages) {
   let all = []
   for (let page = 1; page <= pages; page++) {
@@ -265,6 +278,8 @@ async function detail(acc, ref) {
   }
   return {
     ...cr, description: String(m.description || ''), threadList: threads, checks, failedJobs,
+    activity: activityOf(dis),
+    meta: { assignees: (m.assignees || []).map(person), labels: (m.labels || []).map((name) => ({ name: String(name), color: null })), milestone: m.milestone?.title || null },
     approvedBy: ap?.by || [], mergeStatus: m.detailed_merge_status || m.merge_status || '',
     pipelineUrl: m.head_pipeline?.web_url || null,
   }

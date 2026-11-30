@@ -4,7 +4,6 @@ import { JiraTags } from '../components/JiraChip'
 import { RemoteAccountModal } from '../components/RemoteAccountModal'
 import { RemoteBranches } from '../components/RemoteBranches'
 import { RemoteRepos } from '../components/RemoteRepos'
-import { RemoteQueue } from '../components/RemoteQueue'
 import { RemotePipelines } from '../components/RemotePipelines'
 import { DetailDock, useDockMode } from '../components/DetailDock'
 import { RemoteDetailModal } from '../components/RemoteDetail'
@@ -21,8 +20,8 @@ import type { ChangeRequest, CrScope, CrState } from '../types'
 
 const SCOPES: CrScope[] = ['mine', 'review', 'assigned', 'all']
 const STATES: CrState[] = ['opened', 'merged', 'closed']
-type Tab = 'mr' | 'queue' | 'branches' | 'pipelines' | 'repos'
-const TABS: Tab[] = ['mr', 'queue', 'branches', 'pipelines', 'repos']
+type Tab = 'mr' | 'repos' | 'branches' | 'pipelines'
+const TABS: Tab[] = ['mr', 'repos', 'branches', 'pipelines']
 const isStrArr = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string')
 /** Số MR hiển thị tối đa của một nhóm trước khi bấm "Xem thêm". */
 const GROUP_LIMIT = 8
@@ -324,9 +323,8 @@ export function RemotesPage() {
           </div>
         )}
 
-        {hasAccounts && <div className="self-start"><Segmented<Tab> label="Chế độ xem" value={tab} onChange={setTab} options={[{ id: 'mr', label: 'MR / PR', count: stats.open }, { id: 'queue', label: 'Hàng đợi review', count: stats.review }, { id: 'branches', label: 'Branches' }, { id: 'pipelines', label: 'Pipelines' }, { id: 'repos', label: 'Repositories' }]} /></div>}
+        {hasAccounts && <div className="self-start"><Segmented<Tab> label="Chế độ xem" value={tab} onChange={setTab} options={[{ id: 'mr', label: 'MR / PR', count: stats.open }, { id: 'repos', label: 'Repositories' }, { id: 'branches', label: 'Branches' }, { id: 'pipelines', label: 'Pipelines' }]} /></div>}
 
-        {hasAccounts && tab === 'queue' && <RemoteQueue account={effective} refreshMs={rms} />}
 
         {hasAccounts && tab === 'branches' && <RemoteBranches projects={projects} accounts={accs} />}
 

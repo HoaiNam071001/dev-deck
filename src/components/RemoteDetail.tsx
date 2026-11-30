@@ -1,22 +1,23 @@
 import { JiraChips } from './JiraChip'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { api, useLoad } from '../api'
 import { relTime } from '../lib/format'
 import { toast } from '../lib/store'
 import { useBranchTokens } from '../lib/useBranchTokens'
 import { ShortNum } from './ShortNum'
-import type { ChangeRequest, ReviewThread } from '../types'
+import type { ActivityItem, ChangeRequest, RemotePerson, ReviewThread } from '../types'
 import { CollapsibleMarkdown, Markdown } from './Markdown'
 import { DockButtons, type DockMode } from './DetailDock'
+import { MentionTextarea } from './MentionTextarea'
 import { Modal } from './Modal'
 import { ciTone, copyCrLink, CR_WORD, crRef, PROVIDER_LABEL, ProviderTag, safeUrl } from './RemoteBits'
 import { Chip, ErrorBanner, Icon, Segmented, Spinner } from './ui'
 
-type ThreadFilter = 'open' | 'resolved' | 'all'
+type ThreadFilter = 'open' | 'resolved' | 'all' | 'timeline'
 
 /** Nút thao tác trên một thread (chỉ hiện khi account bật "cho phép ghi"): resolve / mở lại, trả lời. */
 type ActFn = (action: 'resolve' | 'unresolve' | 'reply', threadId: string, body?: string) => Promise<boolean>
-function ThreadActions({ t, onAct }: { t: ReviewThread; onAct: ActFn }) {
+function ThreadActions({ t, onAct, people }: { t: ReviewThread; onAct: ActFn; people: RemotePerson[] }) {
   const [replying, setReplying] = useState(false)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -30,7 +31,7 @@ function ThreadActions({ t, onAct }: { t: ReviewThread; onAct: ActFn }) {
     <div className="flex flex-col gap-2 border-t border-line px-3 py-2">
       {replying ? (
         <>
-          <textarea className="min-h-[72px] w-full" aria-label="Nội dung trả lời" placeholder="Nội dung trả lời (gửi lên remote ngay, không sửa được từ đây)" value={text} onChange={(e) => setText(e.target.value)} />
+          <MentionTextarea className="min-h-[72px] w-full" aria-label="Nội dung trả lời" placeholder="Nội dung trả lời (gõ @ để mention; gửi lên remote ngay, không sửa được từ đây)" value={text} onChange={setText} people={people} />
           <div className="flex justify-end gap-1.5">
             <button className="btn sm" disabled={busy} onClick={() => { setReplying(false); setText('') }}>Hủy</button>
             <button className="btn sm primary" disabled={busy || !text.trim()} onClick={() => void run('reply', text)}>{busy ? 'Đang gửi…' : 'Gửi trả lời'}</button>
@@ -46,7 +47,7 @@ function ThreadActions({ t, onAct }: { t: ReviewThread; onAct: ActFn }) {
   )
 }
 
-function Thread({ t, provider, onAct }: { t: ReviewThread; provider: ChangeRequest['provider']; onAct?: ActFn }) {
+function Thread({ t, provider, onAct, people }: { t: ReviewThread; provider: ChangeRequest['provider']; onAct?: ActFn; people: RemotePerson[] }) {
   return (
     <div className={'overflow-hidden rounded-[10px] border bg-surface ' + (t.resolved ? 'border-border opacity-80' : 'border-behind/45')}>
       <div className="flex flex-wrap items-center gap-2 border-b border-border bg-surface-2 px-3 py-2">
@@ -65,9 +66,35 @@ function Thread({ t, provider, onAct }: { t: ReviewThread; provider: ChangeReque
           </div>
         </div>
       ))}
-      {onAct && <ThreadActions t={t} onAct={onAct} />}
+      {onAct && <ThreadActions t={t} onAct={onAct} people={people} />}
     </div>
   )
+}
+
+/** Dòng thời gian như trang MR / PR: comment chung, sự kiện và thread review xen kẽ theo thời gian (cũ → mới). */
+function Timeline({ threads, activity, provider, onAct, people }: { threads: ReviewThread[]; activity: ActivityItem[]; provider: ChangeRequest['provider']; onAct?: ActFn; people: RemotePerson[] }) {
+  const items = useMemo(() => {
+    const all: { at: string; node: React.ReactNode }[] = []
+    for (const t of threads) all.push({ at: t.comments[0]?.createdAt ?? '', node: <Thread key={'t' + t.id} t={t} provider={provider} onAct={onAct} people={people} /> })
+    activity.forEach((a, i) => all.push({ at: a.at, node: a.kind === 'comment'
+      ? (
+        <div key={'a' + i} className="flex gap-2.5 rounded-[10px] border border-border bg-surface px-3 py-2.5">
+          <span className="flex size-[22px] flex-none items-center justify-center rounded-full bg-raised text-[10px] font-semibold uppercase">{a.author.name.slice(0, 1)}</span>
+          <div className="min-w-0 flex-1">
+            <div className="text-[12px]"><b className="font-semibold">{a.author.name}</b>{a.author.username && <span className="text-fg-mute"> @{a.author.username}</span>} <span className="text-fg-mute">· {relTime(a.at)}</span>
+              {safeUrl(a.url) && <> · <a className="text-ahead hover:underline" href={safeUrl(a.url)} target="_blank" rel="noopener noreferrer">mở trên {PROVIDER_LABEL[provider]}</a></>}</div>
+            <div className="mt-1"><CollapsibleMarkdown text={a.body} /></div>
+          </div>
+        </div>)
+      : (
+        <div key={'a' + i} className="flex items-start gap-2 px-1 text-[12px] text-fg-mute">
+          <span className="mt-[7px] size-1.5 flex-none rounded-full bg-fg-mute" aria-hidden="true" />
+          <div className="min-w-0"><b className="font-semibold text-fg-soft">{a.author.name}</b> <span className="[&_p]:inline [&_p]:m-0"><Markdown text={a.body} /></span> <span title={a.at}>· {relTime(a.at)}</span></div>
+        </div>) }))
+    return all.sort((x, y) => String(x.at).localeCompare(String(y.at)))
+  }, [threads, activity, provider, onAct, people])
+  if (!items.length) return <div className="banner">Chưa có hoạt động nào.</div>
+  return <>{items.map((i) => i.node)}</>
 }
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
@@ -157,8 +184,14 @@ export function RemoteDetailModal({ cr, onClose, dock }: { cr: ChangeRequest; on
   const cur = full ?? cr
   const threads = full?.threadList ?? []
   const open = threads.filter((t) => !t.resolved)
-  const shown = filter === 'open' ? open : filter === 'resolved' ? threads.filter((t) => t.resolved) : threads
+  const shown = filter === 'timeline' ? [] : filter === 'open' ? open : filter === 'resolved' ? threads.filter((t) => t.resolved) : threads
   const url = safeUrl(cr.url)
+  // Người có thể mention: tác giả, reviewer và những ai đã comment (bỏ trùng, bỏ người không có username)
+  const people = useMemo(() => {
+    const m = new Map<string, RemotePerson>()
+    for (const p of [cur.author, ...cur.reviewers, ...threads.flatMap((t) => t.comments.map((c) => c.author))]) if (p?.username && !m.has(p.username)) m.set(p.username, p)
+    return [...m.values()]
+  }, [cur, threads])
 
   const title = (
       <h2 id="cr-title" className="flex min-w-0 items-center gap-2">
@@ -195,13 +228,14 @@ export function RemoteDetailModal({ cr, onClose, dock }: { cr: ChangeRequest; on
           <section className="flex min-w-0 flex-col gap-2.5" aria-label="Thread review">
             <div className="flex items-center gap-2">
               <Segmented<ThreadFilter> label="Lọc thread" value={filter} onChange={setFilter} options={[
-                { id: 'open', label: 'Chưa resolve', count: open.length }, { id: 'resolved', label: 'Đã resolve', count: threads.length - open.length }, { id: 'all', label: 'Tất cả', count: threads.length },
+                { id: 'open', label: 'Chưa resolve', count: open.length }, { id: 'resolved', label: 'Đã resolve', count: threads.length - open.length }, { id: 'all', label: 'Tất cả', count: threads.length }, { id: 'timeline', label: 'Dòng thời gian' },
               ]} />
             </div>
             {d.loading && !full && <Spinner label="Đang tải thread…" />}
             {d.error && <ErrorBanner onRetry={d.reload}>Không tải được chi tiết: {d.error}</ErrorBanner>}
-            {full && !shown.length && <div className="banner">{filter === 'open' ? (threads.length ? 'Không còn thread nào chưa resolve.' : 'Chưa có thread review nào.') : 'Không có thread nào.'}</div>}
-            {shown.map((t) => <Thread key={t.id} t={t} provider={cr.provider} onAct={canWrite ? act : undefined} />)}
+            {full && filter === 'timeline' && <Timeline threads={threads} activity={full.activity ?? []} provider={cr.provider} onAct={canWrite ? act : undefined} people={people} />}
+            {full && filter !== 'timeline' && !shown.length && <div className="banner">{filter === 'open' ? (threads.length ? 'Không còn thread nào chưa resolve.' : 'Chưa có thread review nào.') : 'Không có thread nào.'}</div>}
+            {shown.map((t) => <Thread key={t.id} t={t} provider={cr.provider} onAct={canWrite ? act : undefined} people={people} />)}
           </section>
 
           <aside className="flex min-w-0 flex-col gap-3" aria-label="Trạng thái">
@@ -210,6 +244,15 @@ export function RemoteDetailModal({ cr, onClose, dock }: { cr: ChangeRequest; on
                 <div className="py-1 text-[13px] font-semibold">Trạng thái {CR_WORD[cr.provider]}</div>
                 {full?.mergeStatus && <Row label="Merge"><span className="mono text-[11.5px] text-fg-soft">{full.mergeStatus}</span></Row>}
                 {cr.draft && <Row label="Loại"><Chip tone="muted">Draft</Chip></Row>}
+              </div>
+            )}
+
+            {full?.meta && (full.meta.assignees.length > 0 || full.meta.labels.length > 0 || full.meta.milestone) && (
+              <div className="rounded-[10px] border border-border bg-surface px-3.5 py-2">
+                <div className="py-1 text-[13px] font-semibold">Thông tin</div>
+                {full.meta.assignees.length > 0 && <Row label="Assignee"><span className="text-right">{full.meta.assignees.map((a) => a.name).join(', ')}</span></Row>}
+                {full.meta.milestone && <Row label="Milestone"><span>{full.meta.milestone}</span></Row>}
+                {full.meta.labels.length > 0 && <div className="flex flex-wrap gap-1.5 border-t border-line py-1.5">{full.meta.labels.map((l) => <Chip key={l.name} tone="muted" title={l.name}>{l.name}</Chip>)}</div>}
               </div>
             )}
 

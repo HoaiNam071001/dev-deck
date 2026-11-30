@@ -219,9 +219,14 @@ export interface ChangeRequest {
 }
 export interface ReviewComment { author: RemotePerson; body: string; createdAt: string; url: string | null }
 export interface ReviewThread { id: string; resolved: boolean; outdated: boolean; path: string | null; line: number | null; comments: ReviewComment[] }
+/** Mục trên dòng thời gian ngoài thread review: comment chung hoặc sự kiện (push commit, đổi reviewer / nhãn, merge…) */
+export interface ActivityItem { kind: 'comment' | 'event'; at: string; author: RemotePerson; body: string; url: string | null }
+export interface CrMeta { assignees: RemotePerson[]; labels: { name: string; color: string | null }[]; milestone: string | null }
 export interface ChangeRequestDetail extends ChangeRequest {
   description: string
   threadList: ReviewThread[]
+  activity: ActivityItem[]
+  meta: CrMeta
   checks: { name: string; status: CiState | 'none' }[]
   /** Job lỗi kèm đoạn cuối log (chỉ GitLab) */
   failedJobs?: { id: string; name: string; stage: string; url: string | null; reason: string; log: string | null }[]

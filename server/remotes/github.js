@@ -151,11 +151,57 @@ function checkOf(n) {
   return { name: n.context, status: ROLLUP[n.state] || 'none' }
 }
 
+const REVIEW_WORD = { APPROVED: 'đã approve', CHANGES_REQUESTED: 'yêu cầu chỉnh sửa', COMMENTED: 'đã nhận xét', DISMISSED: 'bị bỏ qua', PENDING: 'đang soạn' }
+/** Timeline của PR → dòng hoạt động chuẩn hóa (comment chung, review, push commit, đổi nhãn / reviewer, merge…). */
+function activityOf(nodes) {
+  const ev = (n, text) => ({ kind: 'event', at: n.createdAt, author: person(n.actor), body: text, url: null })
+  const out = []
+  for (const n of nodes || []) {
+    if (!n) continue
+    switch (n.__typename) {
+      case 'IssueComment': out.push({ kind: 'comment', at: n.createdAt, author: person(n.author), body: String(n.body || ''), url: n.url || null }); break
+      case 'PullRequestReview': if (n.state !== 'PENDING') out.push({ kind: n.body ? 'comment' : 'event', at: n.submittedAt, author: person(n.author), body: (n.body ? '**' + (REVIEW_WORD[n.state] || n.state) + '**\n\n' + n.body : REVIEW_WORD[n.state] || n.state), url: n.url || null }); break
+      case 'PullRequestCommit': out.push({ kind: 'event', at: n.commit?.committedDate, author: person(n.commit?.author?.user), body: 'đã thêm commit `' + String(n.commit?.oid || '').slice(0, 8) + '` ' + (n.commit?.messageHeadline || ''), url: null }); break
+      case 'AssignedEvent': out.push(ev(n, 'đã giao cho @' + (n.assignee?.login || '?'))); break
+      case 'UnassignedEvent': out.push(ev(n, 'đã bỏ giao @' + (n.assignee?.login || '?'))); break
+      case 'LabeledEvent': out.push(ev(n, 'đã thêm nhãn `' + (n.label?.name || '?') + '`')); break
+      case 'UnlabeledEvent': out.push(ev(n, 'đã bỏ nhãn `' + (n.label?.name || '?') + '`')); break
+      case 'ReviewRequestedEvent': out.push(ev(n, 'đã yêu cầu review từ ' + (n.requestedReviewer?.login ? '@' + n.requestedReviewer.login : n.requestedReviewer?.name || '?'))); break
+      case 'ReadyForReviewEvent': out.push(ev(n, 'đã đánh dấu sẵn sàng review')); break
+      case 'ConvertToDraftEvent': out.push(ev(n, 'đã chuyển về draft')); break
+      case 'HeadRefForcePushedEvent': out.push(ev(n, 'đã force-push nhánh nguồn')); break
+      case 'MergedEvent': out.push(ev(n, 'đã merge')); break
+      case 'ClosedEvent': out.push(ev(n, 'đã đóng')); break
+      case 'ReopenedEvent': out.push(ev(n, 'đã mở lại')); break
+    }
+  }
+  return out.filter((x) => x.at).sort((a, b) => String(a.at).localeCompare(String(b.at)))
+}
+
 async function detail(acc, ref) {
   const [owner, name, number] = ref
   const d = await gql(acc, `query($owner: String!, $name: String!, $number: Int!) {
     repository(owner: $owner, name: $name) { pullRequest(number: $number) {
       ${PR_FIELDS} body
+      assignees(first: 10) { nodes { login name } }
+      labels(first: 20) { nodes { name color } }
+      milestone { title }
+      activity: timelineItems(first: 100, itemTypes: [ISSUE_COMMENT, PULL_REQUEST_COMMIT, ASSIGNED_EVENT, UNASSIGNED_EVENT, LABELED_EVENT, UNLABELED_EVENT, REVIEW_REQUESTED_EVENT, READY_FOR_REVIEW_EVENT, CONVERT_TO_DRAFT_EVENT, HEAD_REF_FORCE_PUSHED_EVENT, MERGED_EVENT, CLOSED_EVENT, REOPENED_EVENT, PULL_REQUEST_REVIEW]) { nodes { __typename
+        ... on IssueComment { author { login ... on User { name } } body createdAt url }
+        ... on PullRequestCommit { commit { oid messageHeadline committedDate author { user { login name } } } }
+        ... on AssignedEvent { createdAt actor { login } assignee { ... on User { login } } }
+        ... on UnassignedEvent { createdAt actor { login } assignee { ... on User { login } } }
+        ... on LabeledEvent { createdAt actor { login } label { name } }
+        ... on UnlabeledEvent { createdAt actor { login } label { name } }
+        ... on ReviewRequestedEvent { createdAt actor { login } requestedReviewer { ... on User { login } ... on Team { name } } }
+        ... on ReadyForReviewEvent { createdAt actor { login } }
+        ... on ConvertToDraftEvent { createdAt actor { login } }
+        ... on HeadRefForcePushedEvent { createdAt actor { login } }
+        ... on MergedEvent { createdAt actor { login } }
+        ... on ClosedEvent { createdAt actor { login } }
+        ... on ReopenedEvent { createdAt actor { login } }
+        ... on PullRequestReview { state body submittedAt url author { login ... on User { name } } }
+      } }
       latestOpinionatedReviews(first: 30) { nodes { state author { login ... on User { name } } } }
       reviewThreads(first: 100) { nodes { id isResolved isOutdated path line originalLine comments(first: 50) { nodes { author { login ... on User { name } } body createdAt url } } } }
       commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 50) { nodes { __typename ... on CheckRun { name status conclusion } ... on StatusContext { context state } } } } } } }
@@ -170,6 +216,8 @@ async function detail(acc, ref) {
   const roll = p.commits?.nodes?.[0]?.commit?.statusCheckRollup
   return {
     ...cr, description: String(p.body || ''), threadList: threads,
+    activity: activityOf(p.activity?.nodes),
+    meta: { assignees: (p.assignees?.nodes || []).filter(Boolean).map(person), labels: (p.labels?.nodes || []).filter(Boolean).map((l) => ({ name: l.name, color: l.color ? '#' + l.color : null })), milestone: p.milestone?.title || null },
     checks: (roll?.contexts?.nodes || []).filter(Boolean).map(checkOf),
     approvedBy: (p.latestOpinionatedReviews?.nodes || []).filter((r) => r.state === 'APPROVED').map((r) => person(r.author).name),
     mergeStatus: p.mergeable || '', pipelineUrl: null,
