@@ -3,7 +3,7 @@ import type { ChangeRequest, RepoSummary } from '../types'
 import { isDirty, isOut } from './repo'
 
 /** `onOpen`: bấm vào thông báo thì làm việc này (vd mở MR / PR liên quan) rồi đóng toast. */
-export interface Toast { id: number; kind: 'ok' | 'err'; title: string; detail?: string; onOpen?: () => void }
+export interface Toast { id: number; kind: 'ok' | 'err'; level?: 'info' | 'ok' | 'warn' | 'err'; tab?: string; title: string; detail?: string; onOpen?: () => void; at?: number }
 
 interface State {
   repos: RepoSummary[]
@@ -66,8 +66,8 @@ export const unpinRepo = (p: string) => setPinned(state.pinned.filter((x) => x !
 let tid = 0
 export function toast(t: Omit<Toast, 'id'>) {
   const id = ++tid
-  setState({ toasts: [...state.toasts.slice(-3), { ...t, id }] })
-  setTimeout(() => dismissToast(id), t.kind === 'err' ? 8000 : 4000)
+  // Tự tắt do component Toasts quản (có tạm dừng khi rê chuột); ở đây chỉ giữ tối đa 20 cái
+  setState({ toasts: [...state.toasts.slice(-19), { ...t, id, at: Date.now() }] })
 }
 export const dismissToast = (id: number) => setState({ toasts: state.toasts.filter((t) => t.id !== id) })
 export const openPalette = (open = true) => setState({ palette: open })

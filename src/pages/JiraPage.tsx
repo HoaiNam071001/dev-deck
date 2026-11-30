@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, useLoad } from '../api'
 import { ticketKey } from '../lib/jiraKey'
 import { forgetNotified } from '../lib/jiraWatch'
-import { notifyEnabled } from '../lib/platform'
+import { setSettingsOpen } from '../lib/notices'
 import { setState, toast, useStore } from '../lib/store'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { JiraAccountModal } from '../components/JiraAccountModal'
@@ -32,7 +32,6 @@ export function JiraPage() {
   const [notifyCfg, setNotifyCfg] = useState(false)
   const wantNotify = useStore((s) => s.openJiraNotify)
   useEffect(() => { if (wantNotify) { setNotifyCfg(true); setState({ openJiraNotify: false }) } }, [wantNotify])
-  const [notify, setNotify] = useState(notifyEnabled)
   const search = useRef<HTMLInputElement>(null)
   // Phím "/" nhảy vào ô tìm (bỏ qua khi đang gõ ở ô khác)
   useEffect(() => {
@@ -195,9 +194,7 @@ export function JiraPage() {
                 ))}
                 {!unseen.length && <span className="px-3 py-2.5 text-[12.5px] text-fg-mute">Không có gì mới.</span>}
                 <div className="flex flex-col gap-2 px-3 py-2.5 text-[12px]">
-                  <label className="flex items-center justify-between gap-2">Thông báo hệ thống
-                    <button className="jr-switch" role="switch" aria-checked={notify} onClick={() => { const v = !notify; setNotify(v); try { localStorage.setItem('notify', v ? '1' : '0') } catch { /* bỏ qua */ } }} />
-                  </label>
+                  <button className="btn sm ghost self-start" onClick={() => { setBell(false); setSettingsOpen(true) }}>Cài đặt thông báo…</button>
                   <button className="btn sm ghost self-start" onClick={() => { setBell(false); setNotifyCfg(true) }}>Chọn loại thông báo…</button>
                 </div>
               </div>

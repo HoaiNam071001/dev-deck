@@ -22,30 +22,33 @@ Hiện trạng (đã đọc code):
 ## Việc cần làm
 
 ### 17a. Lõi: kiểu thông báo + toast mới
-- [ ] `lib/notices.ts`: kiểu `Notice { id, tab, level, title, detail, at, key?, onOpen target }`, hàm `notify(...)` duy nhất: ghi vào lịch sử, quyết định toast / hệ điều hành / badge theo cài đặt (17c). Hàm thuần có test (gộp cùng nguồn trong vài phút, cắt 200 mục / 7 ngày, tính số chưa đọc và "có lỗi").
-- [ ] `toast()` hiện tại giữ chữ ký cũ (`kind: 'ok' | 'err'`) để ~60 chỗ gọi không phải sửa; thêm `level`, `tab`, `action` tùy chọn. Việc thông báo từ bộ theo dõi nền chuyển sang `notify()`.
-- [ ] `Toasts.tsx` + `styles.css`: thanh màu bên trái theo mức, nhãn tab + giờ, nút "Mở" / "Bỏ qua", thanh đếm ngược (tạm dừng khi rê chuột), lỗi không tự tắt, tối đa 3 + dòng "+N nữa" mở hộp thông báo. Nội dung từ Jira / MR / log luôn render dạng chữ (không HTML).
-- [ ] Gán mức đúng cho từng nguồn: AI xong = thành công; Jira đổi = thông tin; Remotes: pipeline lỗi / conflict = lỗi, review trễ hạn = cảnh báo, còn lại thông tin; Job xong = thành công / lỗi; Git: chỉ việc chạy lâu.
-- [ ] Job / Script và Git toast có `onOpen` (mở tab Job / repo liên quan).
+- [x] `lib/notices.ts`: kiểu `Notice { id, tab, level, title, detail, at, key?, onOpen target }`, hàm `notify(...)` duy nhất: ghi vào lịch sử, quyết định toast / hệ điều hành / badge theo cài đặt (17c). Hàm thuần có test (gộp cùng nguồn trong vài phút, cắt 200 mục / 7 ngày, tính số chưa đọc và "có lỗi").
+- [x] `toast()` hiện tại giữ chữ ký cũ (`kind: 'ok' | 'err'`) để ~60 chỗ gọi không phải sửa; thêm `level`, `tab`, `action` tùy chọn. Việc thông báo từ bộ theo dõi nền chuyển sang `notify()`.
+- [x] `Toasts.tsx` + `styles.css`: thanh màu bên trái theo mức, nhãn tab + giờ, nút "Mở" / "Bỏ qua", thanh đếm ngược (tạm dừng khi rê chuột), lỗi không tự tắt, tối đa 3 + dòng "+N nữa" mở hộp thông báo. Nội dung từ Jira / MR / log luôn render dạng chữ (không HTML).
+- [x] Gán mức đúng cho từng nguồn: AI xong = thành công; Jira đổi = thông tin; Remotes: pipeline lỗi / conflict = lỗi, review trễ hạn = cảnh báo, còn lại thông tin; Job xong = thành công / lỗi; Git: chỉ việc chạy lâu.
+- [x] Job / Script và Git toast có `onOpen` (mở tab Job / repo liên quan).
 
 ### 17b. Hộp thông báo
-- [ ] Chuông ở thanh tiêu đề (`Shell.tsx`) với số chưa đọc; cam, đỏ nếu có lỗi chưa đọc. Phím `Ctrl+Shift+N` mở / đóng, `Esc` đóng; thêm vào bảng lệnh.
-- [ ] Hộp: lọc Tất cả / AI / Jira / Remotes / Job / Git (kèm số chưa đọc), nhóm Hôm nay / Hôm qua / Trước đó, bấm dòng = mở nơi liên quan + đánh dấu đã đọc, "Đọc hết", "Xóa hết", trạng thái trống.
-- [ ] Lưu lịch sử ở localStorage, bọc try / catch (chế độ riêng tư / bị chặn thì chỉ giữ trong bộ nhớ).
+- [x] Chuông ở thanh tiêu đề (`Shell.tsx`) với số chưa đọc; cam, đỏ nếu có lỗi chưa đọc. Phím `Ctrl+Shift+N` mở / đóng, `Esc` đóng; thêm vào bảng lệnh.
+- [x] Hộp: lọc Tất cả / AI / Jira / Remotes / Job / Git (kèm số chưa đọc), nhóm Hôm nay / Hôm qua / Trước đó, bấm dòng = mở nơi liên quan + đánh dấu đã đọc, "Đọc hết", "Xóa hết", trạng thái trống.
+- [x] Lưu lịch sử ở localStorage, bọc try / catch (chế độ riêng tư / bị chặn thì chỉ giữ trong bộ nhớ).
 
 ### 17c. Cài đặt thông báo (gom một chỗ)
-- [ ] Ma trận tab × (toast, hệ điều hành, badge) + "Không làm phiền" theo khung giờ + "chỉ báo hệ điều hành khi cửa sổ không được xem" + âm báo (chỉ cảnh báo / lỗi). Chỗ đặt: nút "Cài đặt thông báo" ở chân hộp thông báo và ở Tổng quan (thay công tắc `notify` chung; giá trị cũ `notify = 0` đọc thành "tắt hệ điều hành cho mọi tab" để không bật lại ngoài ý muốn).
-- [ ] "Loại sự kiện…" mở lại hộp cấu hình AI (`AiNotifyPanel`) và Jira (`JiraNotifyModal`) hiện có, không viết lại phần đó. Remotes và Job chưa có loại sự kiện riêng: nút ẩn, để mục "Sau" bên dưới.
-- [ ] Không làm phiền chặn toast + hệ điều hành + âm; badge và lịch sử vẫn cập nhật.
+- [x] Ma trận tab × (toast, hệ điều hành, badge) + "Không làm phiền" theo khung giờ + "chỉ báo hệ điều hành khi cửa sổ không được xem" + âm báo (chỉ cảnh báo / lỗi). Chỗ đặt: nút "Cài đặt thông báo" ở chân hộp thông báo và ở Tổng quan (thay công tắc `notify` chung; giá trị cũ `notify = 0` đọc thành "tắt hệ điều hành cho mọi tab" để không bật lại ngoài ý muốn).
+- [x] "Loại sự kiện…" mở lại hộp cấu hình AI (`AiNotifyPanel`) và Jira (`JiraNotifyModal`) hiện có, không viết lại phần đó. Remotes và Job chưa có loại sự kiện riêng: nút ẩn, để mục "Sau" bên dưới.
+- [x] Không làm phiền chặn toast + hệ điều hành + âm; badge và lịch sử vẫn cập nhật.
 
 ### 17d. Hệ điều hành + badge
-- [ ] `systemNotify` nhận tiêu đề dạng `Tab · Việc`, nội dung tối đa 3 dòng, tiền tố ⚠ cho lỗi; giữ giới hạn cắt 120 / 300 ký tự và chỉ hiện khi cửa sổ không focus (`electron/main.cjs`). Nút hành động (Mở / Bỏ qua) chỉ khi Electron hỗ trợ; macOS dùng bấm vào thân như hiện nay.
-- [ ] Badge: dùng chung một hàm tính (chấm xanh / số cam / số đỏ) cho `Shell.tsx`; thêm cho AI (chấm khi có phiên đang trả lời, số khi có lượt vừa xong chưa xem) và Job (chấm khi có job chạy, số đỏ khi job lỗi chưa xem). Con số tổng cho khay hệ thống (`setAttention`) dùng cùng nguồn.
-- [ ] Ô "Cần xử lý" ở Tổng quan (`lib/inbox.ts`) không đổi hành vi; chỉ kiểm không trùng số với badge.
+- [x] `systemNotify` nhận tiêu đề dạng `Tab · Việc`, nội dung tối đa 3 dòng, tiền tố ⚠ cho lỗi; giữ giới hạn cắt 120 / 300 ký tự và chỉ hiện khi cửa sổ không focus (`electron/main.cjs`). Nút hành động (Mở / Bỏ qua) chỉ khi Electron hỗ trợ; macOS dùng bấm vào thân như hiện nay.
+- [x] Badge: dùng chung một hàm tính (chấm xanh / số cam / số đỏ) cho `Shell.tsx`; thêm cho AI (chấm khi có phiên đang trả lời, số khi có lượt vừa xong chưa xem) và Job (chấm khi có job chạy, số đỏ khi job lỗi chưa xem). Con số tổng cho khay hệ thống (`setAttention`) dùng cùng nguồn.
+- [x] Ô "Cần xử lý" ở Tổng quan (`lib/inbox.ts`) không đổi hành vi; chỉ kiểm không trùng số với badge.
+
+
+> Ghi chú làm: Job / Git toast mở được trang liên quan (Git chỉ cho push/pull lỗi). Badge AI / Job tính từ lịch sử (số cam/đỏ, chấm xanh khi đang chạy); badge Jira / Remotes giữ nguồn cũ. Ô "Loại sự kiện…" chỉ có ở AI và Jira. Nút hành động hệ điều hành chưa làm (mục Sau).
 
 ### 17e. Hoàn tất
-- [ ] Cập nhật `design/README.md` (thêm dòng `Notifications.html`).
-- [ ] Ghi chú phát hành khi phát hành bản kế.
+- [x] Cập nhật `design/README.md` (thêm dòng `Notifications.html`).
+- [x] Ghi chú phát hành (mục 2.14.0 trong `src/releaseNotes.ts`, chưa phát hành).
 - [ ] Kiểm bằng mắt từng tab (AI xong, Jira đổi, pipeline lỗi, script lỗi, fetch nhiều repo) cả khi cửa sổ không focus.
 
 ### Sau (chưa làm)

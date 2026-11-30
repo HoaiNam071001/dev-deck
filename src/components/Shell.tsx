@@ -9,6 +9,8 @@ import { markRemotesRead, openRemoteCr } from '../lib/remoteWatch'
 import { CommandPalette } from './CommandPalette'
 import { ReleaseNotesModal } from './ReleaseNotesModal'
 import { Toasts } from './Toasts'
+import { BellButton, NotifyCenter } from './NotifyCenter'
+import { markTabRead, openTarget, centerOpen, setCenterOpen, unreadSummary, useNotices, useNotifySettings } from '../lib/notices'
 import { Icon, Spinner } from './ui'
 
 /** Đồng bộ số repo cần chú ý lên khay hệ thống và nhận lệnh từ khay. */
@@ -19,6 +21,7 @@ function useDesktopSync() {
   useEffect(() => { bridge()?.setReviewWaiting?.(waiting) }, [waiting])
   useEffect(() => bridge()?.onCommand?.((cmd) => {
     if (cmd === 'rescan') { setState({ pending: 'rescan' }); navigate('/git') }
+    else if (cmd.startsWith('open:/') || cmd.startsWith('open:remote:')) openTarget(cmd.slice(5))
     else if (cmd === 'open:ai') navigate('/ai')
     else if (cmd.startsWith('open:')) openRemoteCr(cmd.slice(5))
   }), [])
@@ -95,7 +98,7 @@ function TitleBar() {
           <Icon name="search" size={13} />Tìm lệnh, repo, ticket, trang…<span className="tb-key">{MOD}K</span>
         </button>
       </div>
-      <div className="tb-state" />
+      <div className="tb-state"><BellButton /></div>
       {b?.close && b.platform !== 'darwin' && (   // macOS đã có 3 nút tròn hệ thống ở góc trái
         <div className="wc-group">
           <button className="wc" aria-label="Thu nhỏ" onClick={() => b.minimize?.()}><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10" stroke="currentColor" /></svg></button>
@@ -120,6 +123,9 @@ function Sidebar({ slotRef }: { slotRef: (el: HTMLElement | null) => void }) {
   const aiRun = useLoad(api.aiRunning, [], 15000, 'aiRunningRail')
   const aiCount = aiRun.data?.running.filter((x) => x.state === 'busy').length ?? 0
   useEffect(() => { if (route === '/remotes') markRemotesRead() }, [route])
+  const unread = unreadSummary(useNotices()).byTab
+  const prefs = useNotifySettings().tabs
+  useEffect(() => { if (route === '/ai') markTabRead('ai'); else if (route === '/jobs') markTabRead('jobs') }, [route, unread.ai.count, unread.jobs.count])
   const cur = NAV.find((n) => n.to === route) ?? NAV[0]
   // Độ rộng panel trái nhớ riêng từng trang; khóa chung cũ dùng làm mặc định để không mất cài đặt trước đây
   const { width: w, dragging, handleProps } = useResizable(`devdeck.sidebar.w.${cur.to}`, { min: SIDE_MIN, max: SIDE_MAX, def: SIDE_DEFAULT, edge: 'right', fallbackKeys: ['devdeck.sidebar.w'] })
@@ -131,12 +137,12 @@ function Sidebar({ slotRef }: { slotRef: (el: HTMLElement | null) => void }) {
           <Link key={n.to} to={n.to} className={'rail-btn' + (route === n.to ? ' on' : '')} aria-current={route === n.to ? 'page' : undefined}
             aria-label={n.label} title={`${n.label} (${MOD}${n.n})`}>
             <Icon name={n.icon} size={19} />
-            {n.to === '/git' && attention > 0 && <span className="rail-badge" title="Repo có thay đổi hoặc lệch remote">{attention}</span>}
-            {n.to === '/remotes' && route !== '/remotes' && remoteUnread > 0 && <span className="rail-badge" title="Thread review mới chưa xem">{remoteUnread > 99 ? '99+' : remoteUnread}</span>}
-            {n.to === '/ai' && aiCount > 0 && <span className="rail-badge" title="AI đang chạy">{aiCount > 99 ? '99+' : aiCount}</span>}
-            {n.to === '/jobs' && jobCount > 0 && <span className="rail-badge" title="Job đang chạy">{jobCount > 99 ? '99+' : jobCount}</span>}
-            {n.to === '/jira' && route !== '/jira' && jiraUnread > 0 && <span className="rail-badge" title="Ticket Jira có thay đổi chưa xem">{jiraUnread > 99 ? '99+' : jiraUnread}</span>}
-            {n.to === '/remotes' && route !== '/remotes' && remoteUnread === 0 && waiting > 0 && <span className="rail-badge" title="MR / PR đang chờ bạn review">{waiting > 99 ? '99+' : waiting}</span>}
+            {n.to === '/git' && prefs.git.badge && attention > 0 && <span className="rail-badge" title="Repo có thay đổi hoặc lệch remote">{attention}</span>}
+            {n.to === '/remotes' && prefs.remotes.badge && route !== '/remotes' && remoteUnread > 0 && <span className="rail-badge" title="Thread review mới chưa xem">{remoteUnread > 99 ? '99+' : remoteUnread}</span>}
+            {n.to === '/ai' && prefs.ai.badge && (unread.ai.count > 0 ? <span className={'rail-badge' + (unread.ai.hasErr ? ' red' : '')} title="Lượt AI vừa xong chưa xem">{unread.ai.count > 99 ? '99+' : unread.ai.count}</span> : aiCount > 0 && <span className="rail-badge dot" title="AI đang chạy" />)}
+            {n.to === '/jobs' && prefs.jobs.badge && (unread.jobs.count > 0 ? <span className={'rail-badge' + (unread.jobs.hasErr ? ' red' : '')} title="Script vừa xong chưa xem">{unread.jobs.count > 99 ? '99+' : unread.jobs.count}</span> : jobCount > 0 && <span className="rail-badge dot" title="Job đang chạy" />)}
+            {n.to === '/jira' && prefs.jira.badge && route !== '/jira' && jiraUnread > 0 && <span className="rail-badge" title="Ticket Jira có thay đổi chưa xem">{jiraUnread > 99 ? '99+' : jiraUnread}</span>}
+            {n.to === '/remotes' && prefs.remotes.badge && route !== '/remotes' && remoteUnread === 0 && waiting > 0 && <span className="rail-badge" title="MR / PR đang chờ bạn review">{waiting > 99 ? '99+' : waiting}</span>}
           </Link>
         ))}
       </nav>
@@ -161,8 +167,9 @@ export function Shell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return
       const k = e.key.toLowerCase()
+      if (e.shiftKey) { if (k === 'n') { e.preventDefault(); setCenterOpen(!centerOpen()) } return }
       const go = (to: Route) => { e.preventDefault(); navigate(to) }
       if (k === '1') go('/')
       else if (k === '2') go('/ai')
@@ -197,6 +204,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <CommandPalette />
         <ReleaseNotesModal version={version} openSignal={notesSignal} />
         <Toasts />
+        <NotifyCenter />
       </div>
     </Slots.Provider>
   )

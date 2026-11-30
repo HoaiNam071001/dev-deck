@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { api } from '../api'
-import { systemNotify } from './platform'
-import { toast } from './store'
+import { notify } from './notices'
 
 const EVERY_MS = 3000
 const LONG_MS = 20_000 // chỉ báo job chạy đủ lâu (build / test); lệnh ngắn không báo
@@ -23,8 +22,7 @@ export function useScriptDoneWatch() {
           if (new Date(r.end).getTime() - new Date(r.start).getTime() < LONG_MS) continue
           const name = (r.rel ? r.rel + ' · ' : '') + r.script
           const ok = r.code === 0
-          systemNotify(ok ? 'Script xong' : 'Script lỗi', name + (ok ? '' : ' (mã ' + r.code + ')'), 'git')
-          toast({ kind: ok ? 'ok' : 'err', title: (ok ? 'Xong: ' : 'Lỗi: ') + name, detail: ok ? undefined : 'mã thoát ' + r.code })
+          notify({ tab: 'jobs', level: ok ? 'ok' : 'err', title: (ok ? 'Xong: ' : 'Lỗi: ') + name, detail: ok ? undefined : 'mã thoát ' + r.code, target: '/jobs' })
         }
         first = false
       } catch { /* thử lại nhịp sau */ }

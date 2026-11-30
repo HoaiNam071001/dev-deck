@@ -7,6 +7,17 @@ export interface ReleaseNote { version: string; date: string; title: string; ite
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.14.0',
+    date: '2026-11-30',
+    title: 'Hộp thông báo và cài đặt thông báo thống nhất',
+    items: [
+      { tag: 'new', text: 'Chuông ở thanh tiêu đề (Ctrl+Shift+N): xem lại mọi thông báo của AI, Jira, Remotes, Job và Git trong 7 ngày, lọc theo tab, bấm để mở đúng nơi.' },
+      { tag: 'improve', text: 'Thông báo hiện có nhãn tab và màu theo mức (thông tin, thành công, cảnh báo, lỗi), nút Mở / Bỏ qua. Lỗi giữ tới khi bạn đóng, tối đa 3 thông báo cùng lúc, phần còn lại gộp lại.' },
+      { tag: 'new', text: 'Cài đặt thông báo gom một chỗ: bật / tắt toast, thông báo hệ điều hành và badge cho từng tab, giờ không làm phiền, âm báo cho cảnh báo và lỗi.' },
+      { tag: 'new', text: 'Thanh bên: AI và Job có badge số lượt vừa xong chưa xem (đỏ nếu có lỗi), chấm nhấp nháy khi đang chạy.' },
+    ],
+  },
+  {
     version: '2.13.0',
     date: '2026-11-30',
     title: 'Git dạng lưới, gom phiên AI theo thư mục, chọn loại thông báo Jira',

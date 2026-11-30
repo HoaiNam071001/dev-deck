@@ -1,5 +1,5 @@
 import { api } from '../api'
-import { systemNotify } from './platform'
+import { notify } from './notices'
 import { bump, toast } from './store'
 
 const TITLES: Record<string, [ok: string, fail: string]> = {
@@ -36,8 +36,8 @@ export async function runAction(repoPath: string, repoName: string, action: stri
     if (!quiet) toast({ kind: 'ok', title: `${okT} ${repoName}`, detail: lastLine(r.output) })
     return true
   } catch (e) {
-    toast({ kind: 'err', title: `${failT} · ${repoName}`, detail: (e as Error).message })
-    if (action === 'push' || action === 'pull' || action === 'pushBranch' || action === 'pullBranch') systemNotify(`${failT} · ${repoName}`, (e as Error).message)
+    if (action === 'push' || action === 'pull' || action === 'pushBranch' || action === 'pullBranch') notify({ tab: 'git', level: 'err', title: `${failT} · ${repoName}`, detail: (e as Error).message, target: '/git' })
+    else toast({ kind: 'err', title: `${failT} · ${repoName}`, detail: (e as Error).message })
     return false
   } finally {
     bump()

@@ -1,9 +1,8 @@
 import { useEffect } from 'react'
 import { api } from '../api'
 import type { JiraNewItem } from '../types'
-import { systemNotify } from './platform'
-import { navigate } from './router'
-import { setState, toast } from './store'
+import { notify } from './notices'
+import { setState } from './store'
 
 const NOTIFIED_KEY = 'jira.notified'
 const WATCH_MS = 120000
@@ -39,8 +38,7 @@ async function poll() {
   const first = f.fresh[0]
   const title = f.fresh.length === 1 ? `Jira ${first.key}` : `${f.fresh.length} cập nhật ticket Jira`
   const body = f.fresh.length === 1 ? first.text : f.fresh.slice(0, 3).map((e) => `${e.key}: ${e.text}`).join('\n')
-  systemNotify(title, body)
-  toast({ kind: 'ok', title, detail: body, onOpen: () => navigate('/jira') })
+  notify({ tab: 'jira', level: 'info', title, detail: body, key: f.fresh.length === 1 ? first.key : undefined, target: '/jira' })
 }
 
 /** Poll nền ticket Jira của tôi và đã ghim, báo khi có thay đổi (mount một lần ở App). */

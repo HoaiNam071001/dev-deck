@@ -1,9 +1,7 @@
 import { useEffect } from 'react'
 import { api } from '../api'
 import { doneMessage } from './aiNotify'
-import { systemNotify } from './platform'
-import { navigate } from './router'
-import { toast } from './store'
+import { notify } from './notices'
 
 const EVERY_MS = 4000
 
@@ -21,8 +19,7 @@ export function useAiDoneWatch() {
         last = r.last // server khởi động lại thì mã sự kiện về 0, lấy theo server
         if (first || !r.events.length) return
         const m = doneMessage(r.events)
-        systemNotify(m.title, m.body, 'ai')
-        toast({ kind: 'ok', title: m.title, detail: m.body, onOpen: () => navigate('/ai') })
+        notify({ tab: 'ai', level: 'ok', title: m.title, detail: m.body, target: '/ai' })
       } catch { /* server chưa sẵn sàng: thử lại nhịp sau */ }
     }
     void poll()

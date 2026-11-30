@@ -8,7 +8,8 @@ import { buildInbox, type InboxSource } from '../lib/inbox'
 import { usePersisted } from '../lib/persist'
 import { effective } from '../lib/limits'
 import { fmt, relTime, short } from '../lib/format'
-import { bridge, MOD, notifyEnabled } from '../lib/platform'
+import { bridge, MOD } from '../lib/platform'
+import { setSettingsOpen } from '../lib/notices'
 import { baseName, toneColor, toneOf } from '../lib/repo'
 import { Link, navigate } from '../lib/router'
 import { openRemoteCr } from '../lib/remoteWatch'
@@ -133,7 +134,6 @@ export function HomePage() {
     if (dirs === null) setPicking(true)
     else if (dirs.length) void saveRoots([...new Set([...active, ...dirs])])
   }
-  const [notify, setNotify] = useState(notifyEnabled)
   const openRepo = (p: string) => { setState({ selected: p }); navigate('/git') }
   const keys: [string, string][] = [['Bảng lệnh', MOD + 'K'], ['Mở Git và quét', MOD + '3'], ['Mở AI', MOD + '2'], ['Quét lại repo', MOD + 'R'], ['Commit', MOD + 'Enter']]
 
@@ -398,10 +398,7 @@ export function HomePage() {
 
           <Panel title="Phím tắt">
             {b?.notify && (
-              <label className="flex items-center gap-2 px-3.5 pb-1 text-[12px] text-fg-soft">
-                <input type="checkbox" checked={notify} onChange={(e) => { setNotify(e.target.checked); try { localStorage.setItem('notify', e.target.checked ? '1' : '0') } catch { /* bỏ qua */ } }} />
-                Thông báo hệ thống khi Push/Pull lỗi
-              </label>
+              <div className="px-3.5 pb-1"><button className="btn sm" onClick={() => setSettingsOpen(true)}>Cài đặt thông báo…</button></div>
             )}
             <div className="flex flex-col gap-1.5 px-3.5 pt-0.5 pb-3">
               {keys.map(([label, k]) => <div key={label} className="flex h-6 items-center justify-between text-[12px] text-fg-soft">{label}<Kbd>{k}</Kbd></div>)}

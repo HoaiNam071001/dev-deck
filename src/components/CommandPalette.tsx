@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { setCenterOpen, setSettingsOpen } from '../lib/notices'
 import { MOD } from '../lib/platform'
 import { baseName, shortPath, toneColor, toneOf } from '../lib/repo'
 import { navigate } from '../lib/router'
@@ -28,6 +29,8 @@ function Palette() {
       cmd('home', 'Mở Tổng quan', MOD + '1', () => navigate('/')),
       cmd('ai', 'Mở AI', MOD + '2', () => navigate('/ai')),
       cmd('ai-notify', 'Thông báo AI (báo khi AI chạy xong)', undefined, () => { setState({ openAiNotify: true }); navigate('/ai') }),
+      cmd('notices', 'Hộp thông báo', MOD + 'Shift+N', () => setCenterOpen(true)),
+      cmd('notify-settings', 'Cài đặt thông báo (từng tab: toast, hệ điều hành, badge)', undefined, () => setSettingsOpen(true)),
       cmd('git', 'Mở Git', MOD + '3', () => navigate('/git')),
       cmd('jobs', 'Mở Job (tiến trình đang chạy)', MOD + '4', () => navigate('/jobs')),
       cmd('jira', 'Mở Jira (ticket của tôi, có gì mới)', MOD + '6', () => navigate('/jira')),

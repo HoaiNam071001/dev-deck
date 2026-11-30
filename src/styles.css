@@ -542,3 +542,28 @@ dialog.modal::backdrop { background: rgba(8,9,10,.6); }
 .ai-tabn { display: inline-flex; align-items: center; gap: 5px; height: 17px; margin-left: 2px; padding: 0 6px; border-radius: 9px; background: rgba(48,207,67,.15); color: var(--accent); font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
 .ai-tabn .ai-pulse { width: 6px; height: 6px; }
 .ai-tabn.quiet { background: var(--raised); color: var(--fg-mute); }
+
+/* ---- Thông báo thống nhất (giai đoạn 17) ---- */
+.toast { position: relative; overflow: hidden; border-left: 3px solid var(--accent); }
+.toast.lv-info { border-left-color: var(--primary); }
+.toast.lv-warn { border-left-color: var(--behind); }
+.toast.lv-err { border-left-color: var(--danger); }
+.toast-meta { font-size: var(--text-sm); color: var(--fg-mute); }
+.toast-actions { display: flex; gap: 6px; margin-top: 6px; }
+.toast-bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--fg-mute); opacity: .5; transform-origin: left; animation: toastbar linear forwards; }
+@keyframes toastbar { to { transform: scaleX(0); } }
+.toast-more { pointer-events: auto; align-self: flex-end; background: var(--selected); border: 1px solid var(--border-pop); border-radius: var(--radius); color: var(--fg-soft); font-size: var(--text-sm); padding: 3px 10px; cursor: pointer; }
+.tb-bell { position: relative; background: none; border: 0; color: var(--fg-mute); height: 25px; width: 28px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius); cursor: pointer; }
+.tb-bell:hover { color: var(--fg); background: var(--active); }
+.tb-bell .rail-badge { top: -4px; right: -4px; min-width: 16px; height: 16px; line-height: 12px; font-size: 9px; border-width: 1.5px; }
+.rail-badge.dot { min-width: 10px; width: 10px; height: 10px; padding: 0; background: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+.nc-row { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--border); background: none; color: inherit; font: inherit; cursor: pointer; border-left: 3px solid transparent; }
+.nc-row:hover { background: var(--active); }
+.nc-row.unread { background: rgba(255,255,255,.03); }
+.nc-row.lv-info { border-left-color: var(--primary); } .nc-row.lv-ok { border-left-color: var(--accent); } .nc-row.lv-warn { border-left-color: var(--behind); } .nc-row.lv-err { border-left-color: var(--danger); }
+.nc-meta { font-size: var(--text-sm); color: var(--fg-mute); }
+.nc-group { padding: 6px 12px; font-size: var(--text-sm); color: var(--fg-mute); text-transform: uppercase; letter-spacing: .04em; }
+.nc-matrix { display: grid; grid-template-columns: 1fr repeat(3, 64px); align-items: center; gap: 6px 8px; font-size: 12.5px; }
+.nc-matrix .h { color: var(--fg-mute); font-size: var(--text-sm); text-align: center; }
+.nc-matrix input[type=checkbox] { justify-self: center; }

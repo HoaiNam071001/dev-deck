@@ -2,10 +2,10 @@ import { useEffect } from 'react'
 import { api } from '../api'
 import { unresolved } from '../components/RemoteBits'
 import type { ChangeRequest } from '../types'
-import { systemNotify } from './platform'
+import { notify } from './notices'
 import { currentRoute, navigate } from './router'
 import { queueCounts, reviewQueue, waitAlerts, type WaitSeen } from './reviewQueue'
-import { setState, toast } from './store'
+import { setState } from './store'
 
 const SEEN_KEY = 'remote.seen'
 const READ_KEY = 'remote.read'
@@ -122,8 +122,8 @@ async function poll() {
   const body = events.length === 1 ? first.body : events.slice(0, 3).map((e) => `${e.title}: ${e.body}`).join('\n')
   // Mọi sự kiện cùng một MR / PR thì bấm vào mở thẳng MR / PR đó; nhiều MR thì mở tab Remotes
   const target = events.every((e) => e.key === first.key) ? first.key : ''
-  systemNotify(title, body, target)
-  toast({ kind: events.some((e) => e.title === 'Pipeline lỗi' || e.title === 'MR bị conflict' || e.title === 'Review trễ hạn') ? 'err' : 'ok', title, detail: body, onOpen: () => openRemoteCr(target) })
+  const bad = events.some((e) => e.title === 'Pipeline lỗi' || e.title === 'MR bị conflict')
+  notify({ tab: 'remotes', level: bad ? 'err' : events.some((e) => e.title === 'Review trễ hạn') ? 'warn' : 'info', title, detail: body, key: target || undefined, target: 'remote:' + target })
 }
 
 /** Mở tab Remotes; có `key` thì mở luôn chi tiết MR / PR đó (trang Remotes tự bỏ bộ lọc nếu cần). */

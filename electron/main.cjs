@@ -84,9 +84,9 @@ function setupIpc() {
     else if (cmd === 'maximize') w.isMaximized() ? w.unmaximize() : w.maximize()
     else if (cmd === 'close') w.close()
   })
-  ipcMain.on('devdeck:notify', (_e, title, body, target) => {
-    // Chỉ báo khi cửa sổ không đang được xem; việc bật/tắt do giao diện quyết định
-    if (win && win.isFocused()) return
+  ipcMain.on('devdeck:notify', (_e, title, body, target, force) => {
+    // Mặc định chỉ báo khi cửa sổ không đang được xem (force = người dùng chọn báo cả khi đang xem); bật/tắt do giao diện quyết định
+    if (!force && win && win.isFocused()) return
     if (!Notification.isSupported()) return
     const n = new Notification({ title: String(title).slice(0, 120), body: String(body).slice(0, 300) })
     // Giữ tham chiếu tới khi đóng, nếu không bị thu gom rác thì bấm vào không có tác dụng

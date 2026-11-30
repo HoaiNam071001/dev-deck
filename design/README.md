@@ -45,6 +45,7 @@ Thư mục [desktop/v2/](desktop/v2/): 6 trang dùng chung một khung app ([she
 | [v2/Git.html](desktop/v2/Git.html) | Git | Lọc Tất cả / Thay đổi / Lệch / Sạch, repo ghim lên đầu, khung chi tiết: Fetch / Pull / Push, stage từng file + xem diff, commit; tab Nhánh, Commit, Stash, Worktree, Remote, Scripts |
 | [v2/Jobs.html](desktop/v2/Jobs.html) | Job | Chỉ số, thẻ job theo repo (tiến độ test, cổng dev server, RAM), dừng có xác nhận, chi tiết tab Test / Tiến trình; tiến độ test tự chạy để xem hiệu ứng |
 | [v2/Remotes.html](desktop/v2/Remotes.html) | Remotes | Account bật / tắt ghi, project ghim / chấm CI lỗi / thread; ô chỉ số bấm để lọc; tab MR / PR, Hàng đợi review (theo thời gian chờ), Branches, Pipelines; chi tiết: thread + resolve / trả lời, pipeline, thông tin |
+| [v2/Notifications.html](desktop/v2/Notifications.html) | Thông báo | Toast 4 mức có nhãn tab + nút Mở / Bỏ qua, hộp thông báo (chuông, lọc theo tab, nhóm theo ngày), cài đặt ma trận tab × kênh, không làm phiền, 3 kiểu badge |
 | [v2/Jira.html](desktop/v2/Jira.html) | Jira | Xem Có gì mới / Việc của tôi / Đã ghim / Tất cả, nhóm theo dõi; tìm + dán link để ghim; chuông thông báo, toast khi ticket đổi; chi tiết tab Thay đổi / Chi tiết / Làm tiếp / Cập nhật |
 
 Dùng chung cho mọi trang:
