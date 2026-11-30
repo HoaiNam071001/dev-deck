@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevDeck · AI đang chạy (thiết kế v4: app chủ, focus cửa sổ, lưới / danh sách, chi tiết)</title>
+<!-- File độc lập: mở thẳng bằng trình duyệt. Số liệu là dữ liệu mẫu. Chưa có code thật (plan/16 mục 16b–16d). -->
+<link rel="stylesheet" href="shell.css">
+<style>
+.mono{font-family:var(--font-mono)}.mute{color:var(--fg-mute)}.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-body{padding:0 !important;display:flex;flex-direction:column;min-height:0}
+.scrollbox{flex:1;overflow:auto;min-height:0}
+
+/* 1. Dải tổng hợp */
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line);flex:none}
+.sum>div{padding:11px 18px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.sum>div:last-child{border-right:0}
+.sum .n{font-family:var(--font-mono);font-size:24px;font-weight:600;line-height:1.1;display:flex;align-items:center;gap:8px}
+.sum .l{font-size:11.5px;color:var(--fg-mute)}
+.sum .busy .n{color:var(--accent)}
+
+/* 2. Thanh công cụ: tìm, lọc, nhóm, sắp xếp, lưới/danh sách */
+.tb{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap;flex:none}
+.tb{gap:8px}.tb .search{flex:1 1 150px;min-width:130px;max-width:260px}.tb .in{height:28px}.tb select.in{width:auto;max-width:150px}
+.tb .sp{flex:1}
+.tb label{font-size:11.5px;color:var(--fg-mute);display:inline-flex;align-items:center;gap:6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.hc{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:12px;font-size:12px;border:1px solid var(--border);background:transparent;color:var(--fg-soft);cursor:pointer}
+.hc b{font-family:var(--font-mono);font-weight:600}
+.hc.on{border-color:var(--primary);background:var(--selected)}
+.hc.off{opacity:.5}
+.hc:disabled{opacity:.3;cursor:default}
+
+/* Nhóm */
+/* Mỗi nhóm là MỘT khối liền: đầu nhóm + các phiên cùng nằm trong một khung */
+.grp{margin:14px 18px 0;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface)}
+.grp:last-child{margin-bottom:14px}
+.grp-h{display:flex;align-items:center;gap:10px;margin:0;padding:8px 12px;background:var(--raised);border-bottom:1px solid var(--border);box-shadow:inset 3px 0 0 var(--primary)}
+.grp.bg .grp-h{box-shadow:inset 3px 0 0 var(--fg-mute)}
+.grp-h .nm{font-weight:700;font-size:15px;letter-spacing:-.01em;color:var(--fg);cursor:pointer}.grp-h .nm:hover{color:var(--primary)}
+.grp-h .path{font-size:11px;opacity:.8;flex:1;min-width:0}
+.grp-h .cnt,.grp-h .host,.grp-h .br{flex:none}.grp-h .path{order:5}.grp-h .cnt{order:6}
+.more{display:flex;align-items:center;width:100%;height:26px;margin:0;padding:0 12px;border:0;border-top:1px solid var(--line);background:rgba(0,0,0,.12);color:var(--fg-mute);font-size:11.5px;cursor:pointer;text-align:left}.more:hover{color:var(--fg);background:var(--selected)}
+.grp.bg .grp-h .nm{cursor:default}.grp.bg .grp-h .nm:hover{color:inherit}
+.grp.bg{background:repeating-linear-gradient(135deg,rgba(255,255,255,.015) 0 10px,transparent 10px 20px);border-style:dashed}
+
+/* Thẻ phiên (lưới) */
+/* Các thẻ cùng nhóm dính liền nhau như một danh sách, chỉ có đường kẻ mảnh giữa các thẻ */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0;overflow:hidden}
+.sc{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0;border-radius:0;background:var(--surface);display:flex;flex-direction:column;min-width:0;cursor:pointer;transition:background .12s;position:relative}
+.sc:hover{background:var(--surface-2)}
+.sc.sel{background:var(--selected);box-shadow:inset 0 0 0 1px var(--primary)}
+.sc.hot{box-shadow:inset 3px 0 0 var(--accent)}.sc.hot.sel{box-shadow:inset 3px 0 0 var(--accent),inset 0 0 0 1px var(--primary)}
+.sc-h{display:flex;align-items:center;gap:8px;padding:7px 10px;font-size:12.5px}
+.sc-h .ti{flex:1;min-width:0;font-weight:600;font-size:13px}
+.sc-f{display:flex;align-items:center;gap:6px;padding:0 10px 8px 36px;font-size:11.5px;min-width:0}
+.sc-f .sp{flex:1}.sc-f .host{flex:0 1 auto;min-width:0;max-width:48%}.sc-f .br{flex:0 1 auto;min-width:0;max-width:40%;overflow:hidden;white-space:nowrap}
+.sc .logo{width:18px;height:18px;font-size:10px;border-radius:5px}
+.sc .ib{width:24px;height:24px;border-radius:5px;border:0;background:none;color:var(--fg-mute);cursor:pointer;display:grid;place-items:center;padding:0;flex:none}.sc .ib:hover{background:var(--primary-soft);color:var(--fg)}.sc .ib:disabled{opacity:.3;cursor:default;background:none}
+
+/* Dòng phiên (danh sách) */
+.list{display:flex;flex-direction:column;overflow:hidden}
+.lr{display:grid;grid-template-columns:18px minmax(0,1fr) 128px 150px 64px 24px;gap:10px;align-items:center;height:32px;padding:0 10px;border-top:1px solid var(--line);font-size:12.5px;cursor:pointer;white-space:nowrap}
+.lr .logo{width:18px;height:18px;font-size:10px;border-radius:5px}
+.lr .br{height:17px;font-size:10.5px;padding:0 6px;margin-left:6px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;display:inline-block;line-height:15px;vertical-align:middle;max-width:45%}
+.lr .ti{display:flex;align-items:center;min-width:0}.lr .ti b{overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:40px}
+.grp ~ .grp .lr.cols{display:none}.lr.cols+.lr{border-top:0}
+.lr .host{height:19px}
+.lr .ib{width:24px;height:24px;border-radius:5px;border:0;background:none;color:var(--fg-mute);cursor:pointer;display:grid;place-items:center;padding:0}
+.lr .ib:hover{background:var(--primary-soft);color:var(--fg)}.lr .ib:disabled{opacity:.3;cursor:default;background:none}
+.lr:not(:hover):not(.sel) .ib:not(:disabled){opacity:.55}
+.lr:first-child{border-top:0}
+.lr:hover{background:rgba(255,255,255,.03)}
+.lr.sel{background:var(--selected);box-shadow:inset 2px 0 0 var(--primary)}
+.lr.cols{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-mute);height:24px;background:rgba(255,255,255,.02);cursor:default}
+.lr.cols:hover{background:rgba(255,255,255,.02)}
+
+/* Thành phần dùng chung */
+.logo{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-weight:700;font-size:11px;color:#1a1a1a;flex:none}
+.st{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:p 1.4s infinite;flex:none}
+@keyframes p{0%{box-shadow:0 0 0 0 rgba(48,207,67,.5)}100%{box-shadow:0 0 0 7px rgba(48,207,67,0)}}
+.idle{width:8px;height:8px;border-radius:50%;background:var(--fg-mute);flex:none}
+.gs{font-size:11px;color:var(--behind);cursor:help;margin-left:2px}
+.br{display:inline-flex;align-items:center;gap:5px;height:19px;padding:0 7px;border:1px solid var(--border);border-radius:5px;font-size:11px;font-family:var(--font-mono);color:var(--fg-soft);max-width:100%}
+.cnt{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:11px;background:var(--raised);font-size:12px;font-weight:600}
+.cnt.hotc{background:rgba(48,207,67,.15);color:var(--accent)}
+/* Nhãn app chủ: nơi AI đang chạy */
+.host{display:inline-flex;align-items:center;gap:6px;height:21px;padding:0 8px 0 5px;border-radius:5px;font-size:11.5px;background:var(--raised);color:var(--fg-soft);white-space:nowrap;min-width:0}
+.host i{width:14px;height:14px;border-radius:3px;display:grid;place-items:center;font-style:normal;font-size:9px;font-weight:700;color:#10151c;flex:none}
+.host.bgd{background:transparent;border:1px dashed var(--border-strong);color:var(--fg-mute);padding-left:8px}
+.host.guess{outline:1px dashed var(--behind);outline-offset:-1px}
+/* Nút mở cửa sổ */
+.fbtn{height:24px;padding:0 9px;border-radius:6px;border:1px solid var(--border-strong);background:var(--raised);color:var(--fg);font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.fbtn:hover{border-color:var(--primary);background:var(--primary-soft)}
+.fbtn:disabled{opacity:.45;cursor:not-allowed;border-style:dashed}.fbtn:disabled:hover{border-color:var(--border-strong);background:var(--raised)}
+.fbtn.lg{height:30px;padding:0 14px;font-weight:600;background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.fbtn.lg:hover{background:var(--primary-hover);border-color:var(--primary-hover)}
+.fbtn.lg:disabled{background:var(--raised);color:var(--fg-mute);border-color:var(--border-strong)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;padding:9px 18px;border-top:1px solid var(--line);font-size:11.5px;color:var(--fg-mute);flex:none}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+
+/* Panel chi tiết (cùng khung với Jira: DD.dock) */
+.detail .dh{padding:14px 16px 10px;display:flex;flex-direction:column;gap:8px}
+.detail .dh .k{display:flex;align-items:center;gap:8px}
+.detail .dh h2{margin:0;font-size:15px;line-height:1.3}
+.dbody{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:14px;min-height:0}
+.where{border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--surface)}
+.where .row{display:flex;align-items:center;gap:10px}
+.where .big{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-weight:700;color:#10151c;flex:none}
+.where .why{font-size:11.5px;color:var(--fg-mute);line-height:1.45}
+.where .why .warn{color:var(--behind)}
+.kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:7px 12px;font-size:12.5px}
+.kv dt{color:var(--fg-mute)}.kv dd{margin:0;min-width:0;display:flex;align-items:center;gap:6px}
+.sec h5{margin:0 0 8px;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--fg-mute);font-weight:600}
+.tok{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.tok div{border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface)}
+.tok b{display:block;font-family:var(--font-mono);font-size:15px;font-weight:600}.tok span{font-size:11px;color:var(--fg-mute)}
+.tree{font-family:var(--font-mono);font-size:11.5px;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface)}
+.tree div{display:flex;align-items:center;gap:8px;padding:5px 10px;border-top:1px solid var(--line)}.tree div:first-child{border-top:0}
+.tree .pid{color:var(--fg-mute);margin-left:auto}
+.tree .tag{font-family:var(--font-ui);font-size:10px;padding:0 5px;border-radius:3px;background:var(--raised);color:var(--fg-mute)}
+.empty{padding:50px 20px;text-align:center;color:var(--fg-mute)}
+.empty b{display:block;color:var(--fg-soft);font-size:14px;margin-bottom:4px}
+</style>
+</head>
+<body>
+<p class="note"><span><b>AI đang chạy · v4</b> · biết AI chạy ở app nào (VS Code / Cursor / terminal / ngầm) + nút <b>Mở cửa sổ</b>; xem dạng lưới hoặc danh sách; bấm phiên mở chi tiết ở khung bên phải hoặc cửa sổ nổi (nút ở góc khung, nhớ lựa chọn); phiên chạy ngầm có khối riêng.</span><span>Duyệt thiết kế rồi mới code 16b–16d</span></p>
+
+<div class="win">
+  <div class="content">
+    <aside class="side"><div class="scroll">
+      <h4>Nguồn</h4><div id="srcs"></div>
+      <h4>Chạy ở</h4><div id="hosts"></div>
+    </div><div class="foot"><div style="display:flex;align-items:center;gap:8px"><span class="pulse"></span>Quét tiến trình mỗi 5 giây</div></div></aside>
+
+    <main class="pg fill">
+      <header class="pg-h">
+        <div><h1>Token AI</h1><div class="hint" id="sub"></div></div>
+        <div class="r"><div class="seg"><button>Tổng quan</button><button class="on">Đang chạy <span class="n" id="tabN"></span></button><button>Chi tiết <span class="n">3</span></button></div></div>
+      </header>
+      <div class="pg-body">
+        <div class="sum" id="sum"></div>
+        <div class="tb">
+          <div class="search"><svg class="i sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input class="in" id="q" placeholder="Tìm tiêu đề, repo, nhánh, PID…"></div>
+          <div class="seg" id="fstate"></div>
+          <span class="sp"></span>
+          <select class="in" id="gby" title="Nhóm theo"><option value="dir">Nhóm: Thư mục</option><option value="host">Nhóm: App chủ</option><option value="src">Nhóm: Nguồn AI</option><option value="none">Không nhóm</option></select>
+          <select class="in" id="sort" title="Sắp xếp"><option value="act">Xếp: Gần nhất</option><option value="run">Xếp: Thời gian chạy</option><option value="tok">Xếp: Token</option></select>
+          <div class="seg" id="vmode" title="Cách xem"><button data-m="grid" class="on" title="Lưới"><svg class="i sm" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button><button data-m="list" title="Danh sách"><svg class="i sm" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button></div>
+          <button class="icon-btn" title="Quét lại" onclick="DD.toast('Đã quét lại','5 giây trước')"><svg class="i sm" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 20v-4h-4"/></svg></button>
+        </div>
+        <div class="scrollbox" id="body"></div>
+        <div class="legend">
+          <span><span class="pulse"></span>Đang trả lời</span>
+          <span><span class="idle"></span>Rảnh</span>
+          <span><span class="gs">≈</span>Đoán từ log (nhiều phiên cùng thư mục)</span>
+          <span><span class="host guess" style="height:17px">?</span>Đoán cửa sổ: nhiều cửa sổ cùng tên thư mục</span>
+          <span><span class="host bgd" style="height:17px">Ngầm</span>Không có cửa sổ để mở</span>
+        </div>
+      </div>
+    </main>
+
+    <aside class="detail" id="detail"></aside>
+  </div>
+</div>
+
+<script src="shell.js"></script>
+<script>
+const { icon, esc, $ } = DD
+DD.mount({ page: 'ai', status: '<span class="live">Tiến trình</span><span id="stat"></span><span class="r"><span>Quét mỗi 5 giây</span></span>', commands: [] })
+
+const SRC = { claude: ['Claude', '#F2A65A', 'C'], codex: ['Codex', '#5AA9F5', 'X'], gemini: ['Gemini', '#B18CF2', 'G'], agy: ['Antigravity', '#7DD3C0', 'A'] }
+// Loại app chủ. win = có cửa sổ để focus được hay không.
+const HOST = {
+  vscode: ['VS Code', '#5AA9F5', 'VS', true], cursor: ['Cursor', '#E6E6E6', 'Cu', true], wt: ['Windows Terminal', '#7DD3C0', '>_', true],
+  gitbash: ['Git Bash', '#F2A65A', '$', true], jetbrains: ['JetBrains', '#F78C8C', 'JB', true], bg: ['Chạy ngầm', '#6B7686', '·', false],
+}
+const D = 'c:\\Users\\namnh141\\Desktop\\golabs\\'
+// id, nguồn, tiêu đề, repo, thư mục, nhánh, trạng thái, phút đã chạy, PID, app chủ, tên cửa sổ, đoán cửa sổ?, đoán trạng thái?, token, chi phí, hoạt động (phút trước), ghi chú
+const S = [
+  { id: 1, src: 'claude', title: 'Phần còn lại', repo: 'claude-token-usage', dir: D + 'FE-tools\\claude-token-usage', br: 'main', st: 'busy', run: 6, pid: 18432, host: 'vscode', win: 'claude-token-usage - Visual Studio Code', tok: 412300, cost: 3.18, act: 0 },
+  { id: 2, src: 'claude', title: 'Lấy data theo tài liệu Confluence', repo: 'goerp-web-2', dir: D + 'goerp-web-2', br: 'feat/PG-5131', st: 'idle', run: 63, pid: 24120, host: 'vscode', win: 'goerp-web-2 - Visual Studio Code', guessWin: true, guessSt: true, tok: 1204000, cost: 9.4, act: 60 },
+  { id: 3, src: 'claude', title: 'Ticket Integrate API chưa gán I…', repo: 'goerp-web-2', dir: D + 'goerp-web-2', br: 'feat/PG-5131', st: 'idle', run: 114, pid: 24288, host: 'vscode', win: 'goerp-web-2 - Visual Studio Code', guessWin: true, guessSt: true, tok: 880500, cost: 6.7, act: 58 },
+  { id: 4, src: 'claude', title: 'Góp ý MR 900 goerp-web', repo: 'goerp-web', dir: D + 'goerp-web', br: 'feature/PG-5123', st: 'idle', run: 101, pid: 21604, host: 'wt', win: 'Windows PowerShell', tok: 233900, cost: 1.9, act: 15 },
+  { id: 5, src: 'codex', title: 'Refactor bộ lọc nhánh', repo: 'goerp-web-4', dir: D + 'goerp-web-4', br: 'dev', st: 'busy', run: 22, pid: 29016, host: 'cursor', win: 'goerp-web-4 - Cursor', tok: 96800, cost: 0.74, act: 0 },
+  { id: 6, src: 'claude', title: 'claude -p "tóm tắt log đêm qua"', repo: 'claude-token-usage', dir: D + 'FE-tools\\claude-token-usage', br: 'main', st: 'busy', run: 3, pid: 31002, host: 'bg', cmd: 'claude -p "tóm tắt log đêm qua" --output-format json', parent: 'node.exe (cron-runner) · PID 30120', tok: 18200, cost: 0.12, act: 0 },
+  { id: 20, src: 'claude', title: 'Sửa lỗi phân trang bảng đơn hàng', repo: 'goerp-web-2', dir: D + 'goerp-web-2', br: 'feat/PG-5131', st: 'idle', run: 55, pid: 25100, host: 'vscode', win: 'goerp-web-2 - Visual Studio Code', guessWin: true, guessSt: true, tok: 260000, cost: 2.2, act: 24 },
+  { id: 21, src: 'claude', title: 'Viết test cho useCart', repo: 'goerp-web-2', dir: D + 'goerp-web-2', br: 'feat/PG-5131', st: 'idle', run: 85, pid: 25220, host: 'vscode', win: 'goerp-web-2 - Visual Studio Code', guessWin: true, guessSt: true, tok: 260000, cost: 2.2, act: 40 },
+  { id: 22, src: 'claude', title: 'Giải thích module báo cáo', repo: 'goerp-web-2', dir: D + 'goerp-web-2', br: 'feat/PG-5131', st: 'idle', run: 14, pid: 25340, host: 'vscode', win: 'goerp-web-2 - Visual Studio Code', guessWin: true, guessSt: true, tok: 130000, cost: 1.1, act: 4 },
+  { id: 23, src: 'claude', title: 'Đổi tên biến theo guideline', repo: 'goerp-web-2', dir: D + 'goerp-web-2', br: 'feat/PG-5131', st: 'busy', run: 5, pid: 25410, host: 'vscode', win: 'goerp-web-2 - Visual Studio Code', guessWin: true, guessSt: false, tok: 130000, cost: 1.1, act: 0 },
+  { id: 24, src: 'claude', title: 'Review diff PG-5131', repo: 'goerp-web-2', dir: D + 'goerp-web-2', br: 'feat/PG-5131', st: 'idle', run: 102, pid: 25500, host: 'vscode', win: 'goerp-web-2 - Visual Studio Code', guessWin: true, guessSt: true, tok: 390000, cost: 3.3000000000000003, act: 100 },
+  { id: 25, src: 'claude', title: 'Dọn import thừa', repo: 'goerp-web-2', dir: D + 'goerp-web-2', br: 'feat/PG-5131', st: 'idle', run: 201, pid: 25590, host: 'vscode', win: 'goerp-web-2 - Visual Studio Code', guessWin: true, guessSt: true, tok: 130000, cost: 1.1, act: 200 },
+  { id: 7, src: 'gemini', title: 'Quét repo tìm TODO', repo: '', dir: D + 'tools\\scan', br: '', st: 'idle', run: 340, pid: 27733, host: 'bg', cmd: 'gemini --yolo -p "tìm TODO"', parent: 'sshd.exe · PID 1120', tok: 0, cost: 0, act: 300 },
+]
+const F = { q: '', state: 'all', hosts: new Set(Object.keys(HOST)), src: new Set(Object.keys(SRC)), gby: 'dir', sort: 'act', mode: DD.load('ai.runView', 'grid'), sel: null, fold: new Set(), more: new Set() }
+const dur = (m) => m < 60 ? m + ' phút' : Math.floor(m / 60) + ' giờ ' + (m % 60) + ' phút'
+const ago = (m) => m === 0 ? 'vừa xong' : m < 60 ? m + ' phút trước' : Math.floor(m / 60) + ' giờ trước'
+const tokF = (n) => n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(n)
+const hostTag = (s) => { const [n, c, l] = HOST[s.host]; const lbl = s.host === 'bg' ? n : (s.host === 'vscode' || s.host === 'cursor') ? `${n} · ${esc(s.repo)}` : n
+  return s.host === 'bg' ? `<span class="host bgd" title="Không có cửa sổ">${lbl}</span>` : `<span class="host ${s.guessWin ? 'guess' : ''}" title="${esc(s.win)}${s.guessWin ? ' (đoán: nhiều cửa sổ cùng tên thư mục)' : ''}"><i style="background:${c}">${l}</i><span class="ell">${lbl}</span></span>` }
+const stHtml = (s) => s.st === 'busy' ? `<span class="st"><span class="pulse"></span>Đang trả lời${s.guessSt ? '<span class="gs">≈</span>' : ''}</span>` : `<span class="st mute"><span class="idle"></span>Rảnh · ${ago(s.act)}${s.guessSt ? '<span class="gs">≈</span>' : ''}</span>`
+const dShort = (m) => dur(m).replace(' giờ ', 'g').replace(' phút', 'p')
+const stShort = (s) => s.st === 'busy' ? `<span class="st"><span class="pulse"></span>Đang trả lời${s.guessSt ? '<span class="gs">≈</span>' : ''}</span>` : `<span class="st mute"><span class="idle"></span>${ago(s.act).replace(' trước', '')}${s.guessSt ? '<span class="gs">≈</span>' : ''}</span>`
+const ibtn = (s) => s.host === 'bg' ? `<button class="ib" disabled title="Chạy ngầm, không có cửa sổ">${icon('ext', 'sm')}</button>` : `<button class="ib" data-focus="${s.id}" title="Mở cửa sổ">${icon('ext', 'sm')}</button>`
+const logo = (s) => `<span class="logo" style="background:${SRC[s.src][1]}">${SRC[s.src][2]}</span>`
+const fbtn = (s, lg) => s.host === 'bg'
+  ? `<button class="fbtn ${lg ? 'lg' : ''}" disabled title="Phiên chạy ngầm, không có cửa sổ để mở">Không có cửa sổ</button>`
+  : `<button class="fbtn ${lg ? 'lg' : ''}" data-focus="${s.id}" title="Đưa cửa sổ lên trước">${icon('ext', 'sm')}Mở cửa sổ</button>`
+
+function view() {
+  const q = F.q.toLowerCase()
+  let r = S.filter((s) => F.hosts.has(s.host) && F.src.has(s.src) && (F.state === 'all' || s.st === F.state) && (!q || [s.title, s.repo, s.br, s.pid, s.dir].join(' ').toLowerCase().includes(q)))
+  r = r.slice().sort((a, b) => F.sort === 'run' ? b.run - a.run : F.sort === 'tok' ? b.tok - a.tok : (a.st === 'busy' ? 0 : 1) - (b.st === 'busy' ? 0 : 1) || a.act - b.act)
+  return r
+}
+// U = phần đã nằm ở đầu nhóm (cả nhóm cùng app chủ / cùng nhánh) nên thẻ không lặp lại
+const U0 = { host: false, br: false }
+const card = (s, U = U0) => `<article class="sc ${s.st === 'busy' ? 'hot' : ''} ${F.sel === s.id ? 'sel' : ''}" data-id="${s.id}" title="PID ${s.pid} · ${tokF(s.tok)} token">
+  <div class="sc-h">${logo(s)}<span class="ti ell" title="${esc(s.title)}">${esc(s.title)}</span>${stShort(s)}<span class="mono mute">${dShort(s.run)} · ${tokF(s.tok)}</span>${ibtn(s)}</div>
+  ${U.host && U.br ? '' : `<div class="sc-f">${U.host ? '' : hostTag(s)}${U.br || !s.br ? '' : `<span class="br ell">${icon('branch', 'sm')}${esc(s.br)}</span>`}</div>`}
+</article>`
+const row = (s, U = U0) => `<div class="lr ${F.sel === s.id ? 'sel' : ''}" data-id="${s.id}" ${U.host ? 'style="grid-template-columns:18px minmax(0,1fr) 128px 64px 24px"' : ''} title="PID ${s.pid} · ${tokF(s.tok)} token">${logo(s)}<span class="ti"><b>${esc(s.title)}</b>${s.br && !U.br ? `<span class="br">${esc(s.br)}</span>` : ''}</span>${stShort(s)}${U.host ? '' : hostTag(s)}<span class="mono mute" style="text-align:right">${dShort(s.run)}</span>${ibtn(s)}</div>`
+const body = (items, U = U0) => F.mode === 'grid' ? `<div class="grid">${items.map((s) => card(s, U)).join('')}</div>`
+  : `<div class="list"><div class="lr cols" ${U.host ? 'style="grid-template-columns:18px minmax(0,1fr) 128px 64px 24px"' : ''}><span></span><span>Phiên</span><span>Trạng thái</span>${U.host ? '' : '<span>Chạy ở</span>'}<span style="text-align:right">Chạy</span><span></span></div>${items.map((s) => row(s, U)).join('')}</div>`
+const uni = (g) => F.gby === 'dir' && g.length > 1 ? { host: g.every((s) => s.host === g[0].host && s.win === g[0].win), br: g.every((s) => s.br === g[0].br) && !!g[0].br } : F.gby === 'dir' ? { host: true, br: !!g[0].br } : U0
+
+function render() {
+  const r = view(), win = r.filter((s) => s.host !== 'bg'), bg = r.filter((s) => s.host === 'bg'), nb = S.filter((s) => s.st === 'busy').length
+  $('#sub').textContent = `${S.length} phiên · ${new Set(S.map((s) => s.dir)).size} thư mục · ${S.filter((s) => s.host === 'bg').length} chạy ngầm`
+  $('#tabN').textContent = `${nb}/${S.length}`; $('#stat').textContent = `${S.length} phiên · ${nb} đang trả lời`
+  $('#sum').innerHTML = `<div><span class="n">${S.length}</span><span class="l">phiên đang mở</span></div><div class="busy"><span class="n">${nb ? '<span class="pulse"></span>' : ''}${nb}</span><span class="l">đang trả lời</span></div><div><span class="n">${S.length - nb}</span><span class="l">rảnh</span></div><div><span class="n">${S.filter((s) => s.host === 'bg').length}</span><span class="l">chạy ngầm (không có cửa sổ)</span></div>`
+  const c = (f) => S.filter(f).length
+  $('#fstate').innerHTML = [['all', 'Tất cả', S.length], ['busy', 'Đang trả lời', nb], ['idle', 'Chỉ rảnh', S.length - nb]].map(([id, l, n]) => `<button data-f="${id}" class="${F.state === id ? 'on' : ''}">${l}<span class="n">${n}</span></button>`).join('')
+  $('#srcs').innerHTML = Object.entries(SRC).map(([k, [n, col, l]]) => `<div class="ri" style="display:flex;align-items:center;gap:8px;padding:6px 14px;cursor:pointer;opacity:${F.src.has(k) ? 1 : .45}" data-s="${k}"><span class="logo" style="background:${col};width:20px;height:20px;font-size:10px">${l}</span>${n}<span class="mono mute" style="margin-left:auto">${c((s) => s.src === k)}</span></div>`).join('')
+  $('#hosts').innerHTML = Object.entries(HOST).filter(([k]) => c((s) => s.host === k)).map(([k, [n, col, l]]) => `<div style="display:flex;align-items:center;gap:8px;padding:6px 14px;cursor:pointer;opacity:${F.hosts.has(k) ? 1 : .45}" data-h="${k}"><span class="host" style="padding:0;background:none"><i style="background:${col}">${l}</i></span>${n}<span class="mono mute" style="margin-left:auto">${c((s) => s.host === k)}</span></div>`).join('')
+  document.querySelectorAll('#vmode button').forEach((b) => b.classList.toggle('on', b.dataset.m === F.mode))
+
+  // Nhóm. "Chạy ngầm" luôn tách thành khối riêng ở cuối, không phụ thuộc cách nhóm.
+  const groups = new Map()
+  win.forEach((s) => { const k = F.gby === 'dir' ? s.dir : F.gby === 'host' ? s.host : F.gby === 'src' ? s.src : 'all'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s) })
+  const LIM = 2
+  const head = (k, g) => { const U = uni(g), b = g.filter((s) => s.st === 'busy').length, fold = F.fold.has(k)
+    const [nm, path] = F.gby === 'dir' ? [g[0].repo || '(không phải repo)', k] : F.gby === 'host' ? [HOST[k][0], ''] : F.gby === 'src' ? [SRC[k][0], ''] : ['Tất cả phiên có cửa sổ', '']
+    return `<div class="grp-h"><button class="icon-btn fold" data-fold="${esc(k)}" title="${fold ? 'Mở nhóm' : 'Thu gọn nhóm'}" style="width:22px;height:22px;transform:rotate(${fold ? -90 : 0}deg)">${icon('down', 'sm')}</button><span class="nm" ${F.gby === 'dir' && g[0].repo ? 'title="Mở repo ở trang Git"' : ''}>${esc(nm)}</span>${U.host ? hostTag(g[0]) : ''}${U.br ? `<span class="br">${icon('branch', 'sm')}${esc(g[0].br)}</span>` : ''}<span class="path mono mute ell" title="${esc(path)}">${esc(path)}</span><span class="cnt ${b ? 'hotc' : ''}">${b ? `<span class="pulse"></span>${b}/${g.length}` : g.length} phiên</span></div>` }
+  const inner = (k, g) => { if (F.fold.has(k)) return ''; const open = F.more.has(k) || g.length <= LIM; const shown = open ? g : g.slice(0, LIM)
+    return body(shown, uni(g)) + (open ? (g.length > LIM ? `<button class="more" data-more="${esc(k)}">Thu gọn ↑</button>` : '') : `<button class="more" data-more="${esc(k)}">+${g.length - LIM} phiên${g.slice(LIM).some((s) => s.st === 'busy') ? ` · ${g.slice(LIM).filter((s) => s.st === 'busy').length} đang trả lời` : ''} ↓</button>`) }
+  let h = [...groups].map(([k, g]) => `<section class="grp">${head(k, g)}${inner(k, g)}</section>`).join('')
+  if (bg.length) h += `<section class="grp bg"><div class="grp-h"><span class="nm">Chạy ngầm</span><span class="path mute">Không có cửa sổ: lệnh headless, cron, SSH, dịch vụ. Chỉ theo dõi, không mở cửa sổ.</span><span class="cnt">${bg.length} phiên</span></div>${bgBody(bg)}</section>`
+  if (!r.length) h = '<div class="empty"><b>Không có phiên nào khớp bộ lọc</b>Thử bỏ bớt bộ lọc hoặc xóa ô tìm kiếm.</div>'
+  $('#body').innerHTML = h
+}
+// Khối chạy ngầm: hiện lệnh + tiến trình cha thay cho tên cửa sổ
+const bgBody = (items) => `<div class="list">${items.map((s) => `<div class="lr ${F.sel === s.id ? 'sel' : ''}" data-id="${s.id}" style="grid-template-columns:18px minmax(0,1fr) 128px minmax(0,1.2fr) 64px 24px">${logo(s)}<span class="ell"><b>${esc(s.title)}</b></span>${stShort(s)}<span class="mono mute ell" title="${esc(s.cmd)}">${esc(s.cmd)}</span><span class="mono mute" style="text-align:right">${dShort(s.run)}</span>${ibtn(s)}</div>`).join('')}</div>`
+
+// Chi tiết (panel / cửa sổ nổi, dùng DD.dock như Jira)
+let tab = 'ov'
+function detail() {
+  const s = S.find((x) => x.id === F.sel)
+  if (!s) { $('#detail').innerHTML = `<div class="dh"><div class="k"><span class="mute">Chi tiết phiên</span><div class="r" style="margin-left:auto">${dockApi.buttons()}</div></div></div><div class="empty" style="margin:auto"><b>Chọn một phiên</b>để xem chạy ở đâu, token, tiến trình và mở cửa sổ của nó.</div>`; return }
+  const [hn, hc, hl, hasWin] = HOST[s.host]
+  $('#detail').innerHTML = `
+  <div class="dh">
+    <div class="k">${logo(s)}<span class="mute">${SRC[s.src][0]}</span>${stHtml(s)}<div class="r" style="margin-left:auto;display:flex;gap:2px">${dockApi.buttons()}</div></div>
+    <h2>${esc(s.title)}</h2>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${s.br ? `<span class="br">${icon('branch', 'sm')}${esc(s.br)}</span>` : ''}<span class="br" title="${esc(s.dir)}">${icon('folder', 'sm')}${esc(s.dir.split('\\').slice(-2).join('\\'))}</span></div>
+  </div>
+  <div class="tabs">${[['ov', 'Tổng quan'], ['tok', 'Token'], ['proc', 'Tiến trình']].map(([id, l]) => `<button class="tab ${tab === id ? 'on' : ''}" data-tab="${id}">${l}</button>`).join('')}</div>
+  <div class="dbody">${tab === 'ov' ? `
+    <div class="where">
+      <div class="row"><span class="big" style="background:${hc}">${hl}</span><div style="flex:1;min-width:0"><b>${hn}</b>${hasWin ? '' : ' <span class="mute">· không có cửa sổ</span>'}<div class="mute ell" style="font-size:11.5px" title="${esc(s.win || s.parent)}">${esc(s.win || 'Tiến trình cha: ' + s.parent)}</div></div>${fbtn(s, true)}</div>
+      <div class="why">${!hasWin ? 'Phiên này chạy ngầm nên DevDeck không có cửa sổ để đưa lên trước. Có thể sao chép thư mục hoặc lệnh bên dưới.' : s.guessWin ? '<span class="warn">≈ Đoán cửa sổ:</span> có nhiều cửa sổ VS Code cùng tên thư mục này, DevDeck chọn cửa sổ dùng gần nhất. Nếu sai, dùng Alt+Tab.' : 'Bấm để đưa cửa sổ này lên trước. DevDeck chỉ đưa cửa sổ lên, không gõ phím, không đóng gì.'}</div>
+    </div>
+    <dl class="kv">
+      <dt>Đã chạy</dt><dd class="mono">${dur(s.run)}</dd>
+      <dt>Hoạt động cuối</dt><dd>${s.act === 0 ? 'đang diễn ra' : ago(s.act)}</dd>
+      <dt>Phát hiện qua</dt><dd>tiến trình <span class="mute">+ log</span></dd>
+      <dt>PID</dt><dd class="mono">${s.pid}<button class="icon-btn" style="width:22px;height:22px" title="Sao chép" onclick="DD.toast('Đã sao chép PID','${s.pid}')">${icon('copy', 'sm')}</button></dd>
+      <dt>Thư mục</dt><dd class="mono ell" title="${esc(s.dir)}">${esc(s.dir)}<button class="icon-btn" style="width:22px;height:22px" title="Sao chép" onclick="DD.toast('Đã sao chép thư mục')">${icon('copy', 'sm')}</button></dd>
+      ${s.cmd ? `<dt>Lệnh</dt><dd class="mono ell" title="${esc(s.cmd)}">${esc(s.cmd)}</dd>` : ''}
+    </dl>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${s.repo ? `<button class="btn sm" onclick="DD.toast('Mở repo ở trang Git','${esc(s.repo)}')">${icon('git', 'sm')}Mở repo ở trang Git</button>` : ''}<button class="btn sm" onclick="DD.toast('Mở thư mục trong Explorer')">${icon('folder', 'sm')}Mở thư mục</button></div>`
+  : tab === 'tok' ? `
+    <div class="sec"><h5>Phiên này</h5><div class="tok"><div><b>${tokF(s.tok)}</b><span>token</span></div><div><b>$${s.cost.toFixed(2)}</b><span>chi phí ước tính</span></div><div><b>${s.run ? tokF(Math.round(s.tok / s.run)) : '0'}</b><span>token / phút</span></div></div>
+    <div class="bar"><i style="width:62%;background:var(--ahead)"></i><i style="width:24%;background:var(--accent)"></i><i style="width:14%;background:var(--behind)"></i></div>
+    <div class="mute" style="font-size:11.5px;margin-top:6px;display:flex;gap:12px"><span style="color:var(--ahead)">● đầu vào 62%</span><span style="color:var(--accent)">● đọc cache 24%</span><span style="color:var(--behind)">● đầu ra 14%</span></div></div>
+    <div class="sec"><h5>Nhánh ${esc(s.br || '—')} hôm nay</h5><div class="mute" style="font-size:12.5px">Số liệu từ giai đoạn 11 (token theo nhánh). Bấm để xem ở trang AI › Chi tiết.</div><button class="btn sm" style="margin-top:8px" onclick="DD.toast('Mở trang AI › Chi tiết')">Xem token theo nhánh →</button></div>`
+  : `
+    <div class="sec"><h5>Cây tiến trình</h5><div class="tree">
+      <div><span class="tag">${hn}</span>${esc(HOST[s.host][3] ? hn.toLowerCase().replace(/ /g, '') + '.exe' : s.parent)}<span class="pid">${s.host === 'bg' ? '' : s.pid - 2000}</span></div>
+      <div style="padding-left:24px"><span class="tag">shell</span>${s.host === 'wt' ? 'powershell.exe' : 'pwsh.exe'}<span class="pid">${s.pid - 400}</span></div>
+      <div style="padding-left:40px"><span class="tag" style="background:rgba(48,207,67,.15);color:var(--accent)">AI</span>${esc(SRC[s.src][0].toLowerCase())}<span class="pid">${s.pid}</span></div>
+      <div style="padding-left:56px"><span class="tag">MCP</span>node · context7<span class="pid">${s.pid + 11}</span></div>
+      <div style="padding-left:56px"><span class="tag">MCP</span>node · atlassian<span class="pid">${s.pid + 14}</span></div>
+    </div><div class="mute" style="font-size:11.5px;margin-top:8px">Chỉ đọc danh sách tiến trình, không đọc nội dung phiên.</div></div>`}</div>`
+}
+const dockApi = DD.dock($('#detail'), { key: 'ai.run.detail', onClose: () => { F.sel = null; render(); detail() } })
+dockApi.onToggle(() => detail())
+DD.resizable($('#detail'), { key: 'ai.run.detail', edge: 'left', min: 360, max: 640, def: 420 })
+
+document.addEventListener('click', (e) => {
+  let el
+  if ((el = e.target.closest('[data-focus]'))) { e.stopPropagation(); const s = S.find((x) => x.id == el.dataset.focus); DD.toast(s.guessWin ? 'Đã mở cửa sổ (đoán)' : 'Đã đưa cửa sổ lên trước', `${HOST[s.host][0]} · ${s.win}`); return }
+  if ((el = e.target.closest('[data-fold]'))) { const k = el.dataset.fold; F.fold.has(k) ? F.fold.delete(k) : F.fold.add(k); render(); return }
+  if ((el = e.target.closest('[data-more]'))) { const k = el.dataset.more; F.more.has(k) ? F.more.delete(k) : F.more.add(k); render(); return }
+  if ((el = e.target.closest('[data-tab]'))) { tab = el.dataset.tab; detail(); return }
+  if ((el = e.target.closest('[data-f]'))) { F.state = el.dataset.f; render(); return }
+  if ((el = e.target.closest('[data-h]'))) { const k = el.dataset.h; F.hosts.has(k) ? F.hosts.delete(k) : F.hosts.add(k); render(); return }
+  if ((el = e.target.closest('[data-s]'))) { const k = el.dataset.s; F.src.has(k) ? F.src.delete(k) : F.src.add(k); render(); return }
+  if ((el = e.target.closest('#vmode button'))) { F.mode = el.dataset.m; DD.save('ai.runView', F.mode); render(); return }
+  if ((el = e.target.closest('[data-id]'))) { F.sel = Number(el.dataset.id); tab = 'ov'; render(); detail(); dockApi.open() }
+})
+$('#q').oninput = (e) => { F.q = e.target.value; render() }
+$('#gby').onchange = (e) => { F.gby = e.target.value; render() }
+$('#sort').onchange = (e) => { F.sort = e.target.value; render() }
+F.sel = 1
+render(); detail()
+</script>
+</body>
+</html>

@@ -8,6 +8,7 @@ Biết ngay AI nào (Claude, Codex, Gemini…) đang mở trên máy, ở repo /
 ## Quyết định đã chốt
 - **Phát hiện = tiến trình + log**: quét tiến trình (tái dùng `server/jobs/procs.ps1` / `procs-unix.js`, đọc cwd) cho biết CLI nào đang mở và ở thư mục nào; log (`server/usage/done.js`) cho biết bận / rảnh, nhánh.
 - **Chỉ theo dõi**, không có nút dừng (không thêm thao tác ghi / lệnh hệ thống).
+  - **Đổi 2026-11-30 (người dùng đồng ý)**: cho phép MỘT thao tác hệ thống nhẹ là **focus cửa sổ** chứa phiên AI (đưa lên trước). Vẫn cấm dừng / đóng tiến trình, gõ phím, ghi dữ liệu. Hệ quả: ghi mục này vào `README.md` › An toàn; lệnh focus chỉ nhận PID / id phiên do server tự quét (không nhận chuỗi lệnh từ client), kiểm PID có trong danh sách `ai-running` trước khi focus.
 - Chỉ đọc danh sách tiến trình, không đọc nội dung phiên.
 - Hai phiên cùng thư mục: hiện hai dòng, bận / rảnh gắn thẻ "đoán". Phiên chỉ thấy qua log (extension VS Code / Cursor): thẻ "qua log".
 
@@ -30,6 +31,29 @@ Biết ngay AI nào (Claude, Codex, Gemini…) đang mở trên máy, ở repo /
 - [ ] Kiểm bằng mắt trong app; thử Codex / Gemini / Antigravity thật
 - [ ] Ghi chú phát hành khi phát hành bản kế
 
+## Mở rộng 16b–16d *(người dùng yêu cầu 2026-11-30, chia 3 đợt)*
+
+### 16b. Biết AI chạy ở app nào + nút focus
+- [ ] Server: đi ngược cây tiến trình cha (`ppid`) của mỗi phiên tới app chủ: VS Code, Cursor, Windsurf, Windows Terminal, cmd / PowerShell, Git Bash, JetBrains, hoặc không có cửa sổ → "chạy ngầm" (`host: {kind, label, pid, windowTitle}`)
+- [ ] Phiên chỉ thấy qua log (extension): suy app chủ từ nguồn (VS Code / Cursor) + khớp cửa sổ theo tên thư mục
+- [ ] Server: liệt kê cửa sổ (Windows: EnumWindows qua PowerShell, lấy HWND + tiêu đề + PID); VS Code nhiều cửa sổ chung một tiến trình → khớp theo tiêu đề "… tên-thư-mục … - Visual Studio Code"
+- [ ] `POST /api/ai/focus {id}`: chỉ nhận id phiên đã quét, tự tìm cửa sổ, SetForegroundWindow (xử lý cửa sổ thu nhỏ: ShowWindow restore); trả `{ok, reason}` khi không tìm thấy cửa sổ (đã đóng, quyền cao, đang ngầm)
+- [ ] macOS / Linux: ghi rõ chưa hỗ trợ focus (chỉ hiện nơi chạy), hoặc `open -a` / `osascript` ở đợt sau
+- [ ] UI: nhãn app chủ trên mỗi phiên (biểu tượng + "VS Code · tên-thư-mục"), nút "Mở cửa sổ"; nút xám + giải thích khi không focus được
+- [ ] Test với fixture cây tiến trình + danh sách cửa sổ giả; cập nhật `README.md` › An toàn
+
+### 16c. Lưới / danh sách + chi tiết
+- [ ] Công tắc Lưới ↔ Danh sách cho khối "Đang chạy" (nhớ ở `ai.runningView`), tái dùng kiểu công tắc của Git (15e)
+- [ ] Lọc theo nguồn (Claude / Codex / …), app chủ, trạng thái; sắp theo hoạt động gần nhất / thời gian chạy
+- [ ] Bấm thẻ / dòng → **panel bên phải** (như Jira / Remotes); có thể thêm chế độ modal nếu panel chật *(chốt sau khi xem thiết kế)*
+- [ ] Panel chi tiết: tiêu đề phiên, repo + nhánh, app chủ + nút Mở cửa sổ, PID, thời gian chạy, trạng thái bận / rảnh, token + chi phí phiên (từ log, giai đoạn 11), cây tiến trình con (MCP, node)
+- [x] Thiết kế mới `design/desktop/v2/AIRunning-v4.html` (đã duyệt 2026-11-30: nhãn app chủ, nút mở cửa sổ dạng icon, lưới / danh sách gọn, nhóm theo thư mục dạng một khung, mặc định 2 phiên + nút "+N phiên", chi tiết bằng DD.dock)
+
+### 16d. Phần chạy ngầm + tính năng AI thêm
+- [ ] Khối "Chạy ngầm" riêng: phiên không có cửa sổ (headless, `claude -p`, dịch vụ, SSH), hiện cwd + PID + lệnh rút gọn, không có nút focus
+- [ ] Ghim phiên, lịch sử phiên đã kết thúc hôm nay (từ log), nhóm theo app chủ
+- [ ] Badge số phiên đang trả lời ở rail (nối giai đoạn 17)
+
 ## Tiêu chí xong
 - Mở `claude` và `codex` ở hai repo khác nhau → thấy đúng 2 dòng, đúng repo, bận / rảnh đổi theo khi đang trả lời
 - Đóng terminal → dòng biến mất trong ≤ 10 giây
@@ -39,3 +63,7 @@ Biết ngay AI nào (Claude, Codex, Gemini…) đang mở trên máy, ở repo /
 - Windows đọc cwd từ bộ nhớ tiến trình: có thể thất bại với tiến trình quyền cao → hiện repo suy từ log
 - Tên tiến trình khác nhau giữa cài qua npm (`node` chạy `claude`) và bản nhị phân → khớp cả theo dòng lệnh
 - Gemini / Antigravity chưa thử trên log thật
+- Focus: Windows chặn `SetForegroundWindow` khi tiến trình gọi không phải foreground → cần mẹo (Alt giả / `AttachThreadInput`) và vẫn có thể chỉ nhấp nháy thanh tác vụ; DevDeck đang chạy trong Electron là foreground lúc bấm nên thường qua được
+- Nhiều cửa sổ VS Code chung một tiến trình, tiêu đề chứa tên thư mục trùng nhau → khớp sai cửa sổ; khi mơ hồ thì hỏi hoặc focus cửa sổ gần nhất và báo "đoán"
+- Windows Terminal nhiều tab chung một cửa sổ: chỉ focus được cửa sổ, không chọn tab
+- Tiến trình quyền cao: không đọc / focus được → hiện lý do
