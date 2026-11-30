@@ -63,6 +63,15 @@ async function api(req, res, url) {
       return json(res, 200, out)
     }
     if (url.pathname === '/api/ai/running') return json(res, 200, await aiRunning.scan())
+    if (url.pathname === '/api/ai/focus') {
+      // Thao tác hệ thống duy nhất của trang AI: đưa cửa sổ chứa phiên lên trước. Chỉ nhận id phiên do server quét.
+      if (req.method !== 'POST') return json(res, 405, { error: 'Chỉ nhận POST' })
+      if (!(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { error: 'Cần application/json' })
+      const id = String((await readBody(req)).id || '')
+      const r = await aiRunning.focusSession(id)
+      gitActions.audit({ action: 'ai.focus', params: { id, app: r.kind }, ok: r.ok, error: r.ok ? undefined : r.reason })
+      return json(res, 200, r)
+    }
     if (url.pathname === '/api/ai/done') return json(res, 200, aiDone.since(Number(url.searchParams.get('since')) || 0))
     if (url.pathname === '/api/ai/notify') {
       if (req.method === 'PUT') {

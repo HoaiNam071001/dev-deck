@@ -3,7 +3,7 @@ import { busyFirst, groupByCwd, runningProjects } from './aiGroups'
 import type { AiRunningItem } from '../types'
 
 const mk = (id: string, cwd: string, state: 'busy' | 'idle', guess = false): AiRunningItem =>
-  ({ id, source: 'claude', pid: 1, via: 'proc', cwd, repoPath: cwd, repo: 'r', branch: 'main', session: id, state, guess, startedAt: null, lastActive: null })
+  ({ id, host: { kind: 'bg', label: 'Chạy ngầm', pid: 0 }, source: 'claude', pid: 1, via: 'proc', cwd, repoPath: cwd, repo: 'r', branch: 'main', session: id, state, guess, startedAt: null, lastActive: null })
 
 describe('groupByCwd', () => {
   it('gom cùng thư mục, bỏ qua kiểu gạch và hoa thường, không gộp thư mục anh em', () => {

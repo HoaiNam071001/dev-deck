@@ -28,19 +28,19 @@ Biết ngay AI nào (Claude, Codex, Gemini…) đang mở trên máy, ở repo /
 
 - [x] Gom nhóm theo thư mục *(người dùng yêu cầu 2026-11-30)*: các phiên AI cùng thư mục / repo gộp thành một khối ở panel Tổng quan và panel trang AI. Đầu khối: tên repo + nhánh + số phiên (vd "2 phiên"), trạng thái tổng hợp (có phiên nào đang trả lời thì hiện "Đang trả lời"). Bên trong: mỗi phiên một dòng gọn (nguồn, trạng thái, "rảnh · N phút trước"). Thẻ "đoán trạng thái" ghi một lần ở đầu khối thay vì lặp từng dòng. Khối chỉ một phiên giữ dạng một dòng như hiện nay. Nhóm khóa theo thư mục (không gộp thư mục anh em như `goerp-web` và `goerp-web-2`). Panel ở Tổng quan không cuộn mà chỉ hiện tối đa 3 phiên, ưu tiên phiên đang trả lời, dòng cuối "Còn N phiên nữa (… đang trả lời) · xem tất cả →" mở trang AI (đã làm); trang AI hiện hết. Khi gom nhóm xong thì đếm theo nhóm thay vì theo phiên. Thuần giao diện (`AiRunning.tsx`, `styles.css`), cập nhật `design/desktop/v2/AIRunning.html` **Đã làm** (`lib/aiGroups.ts` + test, `GroupBlock` trong `AiRunning.tsx`); Tổng quan đếm theo nhóm ("Còn N thư mục nữa"); chưa kiểm bằng mắt, chưa cập nhật `design/desktop/v2/AIRunning.html`.
 - [x] Sidebar trang AI lọc theo phiên đang chạy: nút "Đang chạy" đầu nhóm Dự án (nhớ ở `ai.onlyRunning`), chấm nhấp nháy / rảnh cạnh dự án có phiên; hàm thuần `runningProjects` trong `lib/aiGroups.ts` + test
-- [ ] Kiểm bằng mắt trong app; thử Codex / Gemini / Antigravity thật
+- [ ] Kiểm bằng mắt trong app (cả nhãn app chủ + nút Mở cửa sổ của 16b); thử Codex / Gemini / Antigravity thật; thử Windows Terminal / Git Bash / JetBrains / cmd thật (mới có test fixture)
 - [ ] Ghi chú phát hành khi phát hành bản kế
 
 ## Mở rộng 16b–16d *(người dùng yêu cầu 2026-11-30, chia 3 đợt)*
 
 ### 16b. Biết AI chạy ở app nào + nút focus
-- [ ] Server: đi ngược cây tiến trình cha (`ppid`) của mỗi phiên tới app chủ: VS Code, Cursor, Windsurf, Windows Terminal, cmd / PowerShell, Git Bash, JetBrains, hoặc không có cửa sổ → "chạy ngầm" (`host: {kind, label, pid, windowTitle}`)
-- [ ] Phiên chỉ thấy qua log (extension): suy app chủ từ nguồn (VS Code / Cursor) + khớp cửa sổ theo tên thư mục
-- [ ] Server: liệt kê cửa sổ (Windows: EnumWindows qua PowerShell, lấy HWND + tiêu đề + PID); VS Code nhiều cửa sổ chung một tiến trình → khớp theo tiêu đề "… tên-thư-mục … - Visual Studio Code"
-- [ ] `POST /api/ai/focus {id}`: chỉ nhận id phiên đã quét, tự tìm cửa sổ, SetForegroundWindow (xử lý cửa sổ thu nhỏ: ShowWindow restore); trả `{ok, reason}` khi không tìm thấy cửa sổ (đã đóng, quyền cao, đang ngầm)
-- [ ] macOS / Linux: ghi rõ chưa hỗ trợ focus (chỉ hiện nơi chạy), hoặc `open -a` / `osascript` ở đợt sau
-- [ ] UI: nhãn app chủ trên mỗi phiên (biểu tượng + "VS Code · tên-thư-mục"), nút "Mở cửa sổ"; nút xám + giải thích khi không focus được
-- [ ] Test với fixture cây tiến trình + danh sách cửa sổ giả; cập nhật `README.md` › An toàn
+- [x] Server: đi ngược cây tiến trình cha (`ppid`) của mỗi phiên tới app chủ: VS Code, Cursor, Windsurf, Windows Terminal, cmd / PowerShell, Git Bash, JetBrains, hoặc không có cửa sổ → "chạy ngầm" (`host: {kind, label, pid, windowTitle}`)
+- [x] Phiên chỉ thấy qua log (extension): `host.kind = 'unknown'` (nhãn "Không rõ"); khi bấm mở, server tìm cửa sổ VS Code / Cursor / Windsurf có tên thư mục trong tiêu đề và luôn báo "đoán" (không suy editor lúc quét để khỏi tốn thêm một lần liệt kê cửa sổ mỗi 5 giây)
+- [x] Server: liệt kê cửa sổ (Windows: EnumWindows qua PowerShell, lấy HWND + tiêu đề + PID); VS Code nhiều cửa sổ chung một tiến trình → khớp theo tiêu đề "… tên-thư-mục … - Visual Studio Code"
+- [x] `POST /api/ai/focus {id}`: chỉ nhận id phiên đã quét, tự tìm cửa sổ, SetForegroundWindow (xử lý cửa sổ thu nhỏ: ShowWindow restore); trả `{ok, reason}` khi không tìm thấy cửa sổ (đã đóng, quyền cao, đang ngầm)
+- [x] macOS / Linux: ghi rõ chưa hỗ trợ focus (chỉ hiện nơi chạy), hoặc `open -a` / `osascript` ở đợt sau
+- [x] UI: nhãn app chủ trên mỗi phiên (biểu tượng + "VS Code · tên-thư-mục"), nút "Mở cửa sổ" dạng icon ở dòng phiên của thẻ hiện có (`AiRunning.tsx`); nút xám + tooltip khi chạy ngầm; mọi lý do thất bại có toast riêng (`lib/aiHost.ts`). Bố cục lưới / danh sách theo v4 để 16c. Đã thử trên máy này: 6 phiên Claude đều ra VS Code, focus đúng cửa sổ goerp-web
+- [x] Test với fixture cây tiến trình + danh sách cửa sổ giả; cập nhật `README.md` › An toàn
 
 ### 16c. Lưới / danh sách + chi tiết
 - [ ] Công tắc Lưới ↔ Danh sách cho khối "Đang chạy" (nhớ ở `ai.runningView`), tái dùng kiểu công tắc của Git (15e)

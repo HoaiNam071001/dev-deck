@@ -15,6 +15,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       { tag: 'improve', text: 'Thông báo hiện có nhãn tab và màu theo mức (thông tin, thành công, cảnh báo, lỗi), nút Mở / Bỏ qua. Lỗi giữ tới khi bạn đóng, tối đa 3 thông báo cùng lúc, phần còn lại gộp lại.' },
       { tag: 'new', text: 'Cài đặt thông báo gom một chỗ: bật / tắt toast, thông báo hệ điều hành và badge cho từng tab, giờ không làm phiền, âm báo cho cảnh báo và lỗi.' },
       { tag: 'new', text: 'Thanh bên: AI và Job có badge số lượt vừa xong chưa xem (đỏ nếu có lỗi), chấm nhấp nháy khi đang chạy.' },
+      { tag: 'new', text: 'Trang AI: mỗi phiên đang chạy cho biết nó nằm ở app nào (VS Code, Cursor, Windows Terminal, Git Bash, JetBrains hay chạy ngầm) và có nút Mở cửa sổ để đưa đúng cửa sổ đó lên trước (Windows). Phiên chạy ngầm hiện nhãn riêng, không có cửa sổ để mở.' },
     ],
   },
   {

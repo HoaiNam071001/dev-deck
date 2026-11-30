@@ -6,6 +6,7 @@ const git = require('./git')
 const jobs = require('./jobs')
 const { parseCached } = require('./usage/util')
 const { sessionTitle } = require('./usage/title')
+const aiFocus = require('./ai-focus')
 
 const ADAPTERS = [require('./usage/claude'), require('./usage/codex'), require('./usage/gemini'), require('./usage/antigravity')]
 const WIN = process.platform === 'win32'
@@ -74,6 +75,7 @@ function build(procs, sessions, repoPaths, now = Date.now()) {
       branch: (s && s.branch) || '', session: s ? s.session : '', title: (s && s.title) || '',
       state: s && now - s.mtime < BUSY_MS ? 'busy' : 'idle', guess: !!s && shared,
       startedAt: p.start || null, lastActive: s ? new Date(s.mtime).toISOString() : null,
+      host: p.host || { kind: 'bg', label: 'Chạy ngầm', pid: 0 },
     })
   }
   for (const s of sessions) {
@@ -84,6 +86,7 @@ function build(procs, sessions, repoPaths, now = Date.now()) {
       cwd: s.projectPath || '', repoPath: repoPath || '', repo: repoPath ? path.basename(repoPath) : s.project || '',
       branch: s.branch || '', session: s.session, title: s.title || '',
       state: now - s.mtime < BUSY_MS ? 'busy' : 'idle', guess: false, startedAt: null, lastActive: new Date(s.mtime).toISOString(),
+      host: aiFocus.logHost(),
     })
   }
   return out.sort((a, b) => (b.state === 'busy') - (a.state === 'busy') || String(b.startedAt || b.lastActive).localeCompare(String(a.startedAt || a.lastActive)))
@@ -128,7 +131,7 @@ async function scan() {
   inflight = (async () => {
     const all = await jobs.listProcesses((name) => classify({ name }) !== null || /^(node|bun)(\.exe)?$/i.test(name))
     const procs = []
-    for (const p of all) { const source = classify(p); if (source) procs.push({ pid: p.pid, ppid: p.ppid, source, cwd: p.cwd || '', start: p.start || null }) }
+    for (const p of all) { const source = classify(p); if (source) procs.push({ pid: p.pid, ppid: p.ppid, source, cwd: p.cwd || '', start: p.start || null, host: aiFocus.hostOf(p, all) }) }
     const data = { running: build(procs, recentSessions(), git.repoPathsInfo().paths), at: new Date().toISOString() }
     cache = { at: Date.now(), data }
     return data
@@ -136,4 +139,11 @@ async function scan() {
   try { return await inflight } finally { inflight = null }
 }
 
-module.exports = { scan, _test: { classify, repoOf, build } }
+/** Đưa cửa sổ của một phiên lên trước. Chỉ nhận id có trong lần quét của server (không nhận hwnd / lệnh từ client). */
+async function focusSession(id) {
+  const item = (await scan()).running.find((x) => x.id === String(id))
+  if (!item) return { ok: false, reason: 'gone', kind: 'unknown' }
+  return aiFocus.focus(item)
+}
+
+module.exports = { scan, focusSession, _test: { classify, repoOf, build } }

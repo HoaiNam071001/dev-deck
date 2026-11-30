@@ -74,7 +74,8 @@ plan/     kế hoạch theo giai đoạn
 | Đường dẫn | Mô tả |
 |---|---|
 | `GET /api/usage` | Mỗi phản hồi của model: nhà cung cấp, thời điểm, dự án, model, 4 loại token |
-| `GET /api/ai/running` | AI đang chạy: tiến trình CLI (claude, codex, gemini) ghép với log → repo, nhánh, đang trả lời / rảnh; chỉ đọc, không dừng được tiến trình |
+| `GET /api/ai/running` | AI đang chạy: tiến trình CLI (claude, codex, gemini) ghép với log → repo, nhánh, đang trả lời / rảnh, app chủ (`host`: VS Code, Cursor, terminal, chạy ngầm…); không dừng được tiến trình |
+| `POST /api/ai/focus` | `{ id }`: đưa cửa sổ chứa phiên AI lên trước (chỉ Windows); `id` phải có trong lần quét của server |
 | `GET /api/ai/done?since=<id>` | Các lượt AI vừa chạy xong (đã lọc theo cấu hình thông báo) + mã mới nhất `last` |
 | `GET /api/ai/notify` · `PUT /api/ai/notify` | Cấu hình thông báo "AI xong" (công tắc, ngưỡng giây, nguồn, quy tắc bật / tắt theo thư mục) + thư mục đã thấy trong log + trạng thái hook Claude |
 | `POST /api/ai/hook/install` | `{action: 'install' \| 'uninstall', dir?}`: ghi / gỡ hook Stop của DevDeck trong `settings.json` của tài khoản Claude (sao lưu `.devdeck-bak`) |
@@ -111,4 +112,5 @@ Thao tác ghi:
 - Thao tác phá hủy cần xác nhận hai bước: giao diện bắt gõ lại tên, server kiểm lại `confirmName`. Xóa nhánh local dùng `-d`, chỉ dùng `-D` khi người dùng tick "vẫn xóa" cho nhánh chưa merge. Không xóa nhánh đang mở và nhánh mặc định. Chuyển nhánh bị từ chối khi còn thay đổi chưa commit.
 - Tạo repo, clone, xóa repo chỉ làm trong các thư mục quét đã cấu hình (không phải chính thư mục gốc khi xóa). Clone chỉ nhận URL `https://`, `ssh://`, `git@`; tắt giao thức `ext`/`file`, không hỏi mật khẩu (dùng credential manager / ssh-agent có sẵn). Xóa repo chuyển vào Thùng rác chứ không xóa vĩnh viễn; không có Thùng rác thì từ chối.
 - Hook Stop của Claude: chỉ ghi vào `settings.json` khi người dùng bấm cài (hai bước), giữ nguyên hook khác, sao lưu bản gốc một lần, từ chối nếu file không phải JSON. Endpoint nhận hook cần token ngẫu nhiên (so sánh hằng thời gian) và chỉ đọc `transcript_path` nằm trong thư mục log của tài khoản Claude đã thêm.
+- Mở cửa sổ của phiên AI (`POST /api/ai/focus`, `server/ai-focus.js` + `server/windows.ps1`): thao tác hệ thống duy nhất của trang AI. Chỉ đưa cửa sổ lên trước (khôi phục nếu đang thu nhỏ); không đóng / dừng tiến trình, không gõ phím, không ghi dữ liệu. Client chỉ gửi `id` phiên; server tự tìm phiên trong lần quét của mình, tự liệt kê cửa sổ và chỉ truyền cho PowerShell một số nguyên `hwnd` lấy từ danh sách cửa sổ của máy (không có chuỗi nào từ client đi vào lệnh). Phiên chạy ngầm bị từ chối. Có ghi `audit.log`.
 - Mọi thao tác ghi (kể cả lỗi) vào `data/audit.log`; không ghi `confirmName`, dry-run không được ghi.

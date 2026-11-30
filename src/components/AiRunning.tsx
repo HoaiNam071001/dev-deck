@@ -4,10 +4,11 @@ import { relTime } from '../lib/format'
 import { PROVIDERS, providerOf } from '../lib/usage'
 import { busyFirst, groupByCwd, type AiGroup } from '../lib/aiGroups'
 import { navigate } from '../lib/router'
-import { setState } from '../lib/store'
+import { setState, toast } from '../lib/store'
 import type { AiRunningItem, Job } from '../types'
 import { KIND, PortLinks, shortCmd } from './JobDetail'
-import { Chip, Segmented, Spinner } from './ui'
+import { canFocus, focusMessage, focusTip, hostText, HOST_STYLE } from '../lib/aiHost'
+import { Chip, Icon, Segmented, Spinner } from './ui'
 import { usePersisted } from '../lib/persist'
 
 const POLL_MS = 5000
@@ -85,6 +86,33 @@ function Count({ g }: { g: AiGroup }) {
     : <span className="ai-cnt" title={`${n} phiên, đều rảnh`}>{n} phiên</span>
 }
 
+/** Nhãn app chủ: AI đang chạy ở đâu (VS Code · thư-mục, Windows Terminal, chạy ngầm…). */
+function Host({ it }: { it: AiRunningItem }) {
+  const st = HOST_STYLE[it.host.kind]
+  const bg = it.host.kind === 'bg'
+  return (
+    <span className={'ai-host' + (bg ? ' bg' : '')} title={hostText(it)}>
+      {!bg && <i style={{ background: st.color }}>{st.mark}</i>}
+      <span className="truncate">{hostText(it)}</span>
+    </span>
+  )
+}
+
+/** Nút "Mở cửa sổ": đưa cửa sổ chứa phiên lên trước. Phiên chạy ngầm thì xám. */
+function FocusBtn({ it }: { it: AiRunningItem }) {
+  const [busy, setBusy] = useState(false)
+  const ok = canFocus(it)
+  const go = async () => {
+    setBusy(true)
+    try {
+      const m = focusMessage(await api.aiFocus(it.id), it.host.label)
+      toast({ kind: m.kind, title: m.title, detail: m.detail })
+    } catch (e) { toast({ kind: 'err', title: 'Không mở được cửa sổ', detail: (e as Error).message }) }
+    finally { setBusy(false) }
+  }
+  return <button className="ai-ib" disabled={!ok || busy} onClick={go} title={focusTip(it)} aria-label={focusTip(it)}>{busy ? <Spinner inline /> : <Icon name="ext" size={13} />}</button>
+}
+
 /** Một phiên trong thẻ: nguồn · trạng thái · đã mở. PID, giờ mở và thư mục để trong tooltip cho gọn. */
 function Session({ it, guess }: { it: AiRunningItem; guess: boolean }) {
   const tip = [label(it.source), `PID ${it.pid || '—'}`, it.startedAt ? 'mở lúc ' + new Date(it.startedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '', it.cwd].filter(Boolean).join(' · ')
@@ -93,7 +121,9 @@ function Session({ it, guess }: { it: AiRunningItem; guess: boolean }) {
       <Logo source={it.source} />
       <span className="truncate">{it.title ? <span className="text-fg">{it.title}</span> : <span className="text-fg-mute">{label(it.source)} · chưa có tên</span>}{it.via === 'log' && <> <Chip tone="muted" title="Không thấy tiến trình CLI (có thể chạy trong extension VS Code / Cursor); suy từ log mới đổi">qua log</Chip></>}</span>
       <span className="ai-st-w"><State it={it} />{guess && <span className="ai-guess" title="Nhiều phiên cùng thư mục: bận / rảnh đoán từ log">≈</span>}</span>
+      <Host it={it} />
       <span className="ai-up" title="Từ lúc mở CLI">{it.startedAt ? uptime(it.startedAt) : '—'}</span>
+      <FocusBtn it={it} />
     </div>
   )
 }
@@ -131,7 +161,7 @@ function FolderLine({ g }: { g: AiGroup }) {
 
 type RunFilter = 'all' | 'busy' | 'idle'
 
-/** Panel "AI đang chạy": đầu trang AI (đầy đủ) và Tổng quan (gọn). Chỉ theo dõi, không có thao tác dừng. */
+/** Panel "AI đang chạy": đầu trang AI (đầy đủ) và Tổng quan (gọn). Chỉ theo dõi + mở cửa sổ của phiên; không có thao tác dừng. */
 export function AiRunning({ compact, onMore }: { compact?: boolean; onMore?: () => void }) {
   const { data, error } = useLoad(api.aiRunning, [], POLL_MS, 'aiRunning')
   const jobsData = useLoad(async () => (compact ? null : api.jobs()), [compact], POLL_MS, 'aiRunningJobs').data
@@ -208,6 +238,7 @@ export function AiRunning({ compact, onMore }: { compact?: boolean; onMore?: () 
             <span><i className="ai-idle" />Rảnh</span>
             <span><span className="ai-guess">≈</span>Đoán từ log (nhiều phiên cùng thư mục)</span>
             <span>Rê chuột vào phiên để xem nguồn, PID và thư mục</span>
+            <span><Icon name="ext" size={12} />Đưa cửa sổ của phiên lên trước (chạy ngầm thì không có cửa sổ)</span>
           </div>
         </>
       )}
