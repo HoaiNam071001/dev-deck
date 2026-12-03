@@ -7,6 +7,14 @@ export interface ReleaseNote { version: string; date: string; title: string; ite
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.15.1',
+    date: '2026-12-03',
+    title: 'Logo mới',
+    items: [
+      { tag: 'improve', text: 'DevDeck có logo riêng: icon app trên taskbar, desktop và bộ cài, cùng biểu tượng trên tab trình duyệt.' },
+    ],
+  },
+  {
     version: '2.15.0',
     date: '2026-11-30',
     title: 'Trang AI đang chạy hỗ trợ macOS',
