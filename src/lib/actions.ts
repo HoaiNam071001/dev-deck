@@ -36,7 +36,7 @@ export async function runAction(repoPath: string, repoName: string, action: stri
     if (!quiet) toast({ kind: 'ok', title: `${okT} ${repoName}`, detail: lastLine(r.output) })
     return true
   } catch (e) {
-    if (action === 'push' || action === 'pull' || action === 'pushBranch' || action === 'pullBranch') notify({ tab: 'git', level: 'err', title: `${failT} · ${repoName}`, detail: (e as Error).message, target: '/git' })
+    if (action === 'push' || action === 'pull' || action === 'pushBranch' || action === 'pullBranch') notify({ tab: 'git', event: 'fail', level: 'err', title: `${failT} · ${repoName}`, detail: (e as Error).message, target: '/git' })
     else toast({ kind: 'err', title: `${failT} · ${repoName}`, detail: (e as Error).message })
     return false
   } finally {

@@ -31,6 +31,15 @@ assert.strictEqual(r.length, 2); assert.ok(r.every((x) => x.guess)); assert.deep
 // không có log khớp → rảnh, không đoán
 r = t.build([{ pid: 3, ppid: 0, source: 'gemini', cwd: P('/w/dev-deck'), start: 'a' }], [], repos, now)
 assert.deepStrictEqual([r[0].state, r[0].guess, r[0].branch], ['idle', false, ''])
+// lượt hỏi chưa xong (đang chạy test: log im 3 phút) vẫn bận; quá 30 phút thì thôi; log-only cũng hiện
+r = t.build([{ pid: 10, ppid: 1, source: 'claude', cwd: P('/w/shop-web'), start: 'a' }], [S({ mtime: now - 3 * 60000, turn: true })], repos, now)
+assert.strictEqual(r[0].state, 'busy', 'tool đang chạy = bận')
+r = t.build([{ pid: 10, ppid: 1, source: 'claude', cwd: P('/w/shop-web'), start: 'a' }], [S({ mtime: now - 3 * 60000, turn: false })], repos, now)
+assert.strictEqual(r[0].state, 'idle')
+r = t.build([], [S({ mtime: now - 10 * 60000, turn: true })], repos, now)
+assert.deepStrictEqual([r.length, r[0].state], [1, 'busy'], 'log-only đang chạy tool lâu vẫn hiện')
+r = t.build([], [S({ mtime: now - 40 * 60000, turn: true })], repos, now)
+assert.strictEqual(r.length, 0)
 // phiên chỉ có log: hiện nếu mới (≤ 5 phút), ẩn nếu cũ
 r = t.build([], [S({ mtime: now - 30000 }), S({ session: 'old', mtime: now - 10 * 60000 })], repos, now)
 assert.deepStrictEqual([r.length, r[0].via, r[0].pid], [1, 'log', 0])

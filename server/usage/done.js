@@ -141,4 +141,4 @@ function start(everyMs = 3000) {
 /** Chỉ cho test. */
 function reset() { events.length = 0; seq = 0; state.clear(); listed = { at: 0, files: [], hooked: new Set() }; seeded = false }
 
-module.exports = { tick, start, since: sinceId, fromHook, turnSeconds, reset }
+module.exports = { tick, start, since: sinceId, fromHook, turnSeconds, reset, readText }

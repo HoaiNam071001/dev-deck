@@ -232,7 +232,6 @@ textarea { padding: 7px 9px; font-family: var(--font-mono); resize: none; }
 .toast-open:hover .toast-t { text-decoration: underline; }
 .toast-t { font-weight: 500; }
 .toast-d { font: var(--text-sm) var(--font-mono); color: var(--fg-mute); white-space: pre-wrap; max-height: 80px; overflow: hidden; word-break: break-word; }
-.toast .ghost { align-self: flex-start; font-size: var(--text-sm); }
 
 .spinner-wrap { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 48px 0; }
 .spinner { width: 18px; height: 18px; border: 2px solid var(--border-strong); border-top-color: var(--fg); border-radius: 50%; animation: spin .7s linear infinite; }
@@ -246,6 +245,7 @@ svg.spin { animation: spin .8s linear infinite; }
 dialog.modal { margin: auto; /* Tailwind preflight đặt margin 0 nên hộp thoại bị dính góc, cần auto để canh giữa */ width: min(720px, calc(100vw - 32px)); height: min(560px, calc(100vh - 48px)); padding: 0; border: 1px solid var(--border-pop); border-radius: var(--radius-xl); background: var(--surface); color: var(--fg); overflow: hidden; }
 dialog.modal.modal-wide { width: min(1240px, calc(100vw - 48px)); height: calc(100vh - 48px); }
 dialog.modal.modal-sm { width: min(480px, calc(100vw - 32px)); height: auto; max-height: calc(100vh - 48px); }
+dialog.modal.modal-sm.modal-tall { height: min(560px, calc(100vh - 48px)); }
 .btn.danger { background: var(--danger); border-color: var(--danger); color: #1A0808; font-weight: 600; }
 .btn.danger:hover:not(:disabled) { filter: brightness(1.1); }
 dialog.modal[open] { display: flex; flex-direction: column; }
@@ -591,7 +591,7 @@ dialog.modal::backdrop { background: rgba(8,9,10,.6); }
 .toast.lv-warn { border-left-color: var(--behind); }
 .toast.lv-err { border-left-color: var(--danger); }
 .toast-meta { font-size: var(--text-sm); color: var(--fg-mute); }
-.toast-actions { display: flex; gap: 6px; margin-top: 6px; }
+.toast-actions { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
 .toast-bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--fg-mute); opacity: .5; transform-origin: left; animation: toastbar linear forwards; }
 @keyframes toastbar { to { transform: scaleX(0); } }
 .toast-more { pointer-events: auto; align-self: flex-end; background: var(--selected); border: 1px solid var(--border-pop); border-radius: var(--radius); color: var(--fg-soft); font-size: var(--text-sm); padding: 3px 10px; cursor: pointer; }
@@ -607,5 +607,9 @@ dialog.modal::backdrop { background: rgba(8,9,10,.6); }
 .nc-meta { font-size: var(--text-sm); color: var(--fg-mute); }
 .nc-group { padding: 6px 12px; font-size: var(--text-sm); color: var(--fg-mute); text-transform: uppercase; letter-spacing: .04em; }
 .nc-matrix { display: grid; grid-template-columns: 1fr repeat(3, 64px); align-items: center; gap: 6px 8px; font-size: 12.5px; }
-.nc-matrix .h { color: var(--fg-mute); font-size: var(--text-sm); text-align: center; }
+.nc-matrix .h { position: sticky; top: 0; z-index: 1; align-self: stretch; padding: 6px 0; background: var(--surface); color: var(--fg-mute); font-size: var(--text-sm); text-align: center; }
+.nc-matrix .h:first-child { text-align: left; }
+.nc-matrix .all { padding-bottom: 6px; border-bottom: 1px solid var(--border); font-weight: 600; }
+.nc-events { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: -2px 0 6px 24px; color: var(--fg-soft); font-size: var(--text-sm); }
+.nc-events label { display: flex; align-items: center; gap: 6px; }
 .nc-matrix input[type=checkbox] { justify-self: center; }

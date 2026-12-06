@@ -45,6 +45,13 @@ assert.strictEqual(!!claude.isDone(J({ type: 'assistant', message: { content: [{
 assert.strictEqual(!!claude.isDone(J({ type: 'assistant', message: { content: [] } }, { type: 'user' })), false, 'người dùng nói sau cùng')
 assert.strictEqual(!!claude.isDone(J({ type: 'assistant', isSidechain: true, message: { content: [] } })), false, 'subagent không tính')
 assert.strictEqual(!!claude.isDone('{"cắt dở'), false)
+// lượt còn dở (cho "AI đang chạy"): tool đang chạy / chờ model thì có; trả lời xong, bị ngắt, lệnh nội bộ thì không
+assert.strictEqual(claude.inTurn(J({ type: 'user' }, { type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash' }] } }, { type: 'system' })), true, 'đang chạy test')
+assert.strictEqual(claude.inTurn(J({ type: 'user', message: { content: [{ type: 'tool_result' }] } })), true, 'chờ model đọc kết quả tool')
+assert.strictEqual(claude.inTurn(J({ type: 'assistant', message: { content: [{ type: 'text', text: 'xong' }] } })), false)
+assert.strictEqual(claude.inTurn(J({ type: 'user', message: { content: [{ type: 'text', text: '[Request interrupted by user]' }] } })), false, 'bị ngắt')
+assert.strictEqual(claude.inTurn(J({ type: 'user', message: { content: '<command-name>/clear</command-name>' } })), false, 'lệnh nội bộ')
+assert.strictEqual(claude.inTurn(J({ type: 'assistant', message: { content: [{ type: 'text', text: 'ok' }] } }, { type: 'user', isMeta: true, message: { content: 'x' } })), false, 'bỏ qua dòng meta')
 assert.strictEqual(!!codex.isDone(J({ type: 'event_msg', payload: { type: 'task_complete' } }, { type: 'event_msg', payload: { type: 'token_count' } })), true)
 assert.strictEqual(!!codex.isDone(J({ type: 'response_item', payload: { type: 'function_call' } })), false)
 assert.strictEqual(!!codex.isDone(J({ type: 'response_item', payload: { type: 'message', role: 'assistant' } })), true)

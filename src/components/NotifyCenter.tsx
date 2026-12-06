@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  TABS, centerOpen, clearNotices, dayGroup, markAllRead, markRead, openTarget, setCenterOpen, setNotifySettings, setSettingsOpen, tabLabel, unreadSummary,
-  useCenterOpen, useNotices, useNotifySettings, useSettingsOpen, type DayGroup, type NoticeTab, type TabPrefs
+  EVENTS, TABS, centerOpen, clearNotices, dayGroup, eventOn, markAllRead, markRead, openTarget, setCenterOpen, setEvent, setNotifySettings, setSettingsOpen, tabLabel, unreadSummary,
+  useCenterOpen, useNotices, useNotifySettings, useSettingsOpen, type DayGroup, type NoticeTab, type NotifySettings, type TabPrefs
 } from '../lib/notices'
 import { navigate } from '../lib/router'
 import { setState } from '../lib/store'
@@ -31,12 +31,13 @@ function CenterModal() {
   const now = Date.now()
   const close = () => setCenterOpen(false)
   return (
-    <Modal onClose={close} size="sm" header={<span>Thông báo{sum.count > 0 && <span className="text-fg-mute"> · {sum.count} chưa đọc</span>}</span>}>
-      <div className="flex flex-wrap gap-1 border-b border-border px-3 py-2">
+    <Modal onClose={close} size="sm" tall header={<span>Thông báo{sum.count > 0 && <span className="text-fg-mute"> · {sum.count} chưa đọc</span>}</span>}>
+      <div className="flex h-full flex-col">
+      <div className="flex flex-none flex-wrap gap-1 border-b border-border px-3 py-2">
         <button className={'btn sm' + (tab === 'all' ? ' primary' : ' ghost')} onClick={() => setTab('all')}>Tất cả{sum.count > 0 ? ` ${sum.count}` : ''}</button>
         {TABS.map((t) => <button key={t.id} className={'btn sm' + (tab === t.id ? ' primary' : ' ghost')} onClick={() => setTab(t.id)}>{t.label}{sum.byTab[t.id].count > 0 ? ` ${sum.byTab[t.id].count}` : ''}</button>)}
       </div>
-      <div className="flex flex-col">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {!shown.length && <span className="px-3 py-6 text-center text-[12.5px] text-fg-mute">Chưa có thông báo nào.</span>}
         {GROUPS.map((g) => {
           const rows = shown.filter((n) => dayGroup(n.at, now) === g)
@@ -55,11 +56,12 @@ function CenterModal() {
           )
         })}
       </div>
-      <div className="flex items-center gap-2 border-t border-border px-3 py-2">
+      <div className="flex flex-none items-center gap-2 border-t border-border px-3 py-2">
         <button className="btn sm ghost" disabled={!sum.count} onClick={markAllRead}>Đọc hết</button>
         <button className="btn sm ghost" disabled={!list.length} onClick={clearNotices}>Xóa hết</button>
         <span className="flex-1" />
         <button className="btn sm" onClick={() => { close(); setSettingsOpen(true) }}>Cài đặt thông báo</button>
+      </div>
       </div>
     </Modal>
   )
@@ -67,11 +69,26 @@ function CenterModal() {
 
 const KINDS: { key: keyof TabPrefs; label: string }[] = [{ key: 'toast', label: 'Toast' }, { key: 'os', label: 'Hệ điều hành' }, { key: 'badge', label: 'Badge' }]
 
+/** Một công tắc trong cài đặt: đọc và ghi trên bản cài đặt (không đụng bản cũ). */
+type Flag = { on: (s: NotifySettings) => boolean; set: (s: NotifySettings, v: boolean) => NotifySettings }
+const kindFlag = (t: NoticeTab, k: keyof TabPrefs): Flag => ({ on: (s) => s.tabs[t][k], set: (s, v) => ({ ...s, tabs: { ...s.tabs, [t]: { ...s.tabs[t], [k]: v } } }) })
+const eventFlag = (t: NoticeTab, e: string): Flag => ({ on: (s) => eventOn(s, t, e), set: (s, v) => setEvent(s, t, e, v) })
+
+/** Ô chọn gộp nhiều công tắc: tick khi bật hết, gạch ngang khi bật một phần; bấm thì bật hết (hoặc tắt hết nếu đang bật hết). */
+function GroupBox({ s, flags, label }: { s: NotifySettings; flags: Flag[]; label: string }) {
+  const ref = useRef<HTMLInputElement>(null)
+  const n = flags.filter((f) => f.on(s)).length
+  const all = n === flags.length && n > 0
+  useEffect(() => { if (ref.current) ref.current.indeterminate = n > 0 && !all }, [n, all])
+  return <input ref={ref} type="checkbox" aria-label={label} disabled={!flags.length} checked={all} onChange={() => setNotifySettings(flags.reduce((acc, f) => f.set(acc, !all), s))} />
+}
+
 function SettingsModal() {
   const s = useNotifySettings()
   const hasOs = !!bridge()?.notify
-  const setTabPref = (t: NoticeTab, k: keyof TabPrefs, v: boolean) => setNotifySettings({ ...s, tabs: { ...s.tabs, [t]: { ...s.tabs[t], [k]: v } } })
   const close = () => setSettingsOpen(false)
+  const usable = KINDS.filter((k) => k.key !== 'os' || hasOs)
+  const tabFlags = (t: NoticeTab) => [...usable.map((k) => kindFlag(t, k.key)), ...EVENTS[t].map((e) => eventFlag(t, e.id))]
   const types = (t: NoticeTab) => {
     if (t === 'ai') return () => { close(); setState({ openAiNotify: true }); navigate('/ai') }
     if (t === 'jira') return () => { close(); setState({ openJiraNotify: true }); navigate('/jira') }
@@ -79,20 +96,34 @@ function SettingsModal() {
   }
   return (
     <Modal onClose={close} header="Cài đặt thông báo">
-      <div className="flex flex-col gap-4 p-4">
+      <div className="flex flex-col gap-4 px-4 pb-4 pt-2">
         <div className="nc-matrix">
-          <span />{KINDS.map((k) => <span key={k.key} className="h">{k.label}</span>)}
+          <span className="h">Nguồn / sự kiện</span>{KINDS.map((k) => <span key={k.key} className="h">{k.label}</span>)}
+          <label className="all flex items-center gap-2"><GroupBox s={s} label="Tất cả thông báo" flags={TABS.flatMap((t) => tabFlags(t.id))} />Tất cả</label>
+          {KINDS.map((k) => (
+            <span key={k.key} className="all flex justify-center">
+              <GroupBox s={s} label={'Tất cả: ' + k.label} flags={k.key === 'os' && !hasOs ? [] : TABS.map((t) => kindFlag(t.id, k.key))} />
+            </span>
+          ))}
           {TABS.map((t) => {
             const open = types(t.id)
             return [
-              <span key={t.id} className="flex items-center gap-2">{t.label}{open && <button className="btn sm ghost" onClick={open}>Loại sự kiện…</button>}</span>,
+              <span key={t.id} className="flex items-center gap-2 pt-1 font-medium">
+                <GroupBox s={s} label={'Tất cả thông báo ' + t.label} flags={tabFlags(t.id)} />{t.label}
+                {open && <button className="btn sm ghost" title={'Tùy chỉnh chi tiết thông báo ' + t.label} onClick={open}>Chi tiết…</button>}
+              </span>,
               ...KINDS.map((k) => (
-                <input key={t.id + k.key} type="checkbox" aria-label={`${t.label}: ${k.label}`} disabled={k.key === 'os' && !hasOs} checked={s.tabs[t.id][k.key]} onChange={(e) => setTabPref(t.id, k.key, e.target.checked)} />
-              ))
+                <input key={t.id + k.key} type="checkbox" aria-label={`${t.label}: ${k.label}`} disabled={k.key === 'os' && !hasOs} checked={s.tabs[t.id][k.key]} onChange={(e) => setNotifySettings(kindFlag(t.id, k.key).set(s, e.target.checked))} />
+              )),
+              <div key={t.id + '-ev'} className="nc-events">
+                {EVENTS[t.id].map((e) => (
+                  <label key={e.id}><input type="checkbox" checked={eventOn(s, t.id, e.id)} onChange={(ev) => setNotifySettings(setEvent(s, t.id, e.id, ev.target.checked))} />{e.label}</label>
+                ))}
+              </div>
             ]
           })}
         </div>
-        {!hasOs && <span className="text-[12px] text-fg-mute">Thông báo hệ điều hành chỉ có trong app desktop.</span>}
+        <span className="-mt-2 text-[11.5px] text-fg-mute">Sự kiện bị bỏ tick thì không báo và không ghi vào hộp thông báo.{!hasOs && ' Thông báo hệ điều hành chỉ có trong app desktop.'}</span>
         <label className="flex items-center gap-2 text-[12.5px]">
           <input type="checkbox" checked={s.quiet.on} onChange={(e) => setNotifySettings({ ...s, quiet: { ...s.quiet, on: e.target.checked } })} />
           Không làm phiền từ

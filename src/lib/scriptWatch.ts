@@ -22,7 +22,7 @@ export function useScriptDoneWatch() {
           if (new Date(r.end).getTime() - new Date(r.start).getTime() < LONG_MS) continue
           const name = (r.rel ? r.rel + ' · ' : '') + r.script
           const ok = r.code === 0
-          notify({ tab: 'jobs', level: ok ? 'ok' : 'err', title: (ok ? 'Xong: ' : 'Lỗi: ') + name, detail: ok ? undefined : 'mã thoát ' + r.code, target: '/jobs' })
+          notify({ tab: 'jobs', event: ok ? 'ok' : 'err', level: ok ? 'ok' : 'err', title: (ok ? 'Xong: ' : 'Lỗi: ') + name, detail: ok ? undefined : 'mã thoát ' + r.code, target: '/jobs' })
         }
         first = false
       } catch { /* thử lại nhịp sau */ }

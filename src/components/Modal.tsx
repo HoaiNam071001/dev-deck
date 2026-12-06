@@ -7,11 +7,13 @@ type ModalProps = {
   titleId?: string
   /** 'wide': gần kín cửa sổ, cho nội dung nhiều cột (vd. chi tiết MR) */
   size?: 'default' | 'wide' | 'sm'
+  /** Giữ chiều cao cố định (size sm): phần chân của nội dung luôn ở đáy hộp thoại */
+  tall?: boolean
   children: ReactNode
 }
 
 /** Modal dùng chung: kích thước cố định, header dính, phần thân tự cuộn. */
-export function Modal({ onClose, header, titleId = 'modal-title', size = 'default', children }: ModalProps) {
+export function Modal({ onClose, header, titleId = 'modal-title', size = 'default', tall = false, children }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
@@ -19,7 +21,7 @@ export function Modal({ onClose, header, titleId = 'modal-title', size = 'defaul
     return () => { if (d?.open) d.close() }
   }, [])
   return (
-    <dialog ref={ref} className={size === 'wide' ? 'modal modal-wide' : size === 'sm' ? 'modal modal-sm' : 'modal'} aria-labelledby={titleId} onCancel={(e) => { e.preventDefault(); onClose() }}
+    <dialog ref={ref} className={(size === 'wide' ? 'modal modal-wide' : size === 'sm' ? 'modal modal-sm' : 'modal') + (tall ? ' modal-tall' : '')} aria-labelledby={titleId} onCancel={(e) => { e.preventDefault(); onClose() }}
       onClick={(e) => { if (e.target === ref.current) onClose() }}>
       <div className="modal-head">
         <div className="modal-title">{header}</div>

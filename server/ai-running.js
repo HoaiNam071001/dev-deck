@@ -7,6 +7,7 @@ const jobs = require('./jobs')
 const { parseCached } = require('./usage/util')
 const { sessionTitle } = require('./usage/title')
 const aiFocus = require('./ai-focus')
+const { readText } = require('./usage/done')
 
 const ADAPTERS = [require('./usage/claude'), require('./usage/codex'), require('./usage/gemini'), require('./usage/antigravity')]
 const WIN = process.platform === 'win32'
@@ -15,6 +16,8 @@ const HOT_MS = 30 * 60 * 1000 // log đổi trong 30 phút: ghép được với
 // Log cũ hơn (tới 24 giờ) chỉ ghép khi được ghi sau lúc tiến trình mở: giữ được tên / nhánh của phiên rảnh lâu
 const WIDE_MS = 24 * 60 * 60 * 1000
 const LOG_ONLY_MS = 5 * 60 * 1000 // phiên không thấy tiến trình: chỉ hiện khi log đổi trong 5 phút
+// Lượt hỏi chưa xong (vd đang chạy test: log im tới khi lệnh xong) vẫn tính là bận tới 30 phút sau lần ghi cuối
+const TURN_MS = 30 * 60 * 1000
 const RELIST_MS = 15 * 1000
 const CACHE_MS = 4 * 1000
 
@@ -92,6 +95,9 @@ function repoOf(cwd, repoPaths) {
 /** Mốc mở tiến trình (ms) hoặc null nếu không rõ. */
 const started = (p) => { const t = p.start ? Date.parse(p.start) : NaN; return Number.isFinite(t) ? t : null }
 
+/** Bận: log vừa đổi, hoặc lượt hỏi chưa xong (tool đang chạy, chờ model) và log chưa im quá TURN_MS. */
+const busy = (s, now) => !!s && (now - s.mtime < BUSY_MS || (!!s.turn && now - s.mtime <= TURN_MS))
+
 function build(procs, sessions, repoPaths, now = Date.now()) {
   const ids = new Set(procs.map((p) => p.pid))
   // Tiến trình con cùng nguồn (vd codex.cmd → node → codex.exe) chỉ tính một lần, ở gốc
@@ -114,23 +120,34 @@ function build(procs, sessions, repoPaths, now = Date.now()) {
       id: p.source + ':' + p.pid, source: p.source, pid: p.pid, via: 'proc',
       cwd: p.cwd || (s && s.projectPath) || '', repoPath: repoPath || '', repo: repoPath ? path.basename(repoPath) : (s && s.project) || '',
       branch: (s && s.branch) || '', session: s ? s.session : '', title: (s && s.title) || '',
-      state: s && now - s.mtime < BUSY_MS ? 'busy' : 'idle', guess: !!s && shared,
+      state: busy(s, now) ? 'busy' : 'idle', guess: !!s && shared,
       startedAt: p.start || null, lastActive: s ? new Date(s.mtime).toISOString() : null,
       host: p.host || { kind: 'bg', label: 'Chạy ngầm', pid: 0 }, children: p.kids || [], cmdShort: p.cmdShort || '',
     })
   }
   for (const s of sessions) {
-    if (used.has(s) || now - s.mtime > LOG_ONLY_MS) continue
+    if (used.has(s) || (now - s.mtime > LOG_ONLY_MS && !busy(s, now))) continue
     const repoPath = s.projectPath ? repoOf(s.projectPath, repoPaths) : null
     out.push({
       id: s.source + ':log:' + s.session, source: s.source, pid: 0, via: 'log',
       cwd: s.projectPath || '', repoPath: repoPath || '', repo: repoPath ? path.basename(repoPath) : s.project || '',
       branch: s.branch || '', session: s.session, title: s.title || '',
-      state: now - s.mtime < BUSY_MS ? 'busy' : 'idle', guess: false, startedAt: null, lastActive: new Date(s.mtime).toISOString(),
+      state: busy(s, now) ? 'busy' : 'idle', guess: false, startedAt: null, lastActive: new Date(s.mtime).toISOString(),
       host: aiFocus.logHost(), children: [], cmdShort: '',
     })
   }
   return out.sort((a, b) => (b.state === 'busy') - (a.state === 'busy') || String(b.startedAt || b.lastActive).localeCompare(String(a.startedAt || a.lastActive)))
+}
+
+/** Lượt hỏi trong file log còn dở không; chỉ đọc đuôi file khi mtime đổi (lúc tool chạy lâu log đứng yên nên gần như luôn trúng cache). */
+const turnCache = new Map()
+function openTurn(file, a, mtime) {
+  const c = turnCache.get(file)
+  if (c && c.mtime === mtime) return c.open
+  const text = readText(file, !!(a.whole && a.whole(file)))
+  const open = !!text && (a.inTurn ? a.inTurn(text) : !a.isDone(text, file))
+  turnCache.set(file, { mtime, open })
+  return open
 }
 
 let listed = { at: 0, files: [] }
@@ -143,6 +160,8 @@ function recentSessions(now = Date.now()) {
       try { for (const f of a.files()) { try { files.push({ file: f, a, mtime: fs.statSync(f).mtimeMs }) } catch { /* file vừa bị xoá */ } } } catch { /* nguồn lỗi chỉ làm nguồn đó rỗng */ }
     }
     listed = { at: now, files }
+    const live = new Set(files.map((x) => x.file))
+    for (const f of turnCache.keys()) if (!live.has(f)) turnCache.delete(f)
   }
   const out = []
   for (const { file, a } of listed.files) {
@@ -152,7 +171,7 @@ function recentSessions(now = Date.now()) {
     const rows = parseCached(file, a.parse)
     const last = rows[rows.length - 1]
     if (!last) continue
-    out.push({ source: a.id, projectPath: last.projectPath || '', project: last.project || '', branch: last.branch || '', session: last.session || path.basename(file, path.extname(file)), title: a.id === 'claude' ? sessionTitle(file) : '', mtime })
+    out.push({ source: a.id, projectPath: last.projectPath || '', project: last.project || '', branch: last.branch || '', session: last.session || path.basename(file, path.extname(file)), title: a.id === 'claude' ? sessionTitle(file) : '', mtime, turn: now - mtime > BUSY_MS && now - mtime <= TURN_MS && openTurn(file, a, mtime) })
   }
   // Một phiên có thể nằm trong nhiều file (subagent, phiên được resume): giữ bản mới nhất
   const best = new Map()

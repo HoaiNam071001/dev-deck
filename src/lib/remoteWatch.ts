@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { api } from '../api'
 import { unresolved } from '../components/RemoteBits'
 import type { ChangeRequest } from '../types'
-import { notify } from './notices'
+import { eventOn, getNotifySettings, notify } from './notices'
 import { currentRoute, navigate } from './router'
 import { queueCounts, reviewQueue, waitAlerts, type WaitSeen } from './reviewQueue'
 import { setState } from './store'
@@ -15,7 +15,8 @@ const WATCH_MS = 120000
 /** Phần trạng thái của một MR / PR đủ để nhận ra thay đổi đáng báo. */
 export interface CrSnap { ci: string; threads: number; open: number; conflict: boolean | null; reviewMe: boolean }
 export type Seen = Record<string, CrSnap>
-export interface CrEvent { key: string; title: string; body: string }
+/** `kind`: loại sự kiện trong EVENTS.remotes (notices.ts), để tắt riêng từng loại */
+export interface CrEvent { key: string; kind: string; title: string; body: string }
 
 /** Conflict "chưa rõ" (null: GitLab / GitHub đang kiểm tra) giữ giá trị đã biết trước đó, kẻo lần sau có kết quả bị tưởng là mới conflict. */
 const snap = (c: ChangeRequest, old?: CrSnap): CrSnap => ({ ci: c.ci, threads: c.threads?.total ?? 0, open: unresolved(c), conflict: typeof c.conflict === 'boolean' ? c.conflict : (old?.conflict ?? null), reviewMe: c.reviewMe })
@@ -34,12 +35,12 @@ export function diffCrs(prev: Seen | null, items: ChangeRequest[]): { next: Seen
     next[c.key] = cur
     if (!prev) continue
     const ref = `${c.project} #${c.number}`
-    if (c.reviewMe && !c.mine && (!old || !old.reviewMe)) { events.push({ key: c.key, title: 'Cần bạn review', body: `${ref} · ${c.title}` }); continue }
+    if (c.reviewMe && !c.mine && (!old || !old.reviewMe)) { events.push({ key: c.key, kind: 'review', title: 'Cần bạn review', body: `${ref} · ${c.title}` }); continue }
     if (!c.mine || !old) continue
-    if (cur.ci === 'failed' && old.ci !== 'failed') events.push({ key: c.key, title: 'Pipeline lỗi', body: `${ref} · ${c.title}` })
-    if (cur.open > old.open) events.push({ key: c.key, title: 'Thread review mới', body: `${ref} · ${cur.open} thread chưa resolve` })
-    else if (cur.threads > old.threads) events.push({ key: c.key, title: 'Có comment mới', body: `${ref} · ${c.title}` })
-    if (cur.conflict === true && old.conflict === false) events.push({ key: c.key, title: 'MR bị conflict', body: `${ref} · ${c.title}` })
+    if (cur.ci === 'failed' && old.ci !== 'failed') events.push({ key: c.key, kind: 'pipeline', title: 'Pipeline lỗi', body: `${ref} · ${c.title}` })
+    if (cur.open > old.open) events.push({ key: c.key, kind: 'thread', title: 'Thread review mới', body: `${ref} · ${cur.open} thread chưa resolve` })
+    else if (cur.threads > old.threads) events.push({ key: c.key, kind: 'comment', title: 'Có comment mới', body: `${ref} · ${c.title}` })
+    if (cur.conflict === true && old.conflict === false) events.push({ key: c.key, kind: 'conflict', title: 'MR bị conflict', body: `${ref} · ${c.title}` })
   }
   return { next, events }
 }
@@ -115,7 +116,8 @@ async function poll() {
   writeWait(w.next)
   const ev = diffCrs(readSeen(), all)
   writeSeen(ev.next)
-  const events = [...ev.events, ...w.alerts]
+  const s = getNotifySettings()
+  const events = [...ev.events, ...w.alerts.map((a) => ({ ...a, kind: 'wait' }))].filter((e) => eventOn(s, 'remotes', e.kind))
   if (!events.length) return
   const first = events[0]
   const title = events.length === 1 ? first.title : `${events.length} cập nhật MR / PR`

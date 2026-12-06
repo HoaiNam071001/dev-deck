@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_AGE_MS, MAX_ITEMS, addNotice, dayGroup, defaultSettings, inQuietHours, osText, parseSettings, pruneNotices, unreadSummary, type Notice } from './notices'
+import { MAX_AGE_MS, MAX_ITEMS, addNotice, dayGroup, defaultSettings, eventOn, setEvent, inQuietHours, osText, parseSettings, pruneNotices, unreadSummary, type Notice } from './notices'
 
 const mk = (o: Partial<Notice> = {}): Notice => ({ id: 'x' + Math.random(), tab: 'ai', level: 'ok', title: 't', at: 1_000_000, read: false, ...o })
 
@@ -52,5 +52,15 @@ describe('notices', () => {
     expect(s.tabs.ai.toast).toBe(false)
     expect(s.quiet.on).toBe(true)
     expect(s.quiet.from).toBe('22:00')
+  })
+  it('sự kiện: mặc định bật, tắt / bật lại riêng từng loại, bỏ khóa lạ khi đọc', () => {
+    const d = defaultSettings()
+    expect(eventOn(d, 'remotes', 'comment')).toBe(true)
+    const off = setEvent(d, 'remotes', 'comment', false)
+    expect(eventOn(off, 'remotes', 'comment')).toBe(false)
+    expect(eventOn(off, 'remotes', 'pipeline')).toBe(true)
+    expect(d.off).toEqual([])
+    expect(setEvent(setEvent(off, 'remotes', 'comment', false), 'remotes', 'comment', true).off).toEqual([])
+    expect(parseSettings({ off: ['remotes.comment', 'x.y', 3, 'remotes.comment'] }, null).off).toEqual(['remotes.comment'])
   })
 })

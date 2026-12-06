@@ -59,6 +59,25 @@ function isDone(tail) {
   return ''
 }
 
+/**
+ * Lượt hỏi còn đang chạy không (dùng cho "AI đang chạy"): cuối log là tool_use chưa có kết quả (vd đang chạy test),
+ * kết quả tool / tin nhắn người dùng chờ model trả lời, hoặc subagent. Bị người dùng ngắt / lệnh nội bộ (/clear…) thì không.
+ */
+function inTurn(tail) {
+  const lines = tail.split('\n')
+  for (let i = lines.length - 1; i >= 0; i--) {
+    let o
+    try { o = JSON.parse(lines[i]) } catch { continue }
+    if ((o.type !== 'assistant' && o.type !== 'user') || o.isMeta) continue
+    if (o.isSidechain) return true
+    const c = o.message && o.message.content
+    if (o.type === 'assistant') return Array.isArray(c) && c.some((b) => b && b.type === 'tool_use')
+    const text = typeof c === 'string' ? c : Array.isArray(c) ? c.filter((b) => b && b.type === 'text').map((b) => b.text || '').join('') : ''
+    return !/^\s*(\[Request interrupted|<local-command|<command-name>)/.test(text)
+  }
+  return false
+}
+
 module.exports = {
   id: 'claude',
   label: 'Claude Code',
@@ -66,4 +85,5 @@ module.exports = {
   files: () => roots().flatMap((r) => walk(r.root, ['.jsonl'])),
   parse,
   isDone,
+  inTurn,
 }

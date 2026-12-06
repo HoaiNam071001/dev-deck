@@ -19,7 +19,7 @@ export function useAiDoneWatch() {
         last = r.last // server khởi động lại thì mã sự kiện về 0, lấy theo server
         if (first || !r.events.length) return
         const m = doneMessage(r.events)
-        notify({ tab: 'ai', level: 'ok', title: m.title, detail: m.body, target: '/ai' })
+        notify({ tab: 'ai', event: 'done', level: 'ok', title: m.title, detail: m.body, target: '/ai' })
       } catch { /* server chưa sẵn sàng: thử lại nhịp sau */ }
     }
     void poll()

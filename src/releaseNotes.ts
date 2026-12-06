@@ -7,6 +7,17 @@ export interface ReleaseNote { version: string; date: string; title: string; ite
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.16.0',
+    date: '2026-12-06',
+    title: 'Bật / tắt thông báo theo từng sự kiện',
+    items: [
+      { tag: 'new', text: 'Cài đặt thông báo: ô Tất cả và ô của từng tab để bật / tắt nhanh, cùng danh sách sự kiện riêng của mỗi tab (vd Remotes: cần review, pipeline lỗi, comment mới, conflict…). Sự kiện bỏ tick thì không báo và không vào hộp thông báo.' },
+      { tag: 'improve', text: 'Hộp thông báo có chiều cao cố định: thanh tab và nút Đọc hết / Xóa hết / Cài đặt thông báo luôn nằm yên, chỉ danh sách cuộn.' },
+      { tag: 'fix', text: 'Nút Bỏ qua trên toast hiện thành nút đúng kiểu, thẳng hàng với nút Mở.' },
+      { tag: 'fix', text: 'AI › Đang chạy: phiên đang chờ lệnh chạy lâu (vd chạy test) không còn bị coi là rảnh; phiên được tính đang chạy tới khi lượt hỏi xong (tối đa 30 phút log không đổi).' },
+    ],
+  },
+  {
     version: '2.15.1',
     date: '2026-12-03',
     title: 'Logo mới',

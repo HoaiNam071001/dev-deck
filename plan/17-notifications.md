@@ -52,7 +52,10 @@ Hiện trạng (đã đọc code):
 - [ ] Kiểm bằng mắt từng tab (AI xong, Jira đổi, pipeline lỗi, script lỗi, fetch nhiều repo) cả khi cửa sổ không focus.
 
 ### Sau (chưa làm)
-- [ ] Loại sự kiện riêng cho Remotes (pipeline lỗi, conflict, thread mới, cần review, review trễ hạn) và Job (ngưỡng thời gian, chỉ báo lỗi).
+- [x] Loại sự kiện riêng theo tab trong Cài đặt thông báo (`EVENTS` + `settings.off`): Remotes (cần review, pipeline lỗi, thread mới, comment mới, conflict, chờ review lâu / trễ hạn), Job (xong / lỗi), Git, AI, Jira; ô Tất cả / từng tab / từng cột (bật một phần = gạch ngang). Sự kiện tắt không vào hộp thông báo.
+- [ ] Job: ngưỡng thời gian (chỉ báo script chạy lâu hơn N giây).
+- [x] Sửa: nút Bỏ qua trên toast lệch / không giống nút – thiếu class `btn sm`.
+- [x] Hộp thông báo cao cố định: thanh tab + chân (Đọc hết / Xóa hết / Cài đặt) đứng yên, chỉ danh sách cuộn; hàng tiêu đề cột của Cài đặt dính khi cuộn.
 - [ ] Thông báo hệ điều hành có nút hành động thật (Windows) nếu Electron API đủ ổn định.
 
 ## Tiêu chí xong

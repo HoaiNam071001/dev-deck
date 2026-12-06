@@ -38,7 +38,7 @@ async function poll() {
   const first = f.fresh[0]
   const title = f.fresh.length === 1 ? `Jira ${first.key}` : `${f.fresh.length} cập nhật ticket Jira`
   const body = f.fresh.length === 1 ? first.text : f.fresh.slice(0, 3).map((e) => `${e.key}: ${e.text}`).join('\n')
-  notify({ tab: 'jira', level: 'info', title, detail: body, key: f.fresh.length === 1 ? first.key : undefined, target: '/jira' })
+  notify({ tab: 'jira', event: 'change', level: 'info', title, detail: body, key: f.fresh.length === 1 ? first.key : undefined, target: '/jira' })
 }
 
 /** Poll nền ticket Jira của tôi và đã ghim, báo khi có thay đổi (mount một lần ở App). */

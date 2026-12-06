@@ -56,6 +56,7 @@ Biết ngay AI nào (Claude, Codex, Gemini…) đang mở trên máy, ở repo /
 - [x] Ghim phiên (nút ghim ở đầu khung chi tiết, nhớ ở `ai.pinned` theo nguồn + id phiên; phiên ghim / nhóm có phiên ghim lên đầu, có dấu ghim vàng) · lịch sử phiên đã kết thúc: khối "Đã kết thúc gần đây" thu gọn mặc định, tối đa 20 phiên trong 24 giờ từ log (`history` của `GET /api/ai/running`) · nhóm theo app chủ (đã có từ 16c). Chưa vẽ vào thiết kế `AIRunning-v4.html`
 - [x] Badge số phiên đang trả lời ở rail: đã có từ giai đoạn 17 (`Shell.tsx`, đếm phiên `busy`)
 
+- [x] Sửa: phiên đang chạy lệnh lâu (vd test) bị coi là rảnh – chỉ xét log đổi trong 20 giây; giờ đọc đuôi log (`inTurn` claude, `!isDone` nguồn khác), lượt chưa xong vẫn bận tới 30 phút. Chờ duyệt quyền cũng hiện bận (log không phân biệt được).
 ## Tiêu chí xong
 - Mở `claude` và `codex` ở hai repo khác nhau → thấy đúng 2 dòng, đúng repo, bận / rảnh đổi theo khi đang trả lời
 - Đóng terminal → dòng biến mất trong ≤ 10 giây

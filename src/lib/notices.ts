@@ -9,6 +9,17 @@ export type NoticeLevel = 'info' | 'ok' | 'warn' | 'err'
 export const TABS: { id: NoticeTab; label: string }[] = [
   { id: 'ai', label: 'AI' }, { id: 'jira', label: 'Jira' }, { id: 'remotes', label: 'Remotes' }, { id: 'jobs', label: 'Job' }, { id: 'git', label: 'Git' }
 ]
+/** Loại sự kiện của từng tab, bật / tắt riêng trong Cài đặt thông báo. Tắt = không ghi vào hộp, không toast / hệ điều hành. */
+export const EVENTS: Record<NoticeTab, { id: string; label: string }[]> = {
+  ai: [{ id: 'done', label: 'AI chạy xong' }],
+  jira: [{ id: 'change', label: 'Ticket có thay đổi' }],
+  remotes: [
+    { id: 'review', label: 'Cần bạn review' }, { id: 'pipeline', label: 'Pipeline lỗi' }, { id: 'thread', label: 'Thread review mới' },
+    { id: 'comment', label: 'Comment mới' }, { id: 'conflict', label: 'MR bị conflict' }, { id: 'wait', label: 'MR chờ review lâu / trễ hạn' }
+  ],
+  jobs: [{ id: 'ok', label: 'Script chạy xong' }, { id: 'err', label: 'Script lỗi' }],
+  git: [{ id: 'fail', label: 'Push / pull lỗi' }]
+}
 export const tabLabel = (t: NoticeTab) => TABS.find((x) => x.id === t)?.label ?? t
 
 export interface Notice {
@@ -88,13 +99,15 @@ export interface NotifySettings {
   /** true: chỉ báo hệ điều hành khi cửa sổ không được xem (mặc định) */
   onlyBlurred: boolean
   sound: boolean
+  /** Sự kiện đã tắt, khóa `tab.sự kiện` (vd 'remotes.comment'); không có = bật */
+  off: string[]
 }
 const SETTINGS_KEY = 'notify.settings'
 
 export function defaultSettings(osOff = false): NotifySettings {
   return {
     tabs: Object.fromEntries(TABS.map((t) => [t.id, { toast: true, os: !osOff, badge: true }])) as Record<NoticeTab, TabPrefs>,
-    quiet: { on: false, from: '22:00', to: '07:00' }, onlyBlurred: true, sound: false
+    quiet: { on: false, from: '22:00', to: '07:00' }, onlyBlurred: true, sound: false, off: []
   }
 }
 
@@ -110,7 +123,16 @@ export function parseSettings(raw: unknown, legacyNotify: string | null): Notify
   if (r.quiet && typeof r.quiet === 'object') d.quiet = { on: r.quiet.on === true, from: typeof r.quiet.from === 'string' ? r.quiet.from : d.quiet.from, to: typeof r.quiet.to === 'string' ? r.quiet.to : d.quiet.to }
   if (typeof r.onlyBlurred === 'boolean') d.onlyBlurred = r.onlyBlurred
   if (typeof r.sound === 'boolean') d.sound = r.sound
+  const known = new Set(TABS.flatMap((t) => EVENTS[t.id].map((e) => t.id + '.' + e.id)))
+  if (Array.isArray(r.off)) d.off = [...new Set(r.off.filter((k): k is string => typeof k === 'string' && known.has(k)))]
   return d
+}
+
+export const eventOn = (s: NotifySettings, tab: NoticeTab, event: string) => !s.off.includes(tab + '.' + event)
+/** Bật / tắt một loại sự kiện, trả về cài đặt mới (không đụng cài đặt cũ). */
+export function setEvent(s: NotifySettings, tab: NoticeTab, event: string, on: boolean): NotifySettings {
+  const k = tab + '.' + event, rest = s.off.filter((x) => x !== k)
+  return { ...s, off: on ? rest : [...rest, k] }
 }
 
 // ---- Kho (localStorage, hỏng thì chỉ giữ trong bộ nhớ) ----
@@ -170,10 +192,11 @@ function beep() {
   } catch { /* không phát được âm: bỏ qua */ }
 }
 
-export interface NotifyInput { tab: NoticeTab; level: NoticeLevel; title: string; detail?: string; key?: string; target?: string }
+export interface NotifyInput { tab: NoticeTab; level: NoticeLevel; title: string; detail?: string; key?: string; target?: string; /** Loại sự kiện trong EVENTS[tab]; đã tắt thì bỏ hẳn */ event?: string }
 
 /** Điểm ra duy nhất của thông báo nền: ghi lịch sử (luôn), rồi toast / hệ điều hành / âm theo cài đặt. */
 export function notify(i: NotifyInput) {
+  if (i.event && !eventOn(settings, i.tab, i.event)) return
   const now = Date.now()
   const n: Notice = { id: now.toString(36) + '-' + ++seq, tab: i.tab, level: i.level, title: i.title, detail: i.detail, at: now, read: false, target: i.target, key: i.key }
   saveHistory(addNotice(history, n))

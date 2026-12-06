@@ -31,7 +31,7 @@ function ToastItem({ t }: { t: Toast }) {
         {t.detail && <span className="toast-d">{t.detail}</span>}
         <span className="toast-actions">
           {open && <button className="btn sm" onClick={() => { dismissToast(t.id); open() }}>Mở</button>}
-          <button className="ghost" onClick={() => dismissToast(t.id)}>{open ? 'Bỏ qua' : 'Đóng'}</button>
+          <button className="btn sm ghost" onClick={() => dismissToast(t.id)}>{open ? 'Bỏ qua' : 'Đóng'}</button>
         </span>
       </span>
       {total > 0 && <span className="toast-bar" style={{ animationDuration: total + 'ms', animationPlayState: paused ? 'paused' : 'running' }} />}
