@@ -9,7 +9,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: '2.16.0',
     date: '2026-12-06',
-    title: 'Bật / tắt thông báo theo từng sự kiện',
+    title: 'Thông báo theo từng sự kiện, bỏ hunk, token trên MR',
     items: [
       { tag: 'new', text: 'Cài đặt thông báo: ô Tất cả và ô của từng tab để bật / tắt nhanh, cùng danh sách sự kiện riêng của mỗi tab (vd Remotes: cần review, pipeline lỗi, comment mới, conflict…). Sự kiện bỏ tick thì không báo và không vào hộp thông báo.' },
       { tag: 'new', text: 'Cài đặt thông báo: chọn số giây tối thiểu để báo script chạy xong; script lỗi giờ luôn được báo, kể cả khi lỗi ngay.' },
