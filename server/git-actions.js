@@ -95,7 +95,8 @@ async function hunkPatch(cwd, { file, hash, staged }) {
   return buildPatch(d.head, hunk)
 }
 
-const applyPatch = (cwd, patch, reverse) => run(cwd, ['apply', '--cached', '--whitespace=nowarn', ...(reverse ? ['--reverse'] : []), '-'], 30000, patch)
+/** `worktree`: áp vào tệp trên đĩa (bỏ thay đổi) thay vì vào index. */
+const applyPatch = (cwd, patch, reverse, worktree = false) => run(cwd, ['apply', ...(worktree ? [] : ['--cached']), '--whitespace=nowarn', ...(reverse ? ['--reverse'] : []), '-'], 30000, patch)
 
 /** Đường dẫn thật (macOS: /var → /private/var); không đọc được thì giữ nguyên. */
 const realOf = (p) => { try { return fs.realpathSync(p) } catch { try { return path.join(fs.realpathSync(path.dirname(p)), path.basename(p)) } catch { return p } } }
@@ -218,6 +219,12 @@ const actions = {
   async unstageHunk(cwd, { file, hash }) {
     await applyPatch(cwd, await hunkPatch(cwd, { file, hash, staged: true }), true)
     return 'Đã bỏ stage một hunk của ' + file
+  },
+  /** Bỏ hẳn một hunk chưa stage khỏi tệp trên đĩa (không khôi phục được): cần `confirm: true`; phần đã stage không bị đụng. */
+  async discardHunk(cwd, { file, hash, confirm }) {
+    if (confirm !== true) throw new Error('Cần xác nhận bỏ thay đổi')
+    await applyPatch(cwd, await hunkPatch(cwd, { file, hash, staged: false }), true, true)
+    return 'Đã bỏ một hunk của ' + file
   },
   async stash(cwd, { message, includeUntracked }) {
     const msg = typeof message === 'string' ? message.trim().slice(0, 200) : ''

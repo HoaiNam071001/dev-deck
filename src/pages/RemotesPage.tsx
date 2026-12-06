@@ -12,7 +12,9 @@ import { RefreshInfo, useRefreshMs } from '../components/RefreshInfo'
 import { SideSlot, StatusSlot } from '../components/Shell'
 import { Chip, ErrorBanner, Icon, Kpi, KpiStrip, NavLabel, Segmented, Spinner } from '../components/ui'
 import { Avatar } from '../components/JiraBits'
+import { ShortNum } from '../components/ShortNum'
 import { relTime } from '../lib/format'
+import { crTokens } from '../lib/usage'
 import { usePersisted } from '../lib/persist'
 import { GROUP_BYS, groupByOwner, groupChangeRequests, projectKey, projectsOf, splitPath, type CrGroup, type GroupBy, type ProjectEntry } from '../lib/remoteGroups'
 import { setState as setStore, toast, useStore } from '../lib/store'
@@ -26,7 +28,7 @@ const isStrArr = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x ===
 /** Số MR hiển thị tối đa của một nhóm trước khi bấm "Xem thêm". */
 const GROUP_LIMIT = 8
 
-function CrRow({ c, hideProject, onOpen }: { c: ChangeRequest; hideProject: boolean; onOpen: () => void }) {
+function CrRow({ c, hideProject, tokens, onOpen }: { c: ChangeRequest; hideProject: boolean; /** Token AI của nhánh nguồn trên clone local */ tokens?: number; onOpen: () => void }) {
   const onKey = (e: KeyboardEvent) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen() } }
   return (
     <div role="button" tabIndex={0} aria-haspopup="dialog" onClick={onOpen} onKeyDown={onKey}
@@ -46,6 +48,7 @@ function CrRow({ c, hideProject, onOpen }: { c: ChangeRequest; hideProject: bool
         </div>
       </div>
       <div className="flex flex-none flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap max-md:hidden">
+        {!!tokens && <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-fg-soft" title="Token AI (Claude Code, Codex) trên nhánh nguồn của bản clone local"><Icon name="ai" size={11} /><ShortNum n={tokens} /></span>}
         <CiChip ci={c.ci} />
         <ApprovalChip a={c.approvals} />
         <ThreadChip t={c.threads} />
@@ -59,8 +62,8 @@ function CrRow({ c, hideProject, onOpen }: { c: ChangeRequest; hideProject: bool
   )
 }
 
-function GroupBlock({ g, by, collapsed, pinned, expanded, onToggle, onPin, onHide, onExpand, onOpen }: {
-  g: CrGroup; by: GroupBy; collapsed: boolean; pinned: boolean; expanded: boolean
+function GroupBlock({ g, by, collapsed, pinned, expanded, tokens, onToggle, onPin, onHide, onExpand, onOpen }: {
+  g: CrGroup; by: GroupBy; collapsed: boolean; pinned: boolean; expanded: boolean; tokens: Map<string, number>
   onToggle: () => void; onPin: () => void; onHide: () => void; onExpand: () => void; onOpen: (c: ChangeRequest) => void
 }) {
   const shown = expanded ? g.items : g.items.slice(0, GROUP_LIMIT)
@@ -82,7 +85,7 @@ function GroupBlock({ g, by, collapsed, pinned, expanded, onToggle, onPin, onHid
       </div>
       {!collapsed && (
         <>
-          {shown.map((c) => <CrRow key={c.key} c={c} hideProject={byProject} onOpen={() => onOpen(c)} />)}
+          {shown.map((c) => <CrRow key={c.key} c={c} hideProject={byProject} tokens={tokens.get(c.key)} onOpen={() => onOpen(c)} />)}
           {g.items.length > GROUP_LIMIT && (
             <button type="button" className="w-full border-t border-line py-2 text-[12px] text-ahead hover:bg-[#1F2124]" onClick={onExpand}>
               {expanded ? 'Thu gọn' : `Xem thêm ${g.items.length - GROUP_LIMIT} mục`}
@@ -138,6 +141,10 @@ export function RemotesPage() {
   const crs = useLoad(() => (hasAccounts ? api.changeRequests(effective, scope, state) : Promise.resolve({ items: [], errors: [], fetchedAt: '' })), [effective, scope, state, hasAccounts], rms, `crs:${effective}:${scope}:${state}`)
 
   const all = crs.data?.items ?? []
+  // Token AI theo nhánh nguồn (chỉ MR có clone local); dùng chung cache usage với trang AI
+  const usageRows = useLoad(api.usage, [], 0, 'usage').data
+  const repoPaths = useStore((s) => s.repos)
+  const tokens = useMemo(() => (usageRows && crs.data?.locals?.length ? crTokens(all, crs.data.locals, usageRows, repoPaths.map((r) => r.path)) : new Map<string, number>()), [usageRows, all, crs.data?.locals, repoPaths])
   // Project đã ẩn không có MR nào trong danh sách; bỏ ẩn ở nút "Đã ẩn" cuối panel trái
   const visible = useMemo(() => all.filter((c) => !hidden.has(projectKey(c))), [all, hidden])
   const present = useMemo(() => projectsOf(visible), [visible])
@@ -381,10 +388,10 @@ export function RemotesPage() {
             {groups.map((g) => (
               groupBy === 'none' ? (
                 <div key={g.key} className="overflow-hidden rounded-[10px] border border-border bg-surface" role="list" aria-label="Danh sách MR / PR">
-                  {g.items.map((c) => <div role="listitem" key={c.key}><CrRow c={c} hideProject={false} onOpen={() => setOpenKey(c.key)} /></div>)}
+                  {g.items.map((c) => <div role="listitem" key={c.key}><CrRow c={c} hideProject={false} tokens={tokens.get(c.key)} onOpen={() => setOpenKey(c.key)} /></div>)}
                 </div>
               ) : (
-                <GroupBlock key={g.key} g={g} by={groupBy} collapsed={collapsed.has(groupBy + ':' + g.key)} pinned={pinned.has(g.key)} expanded={expandedGroups.includes(g.key)}
+                <GroupBlock key={g.key} g={g} by={groupBy} tokens={tokens} collapsed={collapsed.has(groupBy + ':' + g.key)} pinned={pinned.has(g.key)} expanded={expandedGroups.includes(g.key)}
                   onToggle={() => toggleIn(collapsedArr, setCollapsedArr, groupBy + ':' + g.key)} onPin={() => toggleIn(pinnedArr, setPinnedArr, g.key)}
                   onHide={() => hideProject(g.key, g.title)} onExpand={() => setExpandedGroups((a) => (a.includes(g.key) ? a.filter((x) => x !== g.key) : [...a, g.key]))}
                   onOpen={(c) => setOpenKey(c.key)} />

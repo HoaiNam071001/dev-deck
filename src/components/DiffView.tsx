@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { diffRows, hunkContext, hunkStats } from '../lib/diff'
 import type { FileDiff } from '../types'
-import { Kbd, Spinner } from './ui'
+import { Icon, Kbd, Spinner } from './ui'
 
 const ROW: Record<string, string> = { add: 'bg-accent/10', del: 'bg-danger/10', ctx: '', note: 'text-fg-mute italic' }
 const SIGN: Record<string, string> = { add: '+', del: '−', ctx: ' ', note: '' }
@@ -11,15 +11,17 @@ export interface HunkAction { label: string; hint?: string; disabled?: boolean; 
 
 /**
  * Hiển thị diff dạng unified: số dòng cũ / mới, màu +/−, gập từng hunk.
- * `active` là hunk đang chọn (phím tắt); `action` là nút stage / bỏ stage cho từng hunk (bỏ trống nếu chỉ xem).
+ * `active` là hunk đang chọn (phím tắt); `action` là nút stage / bỏ stage cho từng hunk (bỏ trống nếu chỉ xem);
+ * `discard` là nút bỏ hẳn hunk khỏi tệp (chỉ với thay đổi chưa stage, bên gọi tự hỏi xác nhận).
  */
-export function DiffView({ diff, loading, error, active = -1, onActive, action }: {
+export function DiffView({ diff, loading, error, active = -1, onActive, action, discard }: {
   diff: FileDiff | null
   loading?: boolean
   error?: string | null
   active?: number
   onActive?: (i: number) => void
   action?: HunkAction
+  discard?: { disabled?: boolean; run: (hash: string) => void }
 }) {
   const [folded, setFolded] = useState<Set<string>>(new Set())
   const refs = useRef<(HTMLDivElement | null)[]>([])
@@ -49,6 +51,10 @@ export function DiffView({ diff, loading, error, active = -1, onActive, action }
                 <button type="button" className="btn sm" disabled={action.disabled || action.busy} onClick={(e) => { e.stopPropagation(); action.run(h.hash) }}>
                   {action.busy && i === active ? <Spinner inline /> : action.label}{i === active && action.hint && <> <Kbd>{action.hint}</Kbd></>}
                 </button>
+              )}
+              {discard && (
+                <button type="button" className="ghost flex size-6 flex-none items-center justify-center hover:!text-danger disabled:opacity-40" disabled={discard.disabled}
+                  aria-label="Bỏ thay đổi của hunk" title="Bỏ thay đổi của hunk này…" onClick={(e) => { e.stopPropagation(); discard.run(h.hash) }}><Icon name="trash" size={12} /></button>
               )}
             </div>
             {!isFolded && (

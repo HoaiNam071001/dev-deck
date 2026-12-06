@@ -12,6 +12,10 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     title: 'Bật / tắt thông báo theo từng sự kiện',
     items: [
       { tag: 'new', text: 'Cài đặt thông báo: ô Tất cả và ô của từng tab để bật / tắt nhanh, cùng danh sách sự kiện riêng của mỗi tab (vd Remotes: cần review, pipeline lỗi, comment mới, conflict…). Sự kiện bỏ tick thì không báo và không vào hộp thông báo.' },
+      { tag: 'new', text: 'Cài đặt thông báo: chọn số giây tối thiểu để báo script chạy xong; script lỗi giờ luôn được báo, kể cả khi lỗi ngay.' },
+      { tag: 'new', text: 'Git › Thay đổi: nút bỏ thay đổi của từng hunk chưa stage (có hỏi xác nhận, phần đã stage giữ nguyên).' },
+      { tag: 'new', text: 'Dọn nhánh đã merge: liệt kê thêm nhánh trên remote đã merge và chép sẵn lệnh xóa để bạn tự chạy (DevDeck không tự xóa nhánh remote).' },
+      { tag: 'new', text: 'Remotes: danh sách MR / PR hiện số token AI đã dùng trên nhánh nguồn khi có bản clone trên máy.' },
       { tag: 'improve', text: 'Hộp thông báo có chiều cao cố định: thanh tab và nút Đọc hết / Xóa hết / Cài đặt thông báo luôn nằm yên, chỉ danh sách cuộn.' },
       { tag: 'fix', text: 'Nút Bỏ qua trên toast hiện thành nút đúng kiểu, thẳng hàng với nút Mở.' },
       { tag: 'fix', text: 'AI › Đang chạy: phiên đang chờ lệnh chạy lâu (vd chạy test) không còn bị coi là rảnh; phiên được tính đang chạy tới khi lượt hỏi xong (tối đa 30 phút log không đổi).' },

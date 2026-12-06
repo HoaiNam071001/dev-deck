@@ -15,6 +15,7 @@ const TITLES: Record<string, [ok: string, fail: string]> = {
   unstage: ['Đã bỏ stage', 'Bỏ stage thất bại'],
   stageHunk: ['Đã stage hunk', 'Stage hunk thất bại'],
   unstageHunk: ['Đã bỏ stage hunk', 'Bỏ stage hunk thất bại'],
+  discardHunk: ['Đã bỏ thay đổi của hunk', 'Bỏ thay đổi hunk thất bại'],
   stash: ['Đã stash', 'Stash thất bại'],
   stashApply: ['Đã áp dụng stash', 'Áp dụng stash thất bại'],
   stashPop: ['Đã lấy lại stash', 'Lấy lại stash thất bại'],

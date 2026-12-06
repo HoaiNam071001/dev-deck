@@ -30,7 +30,7 @@ Mục tiêu: trả lời được câu "nhánh này / MR này đã tốn bao nhi
 
 ### Chi tiết MR (Remotes)
 - [x] `RemoteDetail`: thẻ "Token AI" = token của nhánh nguồn trên clone local đã nối, tách theo model; không có clone local thì ẩn
-- [ ] (Tùy chọn, chưa làm: danh sách MR không có đường dẫn clone local, cần server ghép URL remote cho cả danh sách) Cột token trong danh sách MR của tôi
+- [x] (Tùy chọn) Cột token trong danh sách MR: server trả `locals` (project → clone local, ghép URL remote, cache 5 phút); `crTokens` gom một lượt; hiện trên mọi MR có clone local và có token. Chưa kiểm bằng mắt (cần account thật)
 
 ### Test
 - [x] Fixture Claude có 2 nhánh trong cùng một phiên → tổng theo nhánh đúng

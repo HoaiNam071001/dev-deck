@@ -175,3 +175,30 @@ export function repoBranchTokens(rows: UsageRow[], repoPath: string, repoPaths: 
   }
   return out
 }
+
+/**
+ * Token AI của nhánh nguồn từng MR / PR trên bản clone local (khóa = `key` của MR). Gom một lượt qua log;
+ * MR không có clone local hoặc nhánh chưa có token thì không có trong kết quả.
+ */
+export function crTokens(items: { key: string; accountId: string; project: string; source: string }[], locals: { accountId: string; project: string; path: string }[], rows: UsageRow[], repoPaths: string[]): Map<string, number> {
+  const out = new Map<string, number>()
+  const localOf = new Map(locals.map((l) => [l.accountId + '|' + l.project, normPath(l.path)]))
+  const want = new Map<string, string[]>() // "repo|nhánh" → các MR
+  for (const c of items) {
+    const repo = localOf.get(c.accountId + '|' + c.project)
+    if (!repo) continue
+    const k = repo + '|' + c.source
+    want.set(k, [...(want.get(k) ?? []), c.key])
+  }
+  if (!want.size) return out
+  const total = new Map<string, number>()
+  for (const r of rows) {
+    if (!r.branch) continue
+    const repo = repoOfRow(r, repoPaths)
+    if (!repo) continue
+    const k = normPath(repo) + '|' + r.branch
+    if (want.has(k)) total.set(k, (total.get(k) ?? 0) + r.input + r.output + r.cacheWrite + r.cacheRead)
+  }
+  for (const [k, n] of total) for (const key of want.get(k)!) out.set(key, n)
+  return out
+}

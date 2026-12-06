@@ -77,11 +77,25 @@ async function mergedBranches(p) {
   return { base: def, branches }
 }
 
+/**
+ * Nhánh trên origin đã merge vào origin/<mặc định>, theo lần fetch gần nhất. Chỉ để liệt kê và chép lệnh: không bao giờ tự xóa.
+ * Bỏ HEAD, nhánh mặc định và nhánh trùng đầu nhánh mặc định (mới tạo, chưa có commit).
+ */
+async function remoteMerged(p, def) {
+  const base = 'refs/remotes/origin/' + def
+  const tip = await run(p, ['rev-parse', '--verify', '-q', base]).catch(() => '')
+  if (!tip) return []
+  const out = await run(p, ['for-each-ref', '--merged=' + base, '--format=%(refname)%00%(objectname)%00%(symref)', 'refs/remotes/origin']).catch(() => '')
+  return out.split('\n').filter(Boolean).map((l) => l.split('\0'))
+    .filter(([ref, sha, sym]) => !sym && ref !== base && sha !== tip)
+    .map(([ref]) => ref.slice('refs/remotes/origin/'.length))
+}
+
 async function cleanupPlan(paths) {
   const list = checkPaths(paths)
   return pool(list, POOL, async (p) => {
-    try { const r = await mergedBranches(p); return { path: p, base: r.base, branches: r.branches, reason: r.reason } }
-    catch (e) { return { path: p, base: null, branches: [], reason: e.message } }
+    try { const r = await mergedBranches(p); return { path: p, base: r.base, branches: r.branches, remote: r.base ? await remoteMerged(p, r.base) : [], reason: r.reason } }
+    catch (e) { return { path: p, base: null, branches: [], remote: [], reason: e.message } }
   })
 }
 

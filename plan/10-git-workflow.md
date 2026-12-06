@@ -37,7 +37,7 @@ Hiện tại: tab Thay đổi có ô tick stage cả tệp và số dòng +/− 
 - [x] Viewer diff: cột số dòng cũ/mới, màu +/−, gập hunk, chế độ unified (side-by-side để sau); font JetBrains Mono đã có
 - [x] Stage / bỏ stage **từng hunk**: client chỉ gửi `file + hash của hunk`; server tự tạo lại diff, tìm hunk theo hash, dựng patch rồi `git apply --cached` (unstage: `--reverse`). Không nhận patch tùy ý từ giao diện
 - [x] Hash không còn khớp (tệp đã đổi) → từ chối, tải lại diff
-- [ ] (Tùy chọn) Bỏ thay đổi một hunk (`git apply --reverse` vào working tree): cần xác nhận, ghi audit
+- [x] (Tùy chọn) Bỏ thay đổi một hunk (`git apply --reverse` vào working tree): cần xác nhận, ghi audit – `discardHunk` (cần `confirm: true`, chỉ hunk chưa stage, dựng lại patch theo hash như stage hunk); nút thùng rác trên đầu hunk + hộp xác nhận. Chưa kiểm bằng mắt
 - [x] Phím tắt: ↑↓ chọn tệp, `s` stage hunk, `u` bỏ stage hunk, `]` / `[` hunk kế / trước
 - [x] Test: tách hunk (hàm thuần parseDiff ở server/git-diff.js, test trong server/git-test.js; đánh số dòng ở src/lib/diff.ts, test vitest), stage một hunk trong tệp có 2 hunk rồi kiểm `git diff --cached`
 
@@ -48,7 +48,7 @@ Hiện tại: đã có "Fetch tất cả" (Command Palette).
 - [x] "Pull tất cả": chỉ chọn repo **sạch**, có upstream, `behind > 0`, `ahead = 0`; chạy `pull --ff-only` song song (pool 4–8); repo không đủ điều kiện liệt kê kèm lý do và bỏ qua
 - [x] "Dọn nhánh đã merge": mỗi repo `git branch --merged <nhánh mặc định>`, loại nhánh hiện tại, nhánh mặc định, nhánh có worktree đang dùng
 - [x] Dry-run bắt buộc: bảng repo × nhánh sẽ xóa, bỏ tick từng dòng được; xác nhận bằng cách gõ số nhánh; xóa bằng `-d` (không bao giờ `-D` ở chế độ hàng loạt)
-- [ ] (Tùy chọn) Nhánh remote đã merge: chỉ liệt kê và chép lệnh, không tự xóa (giống tab Branches của Remotes)
+- [x] (Tùy chọn) Nhánh remote đã merge: chỉ liệt kê và chép lệnh, không tự xóa (giống tab Branches của Remotes) – `remote` trong cleanupPlan (origin, theo lần fetch gần nhất); lệnh chép bỏ nhánh có ký tự shell. Chưa kiểm bằng mắt
 - [x] Chọn phạm vi: tất cả repo / repo đang lọc (trong hộp thoại)
 - [x] Phạm vi "repo đã tick": menu "⋯" › "Chọn nhiều repo…" bật ô tick trong `RepoList`; hộp thoại có thêm phạm vi "Repo đã tick"
 - [x] Bảng kết quả theo từng repo (ok / bỏ qua / lỗi + thông báo); mỗi repo ghi một dòng audit

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { relTime } from './format'
-import { baseName, changeCount, isDirty, isOut, rootOf, shortPath, toneOf, worktreeDir } from './repo'
+import { baseName, changeCount, isDirty, isOut, remoteDeleteCmd, rootOf, shortPath, toneOf, worktreeDir } from './repo'
 import { nameFromUrl } from '../components/RepoDialogs'
 import type { RepoSummary, UsageRow } from '../types'
 import { csvCell, toCsv } from './csv'
-import { buckets, byBranch, bySession, OTHER_KEY, repoOfRow, sum, topSeries, totalOf } from './usage'
+import { buckets, byBranch, bySession, crTokens, OTHER_KEY, repoOfRow, sum, topSeries, totalOf } from './usage'
 import { diffCrs, unreadThreads } from './remoteWatch'
 import { diffRows, hunkContext, hunkStats, stepIndex } from './diff'
 import { authorQueue, queueCounts, reviewQueue, reviewState, reviewerWait, sizeLines, waitAlerts, waitHours, waitLevel, waitSince } from './reviewQueue'
@@ -295,6 +295,12 @@ describe('token theo nhánh / phiên', () => {
     expect(s).toHaveLength(1)
     expect(s[0]).toMatchObject({ session: 'S', branches: ['a', 'b'], msgs: 2, start: '2026-01-01T10:00:00Z', end: '2026-01-01T11:00:00Z' })
   })
+  it('crTokens: token nhánh nguồn trên clone local, không clone / không token thì bỏ', () => {
+    const rows = [row({ branch: 'feat' }), row({ branch: 'feat', cwd: 'C:\\w\\app\\src' }), row({ branch: 'main' }), row({ branch: 'feat', projectPath: 'C:\\w\\other' })]
+    const crs = [{ key: 'a|1', accountId: 'a', project: 'g/app', source: 'feat' }, { key: 'a|2', accountId: 'a', project: 'g/app', source: 'none' }, { key: 'a|3', accountId: 'a', project: 'g/x', source: 'feat' }]
+    const m = crTokens(crs, [{ accountId: 'a', project: 'g/app', path: 'C:/w/app/' }], rows, repos)
+    expect([...m]).toEqual([['a|1', 20]])
+  })
 })
 
 describe('groupByOwner / filterRepos', () => {
@@ -310,5 +316,17 @@ describe('groupByOwner / filterRepos', () => {
     expect(filterRepos(list, 'all', '', 'updated').map((x) => x.project)).toEqual(['org/b', 'x/c', 'me/a'])
     expect(filterRepos(list, 'mine', '', 'name').map((x) => x.project)).toEqual(['me/a'])
     expect(filterRepos(list, 'all', 'C', 'stars').map((x) => x.project)).toEqual(['x/c'])
+  })
+})
+
+describe('remoteDeleteCmd', () => {
+  it('mỗi repo một dòng, đường dẫn trong ngoặc kép, bỏ repo không có nhánh', () => {
+    expect(remoteDeleteCmd([{ path: '/w/my app', branches: ['a', 'fix/b'] }, { path: '/w/x', branches: [] }]).cmd).toBe('git -C "/w/my app" push origin --delete a fix/b')
+    expect(remoteDeleteCmd([{ path: 'C:\\w\\a', branches: ['a'] }, { path: '/w/"q', branches: ['b'] }]).cmd).toBe('git -C "C:\\w\\a" push origin --delete a\ngit -C "/w/\\"q" push origin --delete b')
+  })
+  it('bỏ nhánh có ký tự shell khỏi lệnh và báo lại', () => {
+    const r = remoteDeleteCmd([{ path: '/w/a', branches: ['ok-1', 'x;rm -rf ~', '$(id)', '-f'] }])
+    expect(r.cmd).toBe('git -C "/w/a" push origin --delete ok-1')
+    expect(r.skipped).toEqual(['x;rm -rf ~', '$(id)', '-f'])
   })
 })

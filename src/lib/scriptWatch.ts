@@ -1,9 +1,8 @@
 import { useEffect } from 'react'
 import { api } from '../api'
-import { notify } from './notices'
+import { getNotifySettings, jobWorthNotice, notify } from './notices'
 
 const EVERY_MS = 3000
-const LONG_MS = 20_000 // chỉ báo job chạy đủ lâu (build / test); lệnh ngắn không báo
 
 /** Báo khi script chạy từ app kết thúc. Mount một lần ở App. */
 export function useScriptDoneWatch() {
@@ -19,9 +18,9 @@ export function useScriptDoneWatch() {
           const was = running.get(r.id)
           running.set(r.id, r.running)
           if (first || was !== true || r.running || !r.end) continue
-          if (new Date(r.end).getTime() - new Date(r.start).getTime() < LONG_MS) continue
-          const name = (r.rel ? r.rel + ' · ' : '') + r.script
           const ok = r.code === 0
+          if (!jobWorthNotice(ok, new Date(r.end).getTime() - new Date(r.start).getTime(), getNotifySettings())) continue
+          const name = (r.rel ? r.rel + ' · ' : '') + r.script
           notify({ tab: 'jobs', event: ok ? 'ok' : 'err', level: ok ? 'ok' : 'err', title: (ok ? 'Xong: ' : 'Lỗi: ') + name, detail: ok ? undefined : 'mã thoát ' + r.code, target: '/jobs' })
         }
         first = false

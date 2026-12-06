@@ -259,6 +259,20 @@ const test = async (name, fn) => { try { await fn(); n++; console.log('  ok  ' +
     await rejects(run('stageHunk', { file: 'big.txt', hash: d.hunks[0].hash, patch: 'diff --git x' }), /đã thay đổi/, 'patch tùy ý bị bỏ qua')
     G(repo, 'checkout', '--', 'big.txt')
   })
+  await test('bỏ một hunk chưa stage: cần xác nhận, chỉ đụng hunk đó, giữ phần đã stage', async () => {
+    w('big.txt', manyLines((i) => (i === 2 ? 'ĐỔI đầu' : i === 35 ? 'ĐỔI cuối' : 'dòng ' + i)))
+    let d = await diffLib.fileDiff(repo, { file: 'big.txt', kind: 'unstaged' })
+    await run('stageHunk', { file: 'big.txt', hash: d.hunks[1].hash })
+    d = await diffLib.fileDiff(repo, { file: 'big.txt', kind: 'unstaged' })
+    assert.equal(d.hunks.length, 1)
+    await rejects(run('discardHunk', { file: 'big.txt', hash: d.hunks[0].hash }), /xác nhận/, 'thiếu confirm')
+    await run('discardHunk', { file: 'big.txt', hash: d.hunks[0].hash, confirm: true })
+    const txt = fs.readFileSync(path.join(repo, 'big.txt'), 'utf8')
+    assert.ok(!txt.includes('ĐỔI đầu') && txt.includes('ĐỔI cuối'), 'chỉ hunk đầu bị bỏ')
+    assert.ok(G(repo, 'diff', '--cached', 'big.txt').includes('ĐỔI cuối'), 'phần đã stage còn nguyên')
+    assert.equal(G(repo, 'diff', 'big.txt'), '')
+    G(repo, 'reset', '-q', 'big.txt'); G(repo, 'checkout', '--', 'big.txt')
+  })
   await test('hunk với tệp CRLF', async () => {
     G(repo, 'config', 'core.autocrlf', 'false')
     w('crlf.txt', manyLines((i) => 'dòng ' + i).replace(/\n/g, '\r\n')); G(repo, 'add', 'crlf.txt'); G(repo, 'commit', '-m', 'crlf')
@@ -392,6 +406,14 @@ const test = async (name, fn) => { try { await fn(); n++; console.log('  ok  ' +
     assert.deepEqual(res.done, ['done']); assert.deepEqual(res.failed.map((f) => f.branch).sort(), ['main', 'wip'])
     const left = G(r, 'branch', '--format=%(refname:short)').split('\n').sort()
     assert.deepEqual(left, ['fresh', 'main', 'wip'])
+  })
+  await test('nhánh remote đã merge: chỉ liệt kê theo origin, bỏ HEAD / nhánh mặc định / nhánh mới tạo, không xóa gì', async () => {
+    const r = behindR
+    G(r, 'branch', 'done', 'main^2')             // khôi phục nhánh local đã xóa ở test trước để push
+    G(r, 'push', '-q', 'origin', 'main', 'done', 'wip', 'fresh'); G(r, 'remote', 'set-head', 'origin', 'main')
+    const [plan] = await bulk.cleanupPlan([r])
+    assert.deepEqual(plan.remote, ['done'])
+    assert.ok(G(r, 'branch', '-r').includes('origin/done'), 'không tự xóa trên remote')
   })
 
   console.log('audit')

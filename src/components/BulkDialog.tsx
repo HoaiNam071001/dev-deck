@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
-import { baseName } from '../lib/repo'
+import { copyText } from '../lib/platform'
+import { baseName, remoteDeleteCmd } from '../lib/repo'
 import { bump, toast } from '../lib/store'
 import type { BulkCleanupPlan, BulkCleanupResult, BulkPullPlan, BulkPullResult, RepoSummary } from '../types'
 import { Modal } from './Modal'
@@ -103,6 +104,25 @@ export function BulkDialog({ kind, all, filtered, ticked = [], onClose }: { kind
                 </div>
               ))}
               {!cleanPlan.some((p) => p.branches.length) && <p className="text-fg-mute">Không có nhánh nào đã merge để dọn.</p>}
+              {cleanPlan.some((p) => p.remote.length) && (
+                <details>
+                  <summary className="cursor-pointer text-fg-mute">{cleanPlan.reduce((n, p) => n + p.remote.length, 0)} nhánh trên remote đã merge (chỉ liệt kê, không tự xóa)</summary>
+                  <div className="mt-1 flex flex-col gap-1.5 pl-3">
+                    {cleanPlan.filter((p) => p.remote.length).map((p) => (
+                      <div key={p.path}><span className="text-fg">{nameOf(p.path)}</span> <span className="font-mono text-fg-mute">origin/{p.base}</span>
+                        <div className="font-mono text-sm text-fg-soft">{p.remote.join(' · ')}</div>
+                      </div>
+                    ))}
+                    <p className="m-0 text-sm text-fg-mute">Theo lần fetch gần nhất. Xóa trên remote là việc của bạn: chép lệnh rồi tự chạy trong terminal.</p>
+                    <div><button type="button" className="btn sm" onClick={async () => {
+                      const r = remoteDeleteCmd(cleanPlan.map((p) => ({ path: p.path, branches: p.remote })))
+                      const note = r.skipped.length ? `Bỏ ${r.skipped.length} nhánh có ký tự đặc biệt, hãy tự xóa: ${r.skipped.join(', ')}` : undefined
+                      if (!r.cmd) toast({ kind: 'err', title: 'Không có nhánh nào chép lệnh được', detail: note })
+                      else toast(await copyText(r.cmd) ? { kind: 'ok', title: 'Đã chép lệnh xóa nhánh remote', detail: note } : { kind: 'err', title: 'Không chép được vào clipboard' })
+                    }}>Chép lệnh xóa</button></div>
+                  </div>
+                </details>
+              )}
               {cleanPlan.some((p) => p.reason) && (
                 <details><summary className="cursor-pointer text-fg-mute">Repo không kiểm tra được</summary>
                   <ul className="m-0 mt-1 list-none p-0 text-sm text-fg-mute">{cleanPlan.filter((p) => p.reason).map((p) => <li key={p.path}><span className="text-fg">{nameOf(p.path)}</span> · {p.reason}</li>)}</ul>

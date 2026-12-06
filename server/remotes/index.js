@@ -50,7 +50,25 @@ async function listChangeRequests({ account, scope, state }) {
       return list.map((r) => ({ accountId: pub.id, provider: pub.provider, project: r.project, owner: r.owner }))
     } catch { return [] }
   }))).flat()
-  return { items, projects, errors, fetchedAt: new Date().toISOString() }
+  return { items, projects, locals: await localsOf(items), errors, fetchedAt: new Date().toISOString() }
+}
+
+/** Bản clone local của các project có trong danh sách MR / PR (ghép theo URL remote): [{accountId, project, path}]. Lỗi đọc repo thì rỗng. */
+async function localsOf(items) {
+  const out = []
+  try {
+    const maps = await require('../git').remoteUrlMap()
+    const seen = new Set()
+    for (const it of items) {
+      const k = it.accountId + '|' + it.project
+      if (seen.has(k)) continue
+      seen.add(k)
+      const acc = store.get(it.accountId)
+      const hit = acc && maps.find((r) => r.urls.some((u) => { const x = parseRemoteUrl(u); return x && projectOn(acc, x) === it.project }))
+      if (hit) out.push({ accountId: it.accountId, project: it.project, path: hit.path })
+    }
+  } catch { /* không đọc được repo local: không có cột token */ }
+  return out
 }
 
 /** Danh sách repo / project của các account (cho tab Repositories), kèm chủ sở hữu và bản clone local. Lỗi một account không chặn account khác. */

@@ -101,13 +101,15 @@ export interface NotifySettings {
   sound: boolean
   /** Sự kiện đã tắt, khóa `tab.sự kiện` (vd 'remotes.comment'); không có = bật */
   off: string[]
+  /** Job xong (thành công) chỉ báo khi chạy ít nhất bấy nhiêu giây; job lỗi luôn báo */
+  jobMinSeconds: number
 }
 const SETTINGS_KEY = 'notify.settings'
 
 export function defaultSettings(osOff = false): NotifySettings {
   return {
     tabs: Object.fromEntries(TABS.map((t) => [t.id, { toast: true, os: !osOff, badge: true }])) as Record<NoticeTab, TabPrefs>,
-    quiet: { on: false, from: '22:00', to: '07:00' }, onlyBlurred: true, sound: false, off: []
+    quiet: { on: false, from: '22:00', to: '07:00' }, onlyBlurred: true, sound: false, off: [], jobMinSeconds: 20
   }
 }
 
@@ -125,8 +127,13 @@ export function parseSettings(raw: unknown, legacyNotify: string | null): Notify
   if (typeof r.sound === 'boolean') d.sound = r.sound
   const known = new Set(TABS.flatMap((t) => EVENTS[t.id].map((e) => t.id + '.' + e.id)))
   if (Array.isArray(r.off)) d.off = [...new Set(r.off.filter((k): k is string => typeof k === 'string' && known.has(k)))]
+  if (typeof r.jobMinSeconds === 'number' && Number.isFinite(r.jobMinSeconds)) d.jobMinSeconds = clampJobSeconds(r.jobMinSeconds)
   return d
 }
+
+export const clampJobSeconds = (n: number) => Math.min(3600, Math.max(0, Math.round(n)))
+/** Có báo một job vừa kết thúc không: lỗi luôn báo, thành công chỉ khi chạy đủ lâu (lệnh ngắn không báo). */
+export const jobWorthNotice = (ok: boolean, ms: number, s: NotifySettings) => !ok || ms >= s.jobMinSeconds * 1000
 
 export const eventOn = (s: NotifySettings, tab: NoticeTab, event: string) => !s.off.includes(tab + '.' + event)
 /** Bật / tắt một loại sự kiện, trả về cài đặt mới (không đụng cài đặt cũ). */

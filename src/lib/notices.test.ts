@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_AGE_MS, MAX_ITEMS, addNotice, dayGroup, defaultSettings, eventOn, setEvent, inQuietHours, osText, parseSettings, pruneNotices, unreadSummary, type Notice } from './notices'
+import { MAX_AGE_MS, MAX_ITEMS, addNotice, dayGroup, defaultSettings, eventOn, jobWorthNotice, setEvent, inQuietHours, osText, parseSettings, pruneNotices, unreadSummary, type Notice } from './notices'
 
 const mk = (o: Partial<Notice> = {}): Notice => ({ id: 'x' + Math.random(), tab: 'ai', level: 'ok', title: 't', at: 1_000_000, read: false, ...o })
 
@@ -62,5 +62,14 @@ describe('notices', () => {
     expect(d.off).toEqual([])
     expect(setEvent(setEvent(off, 'remotes', 'comment', false), 'remotes', 'comment', true).off).toEqual([])
     expect(parseSettings({ off: ['remotes.comment', 'x.y', 3, 'remotes.comment'] }, null).off).toEqual(['remotes.comment'])
+  })
+  it('job: lỗi luôn báo, xong chỉ báo khi chạy đủ ngưỡng; ngưỡng đọc vào bị kẹp 0–3600', () => {
+    const d = defaultSettings()
+    expect(jobWorthNotice(true, 5000, d)).toBe(false)
+    expect(jobWorthNotice(true, 20_000, d)).toBe(true)
+    expect(jobWorthNotice(false, 500, d)).toBe(true)
+    expect(jobWorthNotice(true, 0, { ...d, jobMinSeconds: 0 })).toBe(true)
+    expect(parseSettings({ jobMinSeconds: 99999 }, null).jobMinSeconds).toBe(3600)
+    expect(parseSettings({ jobMinSeconds: 'x' }, null).jobMinSeconds).toBe(20)
   })
 })

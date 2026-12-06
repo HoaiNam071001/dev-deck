@@ -53,10 +53,10 @@ Hiện trạng (đã đọc code):
 
 ### Sau (chưa làm)
 - [x] Loại sự kiện riêng theo tab trong Cài đặt thông báo (`EVENTS` + `settings.off`): Remotes (cần review, pipeline lỗi, thread mới, comment mới, conflict, chờ review lâu / trễ hạn), Job (xong / lỗi), Git, AI, Jira; ô Tất cả / từng tab / từng cột (bật một phần = gạch ngang). Sự kiện tắt không vào hộp thông báo.
-- [ ] Job: ngưỡng thời gian (chỉ báo script chạy lâu hơn N giây).
+- [x] Job: ngưỡng thời gian (chỉ báo script chạy lâu hơn N giây) – `jobMinSeconds` (mặc định 20, 0–3600) trong Cài đặt; script lỗi luôn báo (trước đây lỗi nhanh dưới 20 giây bị bỏ).
 - [x] Sửa: nút Bỏ qua trên toast lệch / không giống nút – thiếu class `btn sm`.
 - [x] Hộp thông báo cao cố định: thanh tab + chân (Đọc hết / Xóa hết / Cài đặt) đứng yên, chỉ danh sách cuộn; hàng tiêu đề cột của Cài đặt dính khi cuộn.
-- [ ] Thông báo hệ điều hành có nút hành động thật (Windows) nếu Electron API đủ ổn định.
+- [x] Thông báo hệ điều hành có nút hành động thật (Windows) nếu Electron API đủ ổn định – **quyết định không làm**: `Notification.actions` chỉ có trên macOS; Windows cần `toastXml` + đăng ký protocol kích hoạt, không thử được trên máy dev (macOS). Bấm vào thân thông báo vẫn mở đúng nơi. Xem lại khi Electron hỗ trợ actions trên Windows.
 
 ## Tiêu chí xong
 - Mọi toast từ bộ theo dõi nền có nhãn tab, đúng mức màu, bấm "Mở" tới đúng nơi; Job / Git cũng bấm được.

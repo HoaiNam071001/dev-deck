@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  EVENTS, TABS, centerOpen, clearNotices, dayGroup, eventOn, markAllRead, markRead, openTarget, setCenterOpen, setEvent, setNotifySettings, setSettingsOpen, tabLabel, unreadSummary,
+  EVENTS, TABS, centerOpen, clampJobSeconds, clearNotices, dayGroup, eventOn, markAllRead, markRead, openTarget, setCenterOpen, setEvent, setNotifySettings, setSettingsOpen, tabLabel, unreadSummary,
   useCenterOpen, useNotices, useNotifySettings, useSettingsOpen, type DayGroup, type NoticeTab, type NotifySettings, type TabPrefs
 } from '../lib/notices'
 import { navigate } from '../lib/router'
@@ -119,6 +119,12 @@ function SettingsModal() {
                 {EVENTS[t.id].map((e) => (
                   <label key={e.id}><input type="checkbox" checked={eventOn(s, t.id, e.id)} onChange={(ev) => setNotifySettings(setEvent(s, t.id, e.id, ev.target.checked))} />{e.label}</label>
                 ))}
+                {t.id === 'jobs' && (
+                  <label title="Script lỗi luôn được báo">Chỉ báo xong khi chạy ≥
+                    <input type="number" className="input w-16" min={0} max={3600} value={s.jobMinSeconds} disabled={!eventOn(s, 'jobs', 'ok')}
+                      onChange={(e) => setNotifySettings({ ...s, jobMinSeconds: clampJobSeconds(Number(e.target.value) || 0) })} />giây
+                  </label>
+                )}
               </div>
             ]
           })}

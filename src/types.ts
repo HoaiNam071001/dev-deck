@@ -241,7 +241,7 @@ export interface ChangeRequestDetail extends ChangeRequest {
   mergeStatus: string
   pipelineUrl: string | null
 }
-export interface CrListResponse { items: ChangeRequest[]; projects?: { accountId: string; provider: 'gitlab' | 'github'; project: string; owner?: RepoOwner }[]; errors: { accountId: string; name: string; error: string }[]; fetchedAt: string }
+export interface CrListResponse { items: ChangeRequest[]; /** Bản clone local của project có MR (cho cột token AI) */ locals?: { accountId: string; project: string; path: string }[]; projects?: { accountId: string; provider: 'gitlab' | 'github'; project: string; owner?: RepoOwner }[]; errors: { accountId: string; name: string; error: string }[]; fetchedAt: string }
 /** mine = của chính tôi · org = tổ chức / group · other = repo cá nhân của người khác (tôi chỉ cộng tác). */
 export type RepoOwner = 'mine' | 'org' | 'other'
 export interface RemoteRepo {
@@ -300,7 +300,7 @@ export interface RemoteLocalJobs {
 
 export interface BulkPullPlan { path: string; eligible: boolean; reason?: string | null; behind?: number; branch?: string; upToDate?: boolean }
 export interface BulkPullResult { path: string; status: 'ok' | 'skipped' | 'error'; message: string }
-export interface BulkCleanupPlan { path: string; base: string | null; branches: string[]; reason?: string }
+export interface BulkCleanupPlan { path: string; base: string | null; branches: string[]; /** Nhánh trên origin đã merge (theo lần fetch gần nhất): chỉ liệt kê + chép lệnh */ remote: string[]; reason?: string }
 export interface BulkCleanupResult { path: string; done: string[]; failed: { branch: string; message: string }[] }
 
 // Chạy script npm (giai đoạn 12)

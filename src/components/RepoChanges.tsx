@@ -3,6 +3,7 @@ import { api, useLoad } from '../api'
 import { stepIndex } from '../lib/diff'
 import { useStore } from '../lib/store'
 import type { DiffKind, FileChange, RepoDetail } from '../types'
+import { ConfirmDialog } from './ConfirmDialog'
 import { DiffView } from './DiffView'
 import { Kbd } from './ui'
 
@@ -47,6 +48,7 @@ export function RepoChanges({ data, busy, act }: { data: RepoDetail; busy: strin
   const unstaged = data.files.filter(isUnstaged)
   const [sel, setSel] = useState<Sel | null>(null)
   const [hi, setHi] = useState(0)
+  const [discarding, setDiscarding] = useState<{ file: string; hash: string } | null>(null)
 
   const rows: Sel[] = [...staged.map((f) => ({ path: f.path, staged: true })), ...unstaged.map((f) => ({ path: f.path, staged: false }))]
   const file = sel ? data.files.find((f) => f.path === sel.path) : undefined
@@ -86,7 +88,8 @@ export function RepoChanges({ data, busy, act }: { data: RepoDetail; busy: strin
   const diffPanel = (
     <div className="border-y border-line bg-bg/40">
       <DiffView diff={diff.data} loading={diff.loading} error={diff.error} active={hunkAt} onActive={setHi}
-        action={canHunk ? { label: sel!.staged ? 'Bỏ stage hunk' : 'Stage hunk', hint: sel!.staged ? 'u' : 's', busy: !!busy?.startsWith('h:'), disabled: !!busy, run: hunkAction } : undefined} />
+        action={canHunk ? { label: sel!.staged ? 'Bỏ stage hunk' : 'Stage hunk', hint: sel!.staged ? 'u' : 's', busy: !!busy?.startsWith('h:'), disabled: !!busy, run: hunkAction } : undefined}
+        discard={canHunk && !sel!.staged ? { disabled: !!busy, run: (hash) => setDiscarding({ file: sel!.path, hash }) } : undefined} />
     </div>
   )
   const renderRow = (f: FileChange, isStagedRow: boolean) => {
@@ -109,6 +112,13 @@ export function RepoChanges({ data, busy, act }: { data: RepoDetail; busy: strin
       {!staged.length && <p className="px-4 py-1 text-sm text-fg-mute">Chưa có tệp nào được stage</p>}
       <SectionHead title={`Chưa stage · ${unstaged.length}`} action={<button className="ghost h-6 text-sm !text-primary disabled:opacity-40" disabled={!!busy || !unstaged.length} onClick={() => act('stageAll', 'stage', { all: true }, true)}>Stage tất cả</button>} />
       {unstaged.map((f) => renderRow(f, false))}
+      {discarding && (
+        <ConfirmDialog title="Bỏ thay đổi của hunk" confirmLabel="Bỏ thay đổi" onClose={() => setDiscarding(null)}
+          onConfirm={async () => (await act('d:' + discarding.hash, 'discardHunk', { ...discarding, confirm: true }, true)) !== false}>
+          <p>Bỏ một hunk chưa stage của <span className="font-mono text-fg">{discarding.file}</span> trong <b>{data.name}</b>. Phần đã stage không bị đụng.</p>
+          <p className="text-behind">Không hoàn tác được: nội dung bị bỏ không vào stash hay Thùng rác.</p>
+        </ConfirmDialog>
+      )}
       <p className="px-4 pt-2 text-[11px] text-fg-mute">Bấm tên tệp để xem diff · <Kbd>↑</Kbd><Kbd>↓</Kbd> chọn tệp · <Kbd>]</Kbd><Kbd>[</Kbd> hunk kế / trước · <Kbd>s</Kbd> stage hunk · <Kbd>u</Kbd> bỏ stage hunk</p>
     </div>
   )
