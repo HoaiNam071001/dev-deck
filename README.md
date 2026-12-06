@@ -21,11 +21,14 @@ npm start       # http://localhost:4317
 npm run desktop   # build giao diện + mở cửa sổ app
 npm run dist      # đóng gói release/DevDeck-<ver>-setup.exe và -portable.exe
 npm run release   # tăng số phiên bản (x|y|z|X.Y.Z), đẩy main + tag vX.Y.Z
+npm run install:mac  # macOS: build từ mã nguồn rồi thay /Applications/DevDeck.app (thoát app cũ, mở lại)
 ```
 
 Tag `v*.*.*` kích hoạt workflow *Release Windows* (`.github/workflows/release-windows.yml`): build trên GitHub, đính bộ cài vào Release.
 App hỏi Release mới nhất sau 5 giây khi mở, tải xong thì hỏi khởi động lại để cài. Chỉ `git push` thì app không biết, phải có tag mới.
 Dữ liệu (`config.json`, `audit.log`) nằm ở `%APPDATA%/devdeck/data`. Bản build chưa ký số nên Windows SmartScreen sẽ cảnh báo.
+
+macOS: Release chỉ có bản Windows và app Mac không ký, nên không tự cài bản mới. App Mac hỏi GitHub Release (5 giây sau khi mở, rồi mỗi 6 giờ); có bản mới thì báo và thanh trạng thái hiện "Có bản X" kèm lệnh `git pull && npm run install:mac` để chạy trong thư mục mã nguồn.
 
 ### Chạy nền không cần Electron
 

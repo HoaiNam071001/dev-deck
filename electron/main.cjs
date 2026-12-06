@@ -1,5 +1,5 @@
 // Tiến trình chính của app desktop: chạy server DevDeck nội bộ (cổng ngẫu nhiên, chỉ 127.0.0.1) rồi mở cửa sổ không viền trỏ tới nó.
-const { app, BrowserWindow, shell, Menu, dialog, ipcMain, Tray, Notification, nativeImage, screen, safeStorage } = require('electron')
+const { app, BrowserWindow, shell, Menu, dialog, ipcMain, Tray, Notification, nativeImage, screen, safeStorage, net, clipboard } = require('electron')
 const { execFile, spawn } = require('child_process')
 const fs = require('fs')
 const path = require('path')
@@ -176,7 +176,8 @@ async function createWindow() {
   win.on('closed', () => { win = null })
 }
 
-// Trạng thái cập nhật gửi cho giao diện: { state: 'idle'|'checking'|'none'|'downloading'|'ready'|'error'|'unsupported', version?, percent?, message? }
+// Trạng thái cập nhật gửi cho giao diện: { state: 'idle'|'checking'|'none'|'downloading'|'ready'|'manual'|'error'|'unsupported', version?, percent?, message? }
+// 'manual': macOS có bản mới nhưng phải build lại từ mã nguồn
 let updateStatus = { state: 'idle' }
 let manualCheck = false
 function setUpdateStatus(s) {
@@ -184,10 +185,56 @@ function setUpdateStatus(s) {
   win?.webContents.send('devdeck:updateStatus', s)
 }
 
+/** a > b theo số phiên bản x.y.z (bỏ tiền tố v, phần sau dấu - không xét). */
+function newerVersion(a, b) {
+  const p = (v) => String(v || '').replace(/^v/, '').split('-')[0].split('.').map((n) => parseInt(n, 10) || 0)
+  const x = p(a), y = p(b)
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0)
+  return false
+}
+
+const RELEASES = 'https://github.com/HoaiNam071001/dev-deck/releases'
+const MAC_UPDATE_CMD = 'git pull && npm run install:mac'
+
+/**
+ * macOS: release chỉ có bản Windows và app không ký nên không tự cài được. Chỉ hỏi GitHub bản mới nhất,
+ * có bản mới thì báo (state 'manual') kèm lệnh build lại từ mã nguồn.
+ */
+function setupMacUpdateNotice() {
+  let shownFor = ''
+  const explain = () => dialog.showMessageBox(win ?? undefined, {
+    type: 'info', buttons: ['Chép lệnh cập nhật', 'Mở trang phát hành', 'Đóng'], defaultId: 0, cancelId: 2,
+    title: 'Có bản mới', message: `DevDeck ${updateStatus.version} đã phát hành (đang dùng ${app.getVersion()}).`,
+    detail: `Bản macOS chưa tự cập nhật được. Trong thư mục mã nguồn DevDeck, chạy:\n\n${MAC_UPDATE_CMD}\n\nLệnh build lại app và thay bản trong /Applications.`,
+  }).then((r) => {
+    if (r.response === 0) clipboard.writeText(MAC_UPDATE_CMD)
+    else if (r.response === 1) shell.openExternal(`${RELEASES}/tag/v${updateStatus.version}`)
+  })
+  const check = async (manual) => {
+    setUpdateStatus({ state: 'checking' })
+    try {
+      const res = await net.fetch('https://api.github.com/repos/HoaiNam071001/dev-deck/releases/latest', { headers: { accept: 'application/vnd.github+json', 'user-agent': 'DevDeck' } })
+      if (!res.ok) throw new Error('GitHub trả về ' + res.status)
+      const tag = String((await res.json()).tag_name || '')
+      if (!/^v?\d+\.\d+\.\d+/.test(tag) || !newerVersion(tag, app.getVersion())) { setUpdateStatus({ state: 'none' }); return updateStatus }
+      setUpdateStatus({ state: 'manual', version: tag.replace(/^v/, '') })
+      // Kiểm tra nền chỉ hỏi một lần mỗi bản; tự bấm kiểm tra thì nút trên thanh trạng thái đã đổi
+      if (!manual && shownFor !== updateStatus.version) { shownFor = updateStatus.version; void explain() }
+    } catch (e) {
+      setUpdateStatus({ state: 'error', message: String(e?.message || e).split('\n')[0].slice(0, 200) })
+    }
+    return updateStatus
+  }
+  ipcMain.handle('devdeck:updateCheck', () => (updateStatus.state === 'checking' ? updateStatus : check(true)))
+  ipcMain.handle('devdeck:updateInstall', () => { if (updateStatus.state === 'manual') void explain() })
+  setTimeout(() => void check(false), 5000)
+  setInterval(() => { if (updateStatus.state !== 'checking') void check(false) }, 6 * 3600_000).unref?.()
+}
+
 function setupUpdater() {
   ipcMain.handle('devdeck:updateStatus', () => updateStatus)
-  // macOS: release chỉ có bản Windows nên không tự cập nhật; cài lại bằng `npm run dist:mac`
-  if (!app.isPackaged || process.platform === 'darwin') {
+  if (app.isPackaged && process.platform === 'darwin') { setupMacUpdateNotice(); return }
+  if (!app.isPackaged) {
     // Bản chạy từ mã nguồn (npm run desktop/dev) không tự cập nhật được
     updateStatus = { state: 'unsupported' }
     ipcMain.handle('devdeck:updateCheck', () => updateStatus)

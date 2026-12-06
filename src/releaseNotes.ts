@@ -7,6 +7,14 @@ export interface ReleaseNote { version: string; date: string; title: string; ite
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.16.1',
+    date: '2026-12-06',
+    title: 'Báo bản mới trên macOS',
+    items: [
+      { tag: 'improve', text: 'macOS: app tự kiểm tra bản mới trên GitHub và báo "Có bản X" ở thanh trạng thái, kèm lệnh cập nhật để chép (`git pull && npm run install:mac` trong thư mục mã nguồn). Lệnh này build lại và thay app trong Applications.' },
+    ],
+  },
+  {
     version: '2.16.0',
     date: '2026-12-06',
     title: 'Thông báo theo từng sự kiện, bỏ hunk, token trên MR',

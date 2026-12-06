@@ -43,23 +43,24 @@ function UpdateButton() {
     const t = setTimeout(() => setS({ state: 'idle' }), 6000)
     return () => clearTimeout(t)
   }, [s.state])
-  if (!b?.updateCheck || s.state === 'unsupported') return null // chạy từ mã nguồn / macOS: không có cập nhật tự động
+  if (!b?.updateCheck || s.state === 'unsupported') return null // chạy từ mã nguồn: không có cập nhật
 
   const busy = s.state === 'checking' || s.state === 'downloading'
   const label = {
     idle: 'Kiểm tra cập nhật', checking: 'Đang kiểm tra…', none: 'Đã là bản mới nhất',
     downloading: `Đang tải ${s.version ?? ''} ${s.percent ?? 0}%`, ready: `Cài ${s.version ?? 'bản mới'} và khởi động lại`,
+    manual: `Có bản ${s.version ?? 'mới'} · cách cập nhật`,
     error: 'Không kiểm tra được · thử lại'
   }[s.state]
   const title = s.state === 'error' ? s.message : undefined
   const onClick = async () => {
     if (busy) return
-    if (s.state === 'ready') { await b.updateInstall?.(); return }
+    if (s.state === 'ready' || s.state === 'manual') { await b.updateInstall?.(); return }
     setS({ state: 'checking' })
     try { setS(await b.updateCheck!()) } catch { setS({ state: 'error' }) }
   }
   return (
-    <button className="sb-btn" style={s.state === 'ready' ? { color: 'var(--accent, #30cf43)', fontWeight: 600 } : undefined}
+    <button className="sb-btn" style={s.state === 'ready' || s.state === 'manual' ? { color: 'var(--accent, #30cf43)', fontWeight: 600 } : undefined}
       disabled={busy} title={title} onClick={onClick}>{busy && <Spinner inline />}{busy ? ' ' : ''}{label}</button>
   )
 }
