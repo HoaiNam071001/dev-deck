@@ -7,6 +7,15 @@ export interface ReleaseNote { version: string; date: string; title: string; ite
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.18.0',
+    date: '2026-12-08',
+    title: 'So sánh token giữa nhiều ngày, tuần, tháng',
+    items: [
+      { tag: 'new', text: 'AI › So sánh: đặt cạnh nhau token của nhiều ngày, tuần hoặc tháng trên cùng một biểu đồ (mỗi kỳ một đường màu), kèm bảng tổng và % chênh so với kỳ đầu. Mặc định là hôm nay so với hôm qua; thêm tối đa 6 kỳ bằng nút "Kỳ trước nữa" hoặc chọn một ngày bất kỳ.' },
+      { tag: 'new', text: 'AI › So sánh: chuyển giữa "Theo giờ / ngày" và "Tích lũy" để so cùng thời điểm khi kỳ hiện tại chưa kết thúc. Theo bộ lọc nhà cung cấp, dự án, nhánh đang chọn.' },
+    ],
+  },
+  {
     version: '2.17.0',
     date: '2026-12-08',
     title: 'Ghim Jira kèm ticket liên quan, lọc thay đổi do bạn làm',

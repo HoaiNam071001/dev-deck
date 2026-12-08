@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api, useLoad } from '../api'
+import { AiCompare } from '../components/AiCompare'
 import { AiNotifyPanel } from '../components/AiNotifyPanel'
 import { AiRunning } from '../components/AiRunning'
 import { jobsOf } from '../components/AiBits'
@@ -61,7 +62,7 @@ export function TokenPage() {
   const { data, error, loading, reload, at, ms: tookMs } = useLoad(api.usage, [], ms, 'usage')
   const [range, setRange] = usePersisted<string>('ai.range', '1', (v) => typeof v === 'string' && RANGES.some((r) => r.id === v))
   const [gran, setGran] = usePersisted<number>('ai.gran', 0, (v) => typeof v === 'number')
-  const [tab, setTab] = usePersisted<'chart' | 'detail' | 'running'>('ai.tab', 'chart', (v) => v === 'chart' || v === 'detail' || v === 'running')
+  const [tab, setTab] = usePersisted<'chart' | 'compare' | 'detail' | 'running'>('ai.tab', 'chart', (v) => v === 'chart' || v === 'compare' || v === 'detail' || v === 'running')
   const [view, setView] = usePersisted<'chart' | 'table'>('ai.detailView', 'chart', (v) => v === 'chart' || v === 'table')
   const [stack, setStack] = usePersisted<'type' | 'provider' | 'project' | 'line'>('ai.stack', 'type', (v) => v === 'type' || v === 'provider' || v === 'project' || v === 'line')
   const [project, setProject] = usePersisted<string>('ai.project', '', (v) => typeof v === 'string')
@@ -99,6 +100,8 @@ export function TokenPage() {
   useEffect(() => { if (branch && (!project || !branchList.some((b) => b.k === branch))) setBranch('') }, [project, branchList, branch])
   const rows = useMemo(() => (project && branch !== '' ? inProject.filter((r) => (r.branch ?? '') === branch) : inProject), [inProject, project, branch])
   const s = useMemo(() => sum(rows), [rows])
+  // Tab So sánh tự chọn kỳ nên không theo khoảng thời gian ở trên; vẫn theo nhà cung cấp / dự án / nhánh
+  const cmpRows = useMemo(() => (tab === 'compare' ? all.filter((r) => (!provider || r.provider === provider) && (!project || r.project === project) && (!project || branch === '' || (r.branch ?? '') === branch)) : []), [all, tab, provider, project, branch])
   const g = granOf(gran, range)
   const [hiddenSeries, setHiddenSeries] = useState<string[]>([])
   const projSeries = useMemo(() => (stack === 'project' || stack === 'line' ? topSeries(rows) : []), [rows, stack])
@@ -241,9 +244,9 @@ ${s.files} file · ${s.rows} tin` : `Chưa thấy log${s.root ? ' tại ' + s.ro
         {error && <ErrorBanner onRetry={reload}>Không đọc được dữ liệu: {error}</ErrorBanner>}
 
         <div className="flex flex-wrap items-center gap-2">
-          {tab !== 'running' && <Segmented label="Khoảng thời gian" value={range} onChange={setRange} options={RANGES.map(({ id, label }) => ({ id, label }))} />}
+          {(tab === 'chart' || tab === 'detail') && <Segmented label="Khoảng thời gian" value={range} onChange={setRange} options={RANGES.map(({ id, label }) => ({ id, label }))} />}
           <span className="ml-auto"><Segmented label="Mục xem" value={tab} onChange={setTab}
-            options={[{ id: 'chart', label: 'Tổng quan' }, {
+            options={[{ id: 'chart', label: 'Tổng quan' }, { id: 'compare', label: 'So sánh' }, {
               id: 'running', title: runN ? `${busyN} đang trả lời / ${runN} phiên` : undefined,
               label: <>Đang chạy{runN > 0 && <span className={'ai-tabn' + (busyN ? '' : ' quiet')}>{busyN > 0 && <i className="ai-pulse" />}{busyN ? `${busyN}/${runN}` : runN}</span>}</>,
             }, { id: 'detail', label: 'Chi tiết', count: byProvider.length + byModel.length + byProject.length }]} /></span>
@@ -251,7 +254,7 @@ ${s.files} file · ${s.rows} tin` : `Chưa thấy log${s.root ? ' tại ' + s.ro
 
         {tab === 'running' && <AiRunning selected={selRun} onSelect={setSelRun} pinned={pinnedRuns} />}
 
-        {tab !== 'running' && <UsageWindows rows={provider ? all.filter((r) => r.provider === provider) : all} />}
+        {(tab === 'chart' || tab === 'detail') && <UsageWindows rows={provider ? all.filter((r) => r.provider === provider) : all} />}
 
         {tab !== 'running' && loading && !data && <Spinner label="Đang đọc log token…" />}
 
@@ -283,6 +286,8 @@ ${s.files} file · ${s.rows} tin` : `Chưa thấy log${s.root ? ' tại ' + s.ro
           <StackedChart data={series} g={g} by={stack} series={stack === 'line' ? projSeries.filter((x) => !hiddenSeries.includes(x.k)) : projSeries} />
         </section>
         </>}
+
+        {data && tab === 'compare' && <AiCompare rows={cmpRows} />}
 
         {data && tab === 'detail' && <>
         <div className="flex flex-wrap items-center gap-3">
