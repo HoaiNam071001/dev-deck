@@ -7,6 +7,15 @@ export interface ReleaseNote { version: string; date: string; title: string; ite
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.18.1',
+    date: '2026-12-08',
+    title: 'Sửa cửa sổ lệch khi dùng nhiều màn hình, tên thông báo Windows',
+    items: [
+      { tag: 'fix', text: 'Cửa sổ app không còn mở lệch, tràn ra ngoài mép màn hình khi bạn dùng nhiều màn hình hoặc màn hình phóng to cao.' },
+      { tag: 'fix', text: 'Thông báo Windows hiện đúng tên "DevDeck" thay vì "electron.app.DevDeck".' },
+    ],
+  },
+  {
     version: '2.18.0',
     date: '2026-12-08',
     title: 'So sánh token giữa nhiều ngày, tuần, tháng',
