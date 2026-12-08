@@ -7,6 +7,9 @@ const path = require('path')
 // Chạy từ mã nguồn (npm run desktop): userData riêng (không đụng khóa single-instance của bản đã cài đang mở).
 // Dữ liệu cũng tách riêng vì token được mã hóa bằng khóa gắn với userData, bản dev không giải mã được dữ liệu của bản cài.
 if (!app.isPackaged) app.setPath('userData', app.getPath('userData') + '-dev')
+// Windows: thông báo hiện tên theo AppUserModelID. Phải trùng appId của electron-builder (shortcut cài đặt mang ID này),
+// không thì hiện mặc định "electron.app.DevDeck".
+if (process.platform === 'win32') app.setAppUserModelId(app.isPackaged ? 'com.hoainam.devdeck' : 'DevDeck (dev)')
 // Dữ liệu (cấu hình, audit log) nằm ở thư mục người dùng, không mất khi cập nhật
 process.env.DEVDECK_DATA = path.join(app.getPath('userData'), 'data')
 
@@ -36,10 +39,15 @@ function loadBounds() {
     })
     // Kích thước đã lưu có thể lớn hơn màn hình hiện tại (đổi màn hình / tỉ lệ): kẹp vào vùng làm việc để cửa sổ không tràn mất mép
     const a = (disp || screen.getPrimaryDisplay()).workArea
-    const width = Math.min(Math.max(Number(s.width) || 1280, 1100), a.width), height = Math.min(Math.max(Number(s.height) || 800, 700), a.height)
+    // minWidth/minHeight cũng phải kẹp: nếu vùng làm việc nhỏ hơn 1100x700 (màn hình scale cao) thì Electron ép cửa sổ to hơn màn hình
+    const minW = Math.min(1100, a.width), minH = Math.min(700, a.height)
+    const width = Math.min(Math.max(Number(s.width) || 1280, minW), a.width), height = Math.min(Math.max(Number(s.height) || 800, minH), a.height)
     const pos = disp ? { x: Math.min(Math.max(s.x, a.x), a.x + a.width - width), y: Math.min(Math.max(s.y, a.y), a.y + a.height - height) } : {}
-    return { width, height, ...pos, maximized: !!s.maximized }
-  } catch { return { width: 1280, height: 800, maximized: false } }
+    return { width, height, ...pos, minW, minH, maximized: !!s.maximized }
+  } catch {
+    const a = screen.getPrimaryDisplay().workArea
+    return { width: Math.min(1280, a.width), height: Math.min(800, a.height), minW: Math.min(1100, a.width), minH: Math.min(700, a.height), maximized: false }
+  }
 }
 function saveBounds() {
   if (!win) return
@@ -165,12 +173,22 @@ async function createWindow() {
   const b = loadBounds()
   const mac = process.platform === 'darwin'
   win = new BrowserWindow({
-    width: b.width, height: b.height, x: b.x, y: b.y, minWidth: 1100, minHeight: 700,
+    width: b.width, height: b.height, x: b.x, y: b.y, minWidth: b.minW, minHeight: b.minH,
     backgroundColor: '#151719', title: 'DevDeck',
     // Windows/Linux: không viền, giao diện tự vẽ nút; macOS: giữ 3 nút tròn hệ thống
     frame: false, ...(mac ? { frame: true, titleBarStyle: 'hidden', trafficLightPosition: { x: 14, y: 12 } } : {}),
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.cjs') },
   })
+  // Chốt lần cuối: nếu cửa sổ vẫn tràn vùng làm việc (scale DPI lệch lúc tạo) thì kéo lại vào trong
+  // Nhiều màn hình khác tỉ lệ DPI: Electron có thể đổi kích thước theo scale của màn hình chính khi tạo cửa sổ ở màn hình phụ,
+  // nên đặt lại bounds mong muốn sau khi tạo (lúc này đã biết màn hình đích) rồi mới kẹp theo vùng làm việc của màn hình đó.
+  if (!b.maximized) {
+    if (b.x !== undefined) win.setBounds({ x: b.x, y: b.y, width: b.width, height: b.height })
+    const cur = win.getBounds(), a = screen.getDisplayMatching(cur).workArea
+    const w = Math.min(b.width, a.width), h = Math.min(b.height, a.height)
+    const x = Math.min(Math.max(cur.x, a.x), a.x + a.width - w), y = Math.min(Math.max(cur.y, a.y), a.y + a.height - h)
+    win.setBounds({ x, y, width: w, height: h })
+  }
   if (b.maximized) win.maximize()
   win.on('close', saveBounds)
   // Link ngoài mở bằng trình duyệt, không điều hướng cửa sổ app
