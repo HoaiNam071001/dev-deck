@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ScriptPackages, ScriptRun, ScriptLog, ActionResult, CloneJob, DeleteRepoInfo, ChangeRequest, ChangeRequestDetail, RemoteBranchesResponse, RemoteReposResponse, RemoteLocalJobs, PipelineRun, PipelineJob, CrListResponse, CrScope, CrState, RemoteAccount, ClaudeAccount, JobsConfig, JobsResponse, ReporterStatus, ClaudeProfile, BrowseResult, DiffKind, FileDiff, StashFile, GitConfig, Overview, RepoDetail, ReposResponse, UsageRow, UsageSource, AiNotifyConfig, AiNotifyState, AiDoneEvent, AiRunning, AiFocusResult, JiraAccount, JiraIssue, JiraNew, JiraRepoLink, JiraTransition, JiraFollow, JiraWorktime, JiraNotify, JiraRelatedSuggestion } from './types'
+import type { ScriptPackages, ScriptRun, ScriptLog, ActionResult, CloneJob, DeleteRepoInfo, ChangeRequest, ChangeRequestDetail, RemoteBranchesResponse, RemoteReposResponse, RemoteLocalJobs, PipelineRun, PipelineJob, CrListResponse, CrScope, CrState, RemoteAccount, ClaudeAccount, CodexAccount, JobsConfig, JobsResponse, ReporterStatus, ClaudeProfile, BrowseResult, DiffKind, FileDiff, StashFile, GitConfig, Overview, RepoDetail, ReposResponse, UsageRow, UsageSource, AiNotifyConfig, AiNotifyState, AiDoneEvent, AiRunning, AiFocusResult, JiraAccount, JiraIssue, JiraNew, JiraRepoLink, JiraTransition, JiraFollow, JiraWorktime, JiraNotify, JiraRelatedSuggestion } from './types'
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init)
@@ -10,6 +10,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   usage: () => request<UsageRow[]>('/api/usage'),
+  codexAccount: () => request<CodexAccount>('/api/account/codex'),
   claudeAccount: (dir = '') => request<ClaudeAccount>('/api/account/claude?dir=' + encodeURIComponent(dir)),
   claudeAccounts: () => request<ClaudeProfile[]>('/api/accounts/claude'),
   claudeAccountAction: (action: 'add' | 'remove', dir: string) =>

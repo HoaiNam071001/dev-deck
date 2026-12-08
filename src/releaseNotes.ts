@@ -7,6 +7,14 @@ export interface ReleaseNote { version: string; date: string; title: string; ite
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.18.2',
+    date: '2026-12-08',
+    title: 'Hạn mức Codex theo tài khoản ChatGPT',
+    items: [
+      { tag: 'fix', text: 'Thẻ Codex hiện đúng tài khoản đang đăng nhập trong Codex CLI, kèm phần trăm đã dùng, phần trăm còn lại và giờ reset do OpenAI trả về.' },
+    ],
+  },
+  {
     version: '2.18.1',
     date: '2026-12-08',
     title: 'Sửa cửa sổ lệch khi dùng nhiều màn hình, tên thông báo Windows',

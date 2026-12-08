@@ -16,6 +16,18 @@ const left = (ms: number) => {
   return m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `${m} phút`
 }
 
+const CODEX_ERR: Record<string, string> = {
+  'cli-missing': 'Cần cài Codex CLI để xem hạn mức tài khoản.',
+  'signed-out': 'Đăng nhập ChatGPT trong Codex CLI để xem hạn mức.',
+  'chatgpt-required': 'Hạn mức này dành cho phiên Codex đăng nhập bằng ChatGPT.',
+}
+
+function codexWindowLabel(minutes: number) {
+  if (minutes % 1440 === 0) return `${minutes / 1440} ngày`
+  if (minutes % 60 === 0) return `${minutes / 60} giờ`
+  return `${minutes} phút`
+}
+
 const ERR: Record<string, string> = {
   'no-credentials': 'chưa thấy đăng nhập Claude Code',
   expired: 'phiên đăng nhập hết hạn, mở Claude Code một lần để làm mới',
@@ -193,7 +205,7 @@ function LimitCard({ c, onClick }: { c: LimCard; onClick: () => void }) {
   const tier = c.pct === null ? null : tierOf(c.pct / 100)
   const color = tier?.color ?? 'var(--fg-mute)'
   return (
-    <button type="button" className="ulim" onClick={onClick} title="Bấm để chọn tài khoản / đặt hạn mức">
+    <button type="button" className="ulim" onClick={onClick} title="Mở chi tiết hạn mức">
       <span className="ulim-top">
         <i className="pdot" style={{ background: c.color }} /><span className="truncate">{c.label}</span>
         <span className={'chip ' + (tier ? TIER_CHIP[tier.id] : 'chip-muted')} style={{ height: 18 }}>{tier ? tier.label : 'Chưa đặt mức'}</span>
@@ -207,7 +219,7 @@ function LimitCard({ c, onClick }: { c: LimCard; onClick: () => void }) {
   )
 }
 
-export function UsageWindows({ rows: allRows }: { rows: UsageRow[] }) {
+export function UsageWindows({ rows: allRows, provider, refresh }: { rows: UsageRow[]; provider: string; refresh: number }) {
   // Mặc định chỉ hiện hàng thẻ gọn; bấm một thẻ để mở phần chọn tài khoản / đặt hạn mức
   const [open, setOpen] = usePersisted<boolean>('ai.usage.manage', false, (v) => typeof v === 'boolean')
   const [acct, setAcct] = usePersisted<string>('ai.claude.account', '', (v) => typeof v === 'string')
@@ -222,6 +234,14 @@ export function UsageWindows({ rows: allRows }: { rows: UsageRow[] }) {
   const now = useMemo(() => Date.now(), [rows])
   const accLoad = useLoad(() => api.claudeAccount(account), [account], 60000, 'claudeAccount:' + account)
   const acc = accLoad.loading ? null : accLoad.data
+  const showCodex = !provider || provider === 'codex'
+  const codexLoad = useLoad(() => showCodex ? api.codexAccount() : Promise.resolve(null), [showCodex, refresh], showCodex ? 60000 : 0)
+  const codex = codexLoad.error ? null : codexLoad.data
+  const codexWindows = codex?.windows ?? []
+  const codexColor = providerOf('codex')?.color
+  const codexStatus = codexLoad.loading && !codex
+    ? 'Đang lấy hạn mức Codex…'
+    : CODEX_ERR[codex?.error ?? ''] ?? 'Chưa lấy được hạn mức Codex.'
   const wins = useMemo(() => providerWindows(rows, now), [rows, now])
   const agy = useMemo(() => antigravityWindows(rows, now, agyResets), [rows, now, agyResets])
   const rank = useMemo(() => dayRank(rows), [rows])
@@ -229,7 +249,7 @@ export function UsageWindows({ rows: allRows }: { rows: UsageRow[] }) {
   const setAgyLim = (k: 'agy.gemini.week' | 'agy.claude.five' | 'agy.claude.week', v: number | undefined) =>
     setLimits((l) => ({ ...l, [k]: v === undefined ? undefined : { limit: v } }))
   const order = PROVIDERS.map((p) => p.id)
-  const list = [...wins].sort((a, b) => order.indexOf(a.provider) - order.indexOf(b.provider))
+  const list = wins.filter((w) => w.provider !== 'codex').sort((a, b) => order.indexOf(a.provider) - order.indexOf(b.provider))
   const dayTier = rank ? tierOf(rank.rank >= 0.9 ? 0.9 : rank.rank >= 0.6 ? 0.7 : rank.rank >= 0.25 ? 0.4 : rank.today ? 0.1 : 0) : null
 
   const cards = useMemo(() => {
@@ -260,7 +280,11 @@ export function UsageWindows({ rows: allRows }: { rows: UsageRow[] }) {
   if (!open) return (
     <section className="ulims" aria-label="Hạn mức">
       {cards.map((c) => <LimitCard key={c.key} c={c} onClick={() => setOpen(true)} />)}
-      {!cards.length && <button type="button" className="ulim" onClick={() => setOpen(true)}><span className="ulim-s">Chưa có dữ liệu hạn mức · bấm để đặt</span></button>}
+      {showCodex && codexWindows.map((w) => (
+        <LimitCard key={'codex-' + w.minutes} c={{ key: 'codex-' + w.minutes, label: 'Codex · ' + codexWindowLabel(w.minutes), color: codexColor, pct: w.pct, used: 0, resetAt: w.resetsAt ? Date.parse(w.resetsAt) : undefined }} onClick={() => setOpen(true)} />
+      ))}
+      {showCodex && !codexWindows.length && <button type="button" className="ulim" onClick={() => setOpen(true)}><span className="ulim-s">{codexStatus}</span></button>}
+      {!showCodex && !cards.length && <button type="button" className="ulim" onClick={() => setOpen(true)}><span className="ulim-s">Chưa có dữ liệu hạn mức · bấm để đặt</span></button>}
     </section>
   )
 
@@ -316,7 +340,7 @@ export function UsageWindows({ rows: allRows }: { rows: UsageRow[] }) {
               <div className="usage-h"><i className="pdot" style={{ background: p?.color }} />{p?.label ?? w.provider}{real && <span className="chip chip-ok" style={{ marginLeft: 'auto' }}>Tài khoản{real.plan ? ' · ' + real.plan : ''}</span>}</div>
               {w.provider === 'claude' && <AccountPicker profiles={profiles} value={account} onChange={setAcct} reload={profilesLoad.reload} />}
               {w.provider === 'claude' && accLoad.loading && <div className="muted" style={{ fontSize: 'var(--text-sm)', display: 'flex', alignItems: 'center', gap: 8 }}><Spinner inline />Đang lấy hạn mức tài khoản…</div>}
-              {acc?.org && <div className="muted" style={{ fontSize: 'var(--text-sm)' }}>{acc.org}</div>}
+              {w.provider === 'claude' && acc?.org && <div className="muted" style={{ fontSize: 'var(--text-sm)' }}>{acc.org}</div>}
               {w.provider === 'claude' && acc?.error && <div className="muted" style={{ fontSize: 'var(--text-sm)' }}>Chưa lấy được hạn mức thật ({ERR[acc.error] ?? acc.error}); đang hiện số ước lượng từ log.</div>}
               {real?.five && <RealMeter label="Phiên 5h" w={real.five} />}
               {real?.week && <RealMeter label="Tuần (7 ngày)" w={real.week} />}
@@ -328,7 +352,18 @@ export function UsageWindows({ rows: allRows }: { rows: UsageRow[] }) {
             </div>
           )
         })}
-        {!list.length && <div className="empty">Chưa có dữ liệu</div>}
+        {showCodex && (
+          <div className="usage-card">
+            <div className="usage-h">
+              <i className="pdot" style={{ background: codexColor }} />Codex
+              {codex?.email && <span className="chip chip-ok" style={{ marginLeft: 'auto' }}>Tài khoản{codex.plan ? ' · ' + codex.plan : ''}</span>}
+            </div>
+            {codex?.email && <div className="muted" style={{ fontSize: 'var(--text-sm)' }}>{codex.email}</div>}
+            {codexWindows.map((w) => <RealMeter key={w.minutes} label={codexWindowLabel(w.minutes)} w={w} />)}
+            {!codexWindows.length && <div className="muted" style={{ fontSize: 'var(--text-sm)' }}>{codexStatus}</div>}
+          </div>
+        )}
+        {!showCodex && !list.length && <div className="empty">Chưa có dữ liệu</div>}
       </div>
       <p className="muted" style={{ margin: 0, fontSize: 'var(--text-sm)' }}>
         <b style={{ color: 'var(--accent)' }}>● Ổn</b> dưới 60% · <b style={{ color: 'var(--behind)' }}>● Cao</b> 60–85% · <b style={{ color: 'var(--danger)' }}>● Sắp hết</b> từ 85%. Antigravity không có API công khai: bấm <b>Khớp %</b> để nhập % còn lại và giờ reset từ bảng Usage của nó.

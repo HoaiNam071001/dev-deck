@@ -6,6 +6,7 @@ const aiDone = require('./usage/done')
 const aiRunning = require('./ai-running')
 const notifyConfig = require('./usage/notify-config')
 const claudeHook = require('./usage/claude-hook')
+const { codexAccount } = require('./usage/codex-account')
 const { claudeAccount } = require('./usage/account')
 const profiles = require('./usage/profiles')
 const git = require('./git')
@@ -53,6 +54,7 @@ function aiNotifyState(req) {
 async function api(req, res, url) {
   try {
     if (url.pathname === '/api/usage') return json(res, 200, usage.collect())
+    if (url.pathname === '/api/account/codex') return json(res, 200, await codexAccount())
     if (url.pathname === '/api/account/claude') return json(res, 200, await claudeAccount(url.searchParams.get('dir') || ''))
     if (url.pathname === '/api/accounts/claude') {
       if (req.method !== 'POST') return json(res, 200, profiles.list())

@@ -66,6 +66,7 @@ export function TokenPage() {
   const [view, setView] = usePersisted<'chart' | 'table'>('ai.detailView', 'chart', (v) => v === 'chart' || v === 'table')
   const [stack, setStack] = usePersisted<'type' | 'provider' | 'project' | 'line'>('ai.stack', 'type', (v) => v === 'type' || v === 'provider' || v === 'project' || v === 'line')
   const [project, setProject] = usePersisted<string>('ai.project', '', (v) => typeof v === 'string')
+  const [quotaRefresh, setQuotaRefresh] = useState(0)
   const [provider, setProvider] = usePersisted<string>('ai.provider', '', (v) => typeof v === 'string')
   const [notifyOpen, setNotifyOpen] = useState(false)
   const wantNotify = useStore((s) => s.openAiNotify)
@@ -236,7 +237,7 @@ ${s.files} file · ${s.rows} tin` : `Chưa thấy log${s.root ? ' tại ' + s.ro
             </select>
             <button className="icon-btn" aria-label="Thông báo khi AI xong" title="Thông báo khi AI chạy xong" onClick={() => setNotifyOpen(true)}><Icon name="bell" size={15} /></button>
             <button className="icon-btn" aria-label="Xuất CSV" title={tab === 'detail' ? 'Xuất CSV (bảng chi tiết)' : 'Xuất CSV (theo thời gian)'} onClick={exportCsv} disabled={!series.length}><Icon name="download" size={15} /></button>
-            <button className="icon-btn" aria-label="Tải lại" title="Tải lại" onClick={reload} disabled={loading}><Icon name="refresh" size={15} spin={loading} /></button>
+            <button className="icon-btn" aria-label="Tải lại" title="Tải lại" onClick={() => { reload(); setQuotaRefresh((n) => n + 1) }} disabled={loading}><Icon name="refresh" size={15} spin={loading} /></button>
           </div>
         </header>
 
@@ -254,7 +255,7 @@ ${s.files} file · ${s.rows} tin` : `Chưa thấy log${s.root ? ' tại ' + s.ro
 
         {tab === 'running' && <AiRunning selected={selRun} onSelect={setSelRun} pinned={pinnedRuns} />}
 
-        {(tab === 'chart' || tab === 'detail') && <UsageWindows rows={provider ? all.filter((r) => r.provider === provider) : all} />}
+        {(tab === 'chart' || tab === 'detail') && <UsageWindows provider={provider} refresh={quotaRefresh} rows={provider ? all.filter((r) => r.provider === provider) : all} />}
 
         {tab !== 'running' && loading && !data && <Spinner label="Đang đọc log token…" />}
 

@@ -50,6 +50,7 @@ export interface AiRunning { running: AiRunningItem[]; history: AiHistoryItem[];
 export interface AiDoneEvent { id: number; source: string; session: string; title?: string; project: string; projectPath: string; finishedAt: string; durationSec: number | null }
 
 export interface AccountWindow { pct: number; resetsAt: string | null }
+export interface CodexAccount { error?: string; plan?: string; email?: string; windows?: (AccountWindow & { minutes: number })[] }
 export interface ClaudeAccount { error?: string; plan?: string | null; email?: string | null; org?: string | null; five?: AccountWindow | null; week?: AccountWindow | null; fetchedAt?: string }
 
 export interface LastCommit { date: string; subject: string; author: string }

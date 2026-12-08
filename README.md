@@ -2,7 +2,7 @@
 
 DevDeck là dashboard cục bộ cho dev, gồm hai trang:
 
-- **AI**: lượng token đã dùng của Claude Code, Codex, Gemini CLI và Antigravity (theo phút / giờ / ngày, theo nhà cung cấp, model, dự án). Đọc log cục bộ, không gọi mạng.
+- **AI**: lượng token đã dùng của Claude Code, Codex, Gemini CLI và Antigravity (theo phút / giờ / ngày, theo nhà cung cấp, model, dự án). Thống kê token đọc từ log cục bộ. Thẻ hạn mức Codex lấy dữ liệu qua Codex CLI của tài khoản ChatGPT đang đăng nhập; phần trăm và thời điểm reset do OpenAI trả về.
 - **Git**: mọi repo trên máy, nhánh của từng repo, nhánh đang mở, trạng thái thay đổi, ahead/behind.
 
 Kế hoạch từng giai đoạn nằm ở [plan/README.md](plan/README.md) (sắp tới: tạo/xóa nhánh, tạo/xóa repo).
@@ -76,6 +76,7 @@ plan/     kế hoạch theo giai đoạn
 
 | Đường dẫn | Mô tả |
 |---|---|
+| `GET /api/account/codex` | Tài khoản ChatGPT trong Codex CLI và các cửa sổ hạn mức hiện tại |
 | `GET /api/usage` | Mỗi phản hồi của model: nhà cung cấp, thời điểm, dự án, model, 4 loại token |
 | `GET /api/ai/running` | AI đang chạy: tiến trình CLI (claude, codex, gemini) ghép với log → repo, nhánh, đang trả lời / rảnh, app chủ (`host`: VS Code, Cursor, terminal, chạy ngầm…); không dừng được tiến trình |
 | `POST /api/ai/focus` | `{ id }`: đưa cửa sổ chứa phiên AI lên trước (Windows, macOS; macOS cần quyền Trợ năng để chọn đúng cửa sổ); `id` phải có trong lần quét của server |
