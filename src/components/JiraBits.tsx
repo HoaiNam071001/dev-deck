@@ -5,9 +5,9 @@ const avColor = (n: string) => COLORS[[...n].reduce((a, c) => a + c.charCodeAt(0
 export const initials = (n: string) => n.trim().split(/\s+/).slice(-2).map((w) => w[0]).join('').toUpperCase()
 
 /** Avatar tròn: chữ cái đầu của 2 từ cuối, màu theo tên. */
-export function Avatar({ name, size = 22 }: { name?: string; size?: number }) {
+export function Avatar({ name, size = 22, me = false }: { name?: string; size?: number; me?: boolean }) {
   if (!name?.trim()) return <span className="jav none" style={{ width: size, height: size }} title="Chưa giao">?</span>
-  return <span className="jav" style={{ width: size, height: size, fontSize: size < 20 ? 8 : 10, background: avColor(name) }} title={name}>{initials(name)}</span>
+  return <span className={'jav' + (me ? ' me' : '')} style={{ width: size, height: size, fontSize: size < 20 ? 8 : 10, background: avColor(name) }} title={me ? name + ' (bạn)' : name}>{initials(name)}</span>
 }
 
 const TYPE_COLOR: Record<string, string> = { bug: 'var(--danger)', story: 'var(--accent)', task: 'var(--ahead)', epic: 'var(--purple)', 'sub-task': 'var(--ahead)', subtask: 'var(--ahead)' }

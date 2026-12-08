@@ -10,6 +10,7 @@ import { DetailDock, useDockMode } from '../components/DetailDock'
 import { JiraPanel } from '../components/JiraPanel'
 import { JiraFollows } from '../components/JiraFollows'
 import { JiraNotifyModal } from '../components/JiraNotifyModal'
+import { JiraPinModal } from '../components/JiraPinModal'
 import { Avatar, Priority, StatusPill, TypeBadge } from '../components/JiraBits'
 import { SideSlot } from '../components/Shell'
 import { ErrorBanner, Icon, NavLabel, Spinner } from '../components/ui'
@@ -29,6 +30,7 @@ export function JiraPage() {
   const [group, setGroup] = useState<'all' | 'todo' | 'doing' | 'done'>('all')
   const [sort, setSort] = useState<'updated' | 'pri'>('updated')
   const [bell, setBell] = useState(false)
+  const [pinFor, setPinFor] = useState<{ key: string; initial: string[]; edit: boolean } | null>(null)
   const [notifyCfg, setNotifyCfg] = useState(false)
   const wantNotify = useStore((s) => s.openJiraNotify)
   useEffect(() => { if (wantNotify) { setNotifyCfg(true); setState({ openJiraNotify: false }) } }, [wantNotify])
@@ -44,6 +46,9 @@ export function JiraPage() {
   }, [])
   const pin = async (key: string, on: boolean) => {
     try { await api.jiraPin(key, on); news.reload() } catch (x) { toast({ kind: 'err', title: 'Không ghim được', detail: (x as Error).message }) }
+  }
+  const savePin = async (key: string, related: string[]) => {
+    try { await api.jiraPin(key, true, related); news.reload() } catch (x) { toast({ kind: 'err', title: 'Không lưu được ghim', detail: (x as Error).message }); throw x }
   }
   const seen = async (key?: string) => {
     const marks = Object.fromEntries((news.data?.items ?? []).filter((x) => !key || x.issue.key === key).map((x) => [x.issue.key, x.issue.updated]))
@@ -110,14 +115,14 @@ export function JiraPage() {
     ['pinned', 'Đã ghim', all.filter((x) => x.pinned).length, <span key="i" className="text-behind">★</span>],
     ['all', 'Tất cả', all.length, <span key="i" className="text-fg-mute">☰</span>],
   ] as const
-  const row = ({ issue: i, pinned, via, events }: (typeof all)[number]) => (
+  const row = ({ issue: i, pinned, mine, related, via, events }: (typeof all)[number]) => (
     <div key={i.key} role="listitem" className={'jtk' + (events.length ? ' unread' : '') + (openKey === i.key ? ' on' : '')} tabIndex={0} onClick={() => setOpenKey(i.key)}
       onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) setOpenKey(i.key) }}>
       <span className="dot" title={events.length ? 'Có thay đổi chưa xem' : undefined} />
       <TypeBadge type={i.type} />
       <span className="key">{i.key}</span>
       <span className="sum" title={i.summary}>{i.summary}</span>
-      <Avatar name={i.assignee} />
+      <Avatar name={i.assignee} me={mine} />
       <button className={'icon-btn ' + (pinned ? 'text-behind' : '')} aria-pressed={pinned} title={(pinned ? 'Bỏ ghim' : 'Ghim để theo dõi') + ' (P)'} aria-label={(pinned ? 'Bỏ ghim ' : 'Ghim ') + i.key} onClick={(e) => { e.stopPropagation(); void pin(i.key, !pinned) }}>{pinned ? '★' : '☆'}</button>
       <div className="meta">
         <StatusPill issue={i} />
@@ -126,6 +131,17 @@ export function JiraPage() {
           : <><Priority value={i.priority} />{i.sprint && <span>{i.sprint}</span>}{via.length > 0 && <span className="via">◎ {via.join(', ')}</span>}</>}
         <span className="ml-auto flex-none">{relTime(i.updated)}</span>
       </div>
+      {pinned && (
+        <div className="rel" onClick={(e) => e.stopPropagation()}>
+          {related.length > 0 && <span className="lb">Liên quan</span>}
+          {related.map((r) => (
+            <a key={r.key} className={'jrel ' + r.category} href={r.url} target="_blank" rel="noreferrer" title={`${r.key}${r.summary ? ' · ' + r.summary : ''}${r.status ? ' · ' + r.status : ''}`}>
+              <i /><span className="k">{r.key}</span>{r.summary && <span className="s">{r.summary}</span>}
+            </a>
+          ))}
+          <button className="jrel-edit" title="Chọn ticket liên quan: ghim này để check cho ticket nào" onClick={() => setPinFor({ key: i.key, initial: related.map((r) => r.key), edit: true })}>{related.length ? '✎ Sửa' : '+ Liên quan'}</button>
+        </div>
+      )}
     </div>
   )
   const withNew = view !== 'new' && shown.some((x) => x.events.length) && shown.some((x) => !x.events.length)
@@ -207,7 +223,7 @@ export function JiraPage() {
             <div className="jr-search">
               <span className="mag"><Icon name="search" size={13} /></span>
               <input ref={search} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm mã, tiêu đề, người… hoặc dán link để ghim" aria-label="Tìm ticket"
-                onKeyDown={(e) => { if (e.key === 'Enter' && canPin && qKey) void pin(qKey, true).then(() => setQ('')) }} />
+                onKeyDown={(e) => { if (e.key === 'Enter' && canPin && qKey) { setPinFor({ key: qKey, initial: [], edit: false }); setQ('') } }} />
               <span className="kbd">/</span>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -221,6 +237,7 @@ export function JiraPage() {
           </>
         )}
       </div>
+      {pinFor && <JiraPinModal key={pinFor.key} issueKey={pinFor.key} initial={pinFor.initial} edit={pinFor.edit} onClose={() => setPinFor(null)} onSave={(r) => savePin(pinFor.key, r)} />}
       {adding && <JiraAccountModal onClose={() => setAdding(false)} onAdded={() => accounts.reload()} />}
       {askWrite && (
         <ConfirmDialog title="Cho phép ghi lên Jira?" confirmLabel="Bật ghi" danger={false} onClose={() => setAskWrite(null)} onConfirm={async () => { const ok = await setWrite(askWrite, true); if (ok) setAskWrite(null); return ok }}>
@@ -244,7 +261,7 @@ export function JiraPage() {
             {news.error && <ErrorBanner onRetry={news.reload}>{news.error}</ErrorBanner>}
             {news.data?.errors.map((e) => <div key={e.accountId} className="banner err">{e.name}: {e.error}</div>)}
             {canPin && qKey && (
-              <div className="mx-2 my-1.5 flex items-center gap-2.5 rounded-lg border border-dashed border-border-pop px-3 py-2.5 text-[12.5px]">📌 <span>Chưa theo dõi <span className="font-mono text-fg">{qKey}</span>.</span><button className="btn sm primary ml-auto" onClick={() => void pin(qKey, true).then(() => setQ(''))}>Ghim {qKey}</button></div>
+              <div className="mx-2 my-1.5 flex items-center gap-2.5 rounded-lg border border-dashed border-border-pop px-3 py-2.5 text-[12.5px]">📌 <span>Chưa theo dõi <span className="font-mono text-fg">{qKey}</span>.</span><button className="btn sm primary ml-auto" onClick={() => { setPinFor({ key: qKey, initial: [], edit: false }); setQ('') }}>Ghim {qKey}</button></div>
             )}
             {news.data && !shown.length && !canPin && !news.data.errors.length && (
               view === 'new' && !q
@@ -270,7 +287,7 @@ export function JiraPage() {
     </div>
     {openItem && (
       <DetailDock pageKey="jira" mode={dockMode} open onClose={() => setOpenKey(null)} label={'Chi tiết ' + openItem.issue.key} minW={380} maxW={720} defW={420}>
-        <JiraPanel key={openItem.issue.key} issue={openItem.issue} events={openItem.events} pinned={openItem.pinned} via={openItem.via} onPin={() => void pin(openItem.issue.key, !openItem.pinned)} onSeen={() => void seen(openItem.issue.key)} onClose={() => setOpenKey(null)} dock={{ mode: dockMode, onMode: setDockMode }} />
+        <JiraPanel key={openItem.issue.key} issue={openItem.issue} events={openItem.events} pinned={openItem.pinned} mine={openItem.mine} via={openItem.via} onPin={() => void pin(openItem.issue.key, !openItem.pinned)} onSeen={() => void seen(openItem.issue.key)} onClose={() => setOpenKey(null)} dock={{ mode: dockMode, onMode: setDockMode }} />
       </DetailDock>
     )}
     </div>

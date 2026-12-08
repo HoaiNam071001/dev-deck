@@ -30,11 +30,15 @@ function showWindow() {
 function loadBounds() {
   try {
     const s = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'))
-    const ok = screen.getAllDisplays().some((d) => {
+    const disp = screen.getAllDisplays().find((d) => {
       const a = d.workArea
       return s.x >= a.x - 20 && s.y >= a.y - 20 && s.x < a.x + a.width - 100 && s.y < a.y + a.height - 100
     })
-    return { width: s.width, height: s.height, ...(ok ? { x: s.x, y: s.y } : {}), maximized: !!s.maximized }
+    // Kích thước đã lưu có thể lớn hơn màn hình hiện tại (đổi màn hình / tỉ lệ): kẹp vào vùng làm việc để cửa sổ không tràn mất mép
+    const a = (disp || screen.getPrimaryDisplay()).workArea
+    const width = Math.min(Math.max(Number(s.width) || 1280, 1100), a.width), height = Math.min(Math.max(Number(s.height) || 800, 700), a.height)
+    const pos = disp ? { x: Math.min(Math.max(s.x, a.x), a.x + a.width - width), y: Math.min(Math.max(s.y, a.y), a.y + a.height - height) } : {}
+    return { width, height, ...pos, maximized: !!s.maximized }
   } catch { return { width: 1280, height: 800, maximized: false } }
 }
 function saveBounds() {

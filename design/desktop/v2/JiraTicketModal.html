@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevDeck · Modal ticket Jira (thiết kế v2)</title>
+<!-- File độc lập: mở thẳng bằng trình duyệt. Modal ticket mở từ chip ticket trong MR / PR, nhánh, danh sách. Dữ liệu là mẫu. -->
+<style>
+:root{
+  --bg-chrome:#0E131B;--bg:#121820;--surface:#1A2230;--surface-2:#161D29;--raised:#212B3C;--selected:#263248;--active:#2C3A54;
+  --line:#232D3D;--border:#2B3649;--border-strong:#36435A;--border-pop:#44546F;
+  --fg:#E8EEF7;--fg-soft:#C3CEDD;--fg-mute:#A3B1C6;
+  --primary:#8B93FF;--primary-hover:#A7ADFF;--on-primary:#11143A;
+  --accent:#30CF43;--ahead:#5AA9F5;--behind:#F2A65A;--danger:#F78C8C;--purple:#B18CF2;
+  --font-ui:Inter,system-ui,'Segoe UI',sans-serif;--font-mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg-chrome);color:var(--fg);font:13px/1.45 var(--font-ui);display:grid;place-items:center;padding:24px}
+.mono{font-family:var(--font-mono)}
+.note{position:fixed;top:12px;left:16px;font-size:12px;color:var(--fg-mute);max-width:360px}
+.note b{color:var(--fg)}
+
+/* Modal: rộng 820, cao tối đa 680; đầu cố định, thân cuộn, chân cố định */
+.modal{width:min(820px,100%);height:min(680px,calc(100vh - 48px));display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border-pop);border-radius:12px;box-shadow:0 24px 70px rgba(0,0,0,.55);overflow:hidden}
+.mh{flex:none;padding:12px 16px 0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.mh .k{display:flex;align-items:center;gap:8px;min-width:0}
+.mh .k .mono{font-size:12.5px;color:var(--fg-soft)}
+.mh .k .r{margin-left:auto;display:flex;gap:2px;flex:none}
+.mh h2{margin:0;font-size:16px;font-weight:600;line-height:1.35;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.facts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--fg-mute)}
+.facts .sep{opacity:.4}
+.facts .me{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--accent)}
+.tabs{display:flex;gap:2px;margin-top:6px;border-bottom:1px solid var(--line);padding:0 0}
+.tab{padding:9px 12px;color:var(--fg-mute);cursor:pointer;border:0;background:none;border-bottom:2px solid transparent;margin-bottom:-1px;font:inherit;font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+.tab:hover{color:var(--fg)}
+.tab.on{color:var(--fg);border-bottom-color:var(--primary)}
+.tab em{font-style:normal;font-size:10.5px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--behind);color:#1C1205;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.mb{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 250px}
+.main{overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.side{overflow:auto;padding:14px 14px;border-left:1px solid var(--line);background:var(--surface-2);display:flex;flex-direction:column;gap:14px}
+.mf{flex:none;padding:10px 16px;border-top:1px solid var(--line);display:flex;align-items:center;gap:12px;font-size:11.5px;color:var(--fg-mute)}
+.kbd{font:10.5px var(--font-mono);border:1px solid var(--border-strong);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--fg-soft)}
+
+.icon-btn{width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--fg-mute);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+.icon-btn:hover{background:var(--raised);color:var(--fg)}
+.icon-btn.pin-on{color:var(--behind)}
+.btn{height:28px;padding:0 11px;border:1px solid var(--border-strong);border-radius:6px;background:var(--raised);color:var(--fg);font:inherit;font-weight:500;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--border-pop);background:var(--selected)}
+.btn.sm{height:24px;padding:0 8px;font-size:12px}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:600}
+.in{height:30px;border:1px solid var(--border-strong);border-radius:6px;background:var(--bg-chrome);color:var(--fg);padding:0 10px;font:inherit;font-size:12.5px;min-width:0;outline:none}
+textarea.in{height:auto;padding:8px 10px;resize:vertical}
+
+.typ{width:18px;height:18px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#0E131B;flex:none}
+.typ.Bug{background:var(--danger)}.typ.Story{background:var(--accent)}.typ.Task{background:var(--ahead)}
+.st{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:11px;font-size:11.5px;font-weight:500;white-space:nowrap}
+.st.todo{background:rgba(163,177,198,.14);color:var(--fg-soft)}.st.prog{background:rgba(90,169,245,.15);color:var(--ahead)}.st.done{background:rgba(48,207,67,.14);color:var(--accent)}
+.av{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#0E131B;flex:none}
+
+.box{border:1px solid var(--border);border-radius:8px;background:var(--bg-chrome);padding:12px;display:flex;flex-direction:column;gap:8px}
+.box h5{margin:0;font-size:12px;font-weight:600;color:var(--fg-soft);display:flex;align-items:center;gap:6px}
+.box h5 .n{color:var(--fg-mute);font-weight:500}
+.desc{white-space:pre-wrap;color:var(--fg-soft);font-size:12.5px;line-height:1.6}
+.link{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font-size:12.5px;min-width:0}
+.link:hover{border-color:var(--border-pop)}
+.link .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.link .go{margin-left:auto;color:var(--fg-mute);flex:none}
+.rel{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;height:22px;padding:0 9px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--fg-soft);font-size:11.5px;text-decoration:none}
+.chip:hover{border-color:var(--primary);color:var(--fg)}
+.chip i{width:6px;height:6px;border-radius:50%;background:var(--fg-mute);flex:none}.chip.prog i{background:var(--ahead)}.chip.done i{background:var(--accent)}
+.chip .s{color:var(--fg-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+dl.kv{margin:0;display:grid;grid-template-columns:78px 1fr;gap:10px 8px;font-size:12.5px;align-items:center}
+dl.kv dt{color:var(--fg-mute)}dl.kv dd{margin:0;display:flex;align-items:center;gap:6px;min-width:0}
+.side h6{margin:0;font-size:10.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--fg-mute)}
+.ev{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.ev:last-child{border:0}.ev .ic{width:20px;text-align:center;flex:none}
+.newtag{margin-left:8px;font-size:9.5px;font-weight:700;letter-spacing:.05em;color:#1C1205;background:var(--behind);border-radius:3px;padding:1px 4px}
+.frow{display:flex;gap:8px;align-items:center}
+.pane{display:none;flex-direction:column;gap:12px}.pane.on{display:flex}
+</style>
+</head>
+<body>
+<div class="note"><b>Modal ticket Jira</b> — mở từ chip ticket (MR / PR, nhánh) khi không ở trang Jira. Cùng 4 tab với khung chi tiết; thêm cột thông tin bên phải. Tiêu đề dài chỉ hiện tối đa 2 dòng, không đẩy rộng modal. Bấm các tab để xem.</div>
+
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="t">
+  <div class="mh">
+    <div class="k">
+      <span class="typ Task">T</span><span class="mono">PG-5571</span>
+      <div class="r">
+        <button class="icon-btn pin-on" title="Bỏ ghim (P)">★</button>
+        <button class="icon-btn" title="Chép mã">⧉</button>
+        <button class="icon-btn" title="Mở trong Jira">↗</button>
+        <button class="icon-btn" aria-label="Đóng" title="Đóng (Esc)">✕</button>
+      </div>
+    </div>
+    <h2 id="t" title="[GoERP][REWORK][FE]: Đổi tên 'Phiếu đầu ca' và 'Điểm danh đầu ca' thành 'Thời điểm chuẩn bị'; chữ 'điểm danh' trong nhãn giờ thành 'chuẩn bị'">[GoERP][REWORK][FE]: Đổi tên 'Phiếu đầu ca' và 'Điểm danh đầu ca' thành 'Thời điểm chuẩn bị'; chữ 'điểm danh' trong nhãn giờ thành 'chuẩn bị'</h2>
+    <div class="facts">
+      <span class="st prog">IN PROGRESS</span>
+      <span class="av me" style="background:#5AA9F5" title="Hoài Nam (bạn)">HN</span><span>Hoài Nam</span>
+      <span class="sep">·</span><span style="color:var(--behind)">＝ Medium</span>
+      <span class="sep">·</span><span>GoERP Sprint 27</span>
+    </div>
+    <div class="tabs" role="tablist" id="tabs">
+      <button class="tab on" role="tab" data-p="info">Chi tiết</button>
+      <button class="tab" role="tab" data-p="changes">Thay đổi <em>2</em></button>
+      <button class="tab" role="tab" data-p="work">Làm tiếp</button>
+      <button class="tab" role="tab" data-p="update">Cập nhật</button>
+    </div>
+  </div>
+
+  <div class="mb">
+    <div class="main">
+      <!-- Chi tiết -->
+      <div class="pane on" id="p-info">
+        <div class="box"><h5>Mô tả</h5><div class="desc">Đổi tên hiển thị trên GoERP (Portal web):
+• "Phiếu đầu ca" → "Thời điểm chuẩn bị".
+• "Điểm danh đầu ca" → "Thời điểm chuẩn bị".
+• Nhãn giờ: chữ "điểm danh" → chữ "chuẩn bị" (chi tiết mục 3).
+
+Phạm vi: chỉ đổi nhãn hiển thị, không đổi chức năng, đường dẫn màn hình, dữ liệu và nghiệp vụ.</div></div>
+        <div class="box"><h5>Đã nối với ticket <span class="n">· 2</span></h5>
+          <div class="link"><span>⑂</span><span class="mono t">rework/PG-5571</span><span style="color:var(--fg-mute)">goerp-web-3</span><span class="go">Mở ›</span></div>
+          <div class="link"><span>⇄</span><span class="t"><span class="mono">!361</span> Draft: PG-5571 đổi tên Phiếu đầu ca</span><span class="go">Đang mở ›</span></div>
+        </div>
+      </div>
+
+      <!-- Thay đổi -->
+      <div class="pane" id="p-changes">
+        <div class="box" style="flex-direction:row;align-items:center"><span style="width:8px;height:8px;border-radius:50%;background:var(--fg)"></span><span>2 thay đổi chưa xem</span><button class="btn sm" style="margin-left:auto">✓ Đánh dấu đã xem <span class="kbd">E</span></button></div>
+        <div>
+          <div class="ev"><span class="ic">⇄</span><div>TO DO → IN PROGRESS<span class="newtag">MỚI</span></div></div>
+          <div class="ev"><span class="ic">💬</span><div>Minh: “Bạn xem lại mục 3 giúp mình nhé”<span class="newtag">MỚI</span></div></div>
+        </div>
+      </div>
+
+      <!-- Làm tiếp -->
+      <div class="pane" id="p-work">
+        <div class="box"><h5>Đã nối với ticket</h5>
+          <div class="link"><span>⑂</span><span class="mono t">rework/PG-5571</span><span style="color:var(--fg-mute)">goerp-web-3</span><span class="go">Mở ›</span></div>
+          <div class="link"><span>⇄</span><span class="t"><span class="mono">!361</span> Draft: PG-5571 đổi tên Phiếu đầu ca</span><span class="go">Đang mở ›</span></div>
+        </div>
+        <div class="box"><h5>Tạo nhánh từ ticket</h5>
+          <div class="frow"><span style="width:50px;color:var(--fg-mute)">Repo</span><select class="in" style="flex:1"><option>goerp-web (cùng project)</option></select></div>
+          <div class="frow"><span style="width:50px;color:var(--fg-mute)">Tên</span><input class="in mono" style="flex:1" value="feature/PG-5571-doi-ten-phieu-dau-ca"></div>
+          <button class="btn primary" style="align-self:flex-start">⑂ Tạo nhánh và mở</button>
+        </div>
+      </div>
+
+      <!-- Cập nhật -->
+      <div class="pane" id="p-update">
+        <div class="box"><h5>Trạng thái</h5><div class="frow"><select class="in" style="flex:1"><option>Chuyển trạng thái…</option><option>Review → In Review</option><option>Done → Done</option></select><button class="btn sm">Chuyển</button></div></div>
+        <div class="box"><h5>Comment</h5><textarea class="in" rows="3" placeholder="Viết comment…"></textarea><button class="btn sm" style="align-self:flex-end">Gửi comment</button></div>
+        <div class="box"><h5>Ghi giờ</h5><div class="frow"><input class="in mono" style="width:100px" placeholder="1h30m"><button class="btn sm" title="Ước lượng từ commit của bạn trên nhánh ticket">Gợi ý 3h20m</button><button class="btn sm" style="margin-left:auto">Ghi giờ</button></div></div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div><h6 style="margin-bottom:10px">Thông tin</h6>
+        <dl class="kv">
+          <dt>Trạng thái</dt><dd><span class="st prog">IN PROGRESS</span></dd>
+          <dt>Người nhận</dt><dd><span class="av me" style="background:#5AA9F5">HN</span>Hoài Nam</dd>
+          <dt>Ưu tiên</dt><dd style="color:var(--behind)">＝ Medium</dd>
+          <dt>Loại</dt><dd><span class="typ Task">T</span>Task</dd>
+          <dt>Sprint</dt><dd>GoERP Sprint 27</dd>
+          <dt>Theo dõi vì</dt><dd><span style="color:var(--behind)">★ Đã ghim</span></dd>
+        </dl>
+      </div>
+      <div><h6 style="margin-bottom:8px">Ticket liên quan <button class="btn sm" style="float:right;height:20px;padding:0 6px">✎ Sửa</button></h6>
+        <div class="rel">
+          <a class="chip prog" href="#"><i></i><span class="mono">PG-5442</span><span class="s">Quyền theo thao tác</span></a>
+          <a class="chip done" href="#"><i></i><span class="mono">PG-5020</span><span class="s">Tiếp nhận Portal</span></a>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="mf"><span>Cập nhật 5 phút trước</span><span style="margin-left:auto"><span class="kbd">P</span> ghim</span><span><span class="kbd">E</span> đã xem</span><span><span class="kbd">Esc</span> đóng</span></div>
+</div>
+
+<script>
+document.getElementById('tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('.tab'); if (!b) return
+  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t === b))
+  document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === 'p-' + b.dataset.p))
+})
+</script>
+</body>
+</html>

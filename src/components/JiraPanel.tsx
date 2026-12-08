@@ -4,43 +4,57 @@ import { branchName, DEFAULT_BRANCH_TEMPLATE } from '../lib/jiraBranch'
 import { usePersisted } from '../lib/persist'
 import { suggestTransition } from '../lib/jiraSuggest'
 import { fmtDuration, parseDuration } from '../lib/jiraTime'
-import { JIRA_TONE } from '../lib/useJiraIssues'
 import { navigate } from '../lib/router'
 import { openRemoteCr } from '../lib/remoteWatch'
 import { setState, toast } from '../lib/store'
 import type { JiraEvent, JiraIssue } from '../types'
 import { DockButtons, type DockMode } from './DetailDock'
 import { Modal } from './Modal'
-import { Chip, Icon } from './ui'
+import { Icon } from './ui'
 import { relTime } from '../lib/format'
 import { Avatar, Priority, StatusPill, TypeBadge } from './JiraBits'
 
 const safeUrl = (u: string) => /^https?:\/\//i.test(u) ? u : undefined
 
-export function JiraPanel({ issue, onClose, dock, events, onSeen, pinned, via, onPin }: {
+export function JiraPanel({ issue, onClose, dock, events, onSeen, pinned, via, onPin, mine }: {
   issue: JiraIssue; onClose: () => void
   /** Có = hiện trong khung `DetailDock` (không bọc Modal), chia tab */
   dock?: { mode: DockMode; onMode: (m: DockMode) => void }
   /** Thay đổi chưa xem của ticket (chỉ dùng ở khung dock) */
   events?: JiraEvent[]; onSeen?: () => void
   pinned?: boolean; via?: string[]; onPin?: () => void
+  /** Ticket giao cho tôi: avatar nổi */
+  mine?: boolean
 }) {
   const [tab, setTab] = useState<'changes' | 'info' | 'continue' | 'update'>(events?.length ? 'changes' : 'info')
-  const row = (k: string, v: string) => v ? <div className="flex gap-2 text-[12.5px]"><span className="w-20 flex-none text-fg-mute">{k}</span><span className="min-w-0">{v}</span></div> : null
-  const info = (
+  const icon = { status: '⇄', comment: '💬', assignee: '👤', priority: '!', sprint: '⏱' }
+  const panes = (
     <>
-      <div><Chip tone={JIRA_TONE[issue.category]}>{issue.status}</Chip></div>
-      {row('Người nhận', issue.assignee || 'Chưa giao')}
-      {row('Ưu tiên', issue.priority)}
-      {row('Loại', issue.type)}
-      {row('Sprint', issue.sprint)}
-      {issue.description && <pre className="max-h-[40vh] overflow-auto whitespace-pre-wrap border-t border-border pt-2 font-sans text-[12.5px] text-fg-soft">{issue.description}</pre>}
-      {safeUrl(issue.url) && <a href={safeUrl(issue.url)} target="_blank" rel="noreferrer noopener" className="text-[12.5px] text-primary">Mở trong Jira ↗</a>}
+        {tab === 'changes' && (events?.length
+          ? <>
+              <div className="jr-seenbar"><span className="size-2 rounded-full bg-fg" /><span>{events.length} thay đổi chưa xem</span>{onSeen && <button className="btn sm" onClick={onSeen}>✓ Đánh dấu đã xem <span className="kbd">E</span></button>}</div>
+              <div>{events.map((e, n) => <div key={n} className="jr-ev"><span className="ic">{icon[e.kind]}</span><div>{e.text}<span className="newtag">MỚI</span></div></div>)}</div>
+            </>
+          : <div className="jr-empty !py-8"><b>Không có thay đổi chưa xem</b>DevDeck ghi lại thay đổi từ lúc ticket được theo dõi.</div>)}
+        {tab === 'info' && (
+          <>
+            <dl className="jr-kv">
+              <dt>Trạng thái</dt><dd><StatusPill issue={issue} /></dd>
+              <dt>Người nhận</dt><dd><Avatar name={issue.assignee} />{issue.assignee || 'Chưa giao'}</dd>
+              <dt>Ưu tiên</dt><dd>{issue.priority ? <Priority value={issue.priority} /> : '—'}</dd>
+              <dt>Loại</dt><dd><TypeBadge type={issue.type} />{issue.type}</dd>
+              <dt>Sprint</dt><dd>{issue.sprint || '—'}</dd>
+              {!!via?.length && <><dt>Theo dõi vì</dt><dd><span className="text-purple">◎ {via.join(', ')}</span></dd></>}
+            </dl>
+            <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3"><h5 className="m-0 text-[12px] font-semibold text-fg-soft">Mô tả</h5><div className="whitespace-pre-wrap text-[12.5px] leading-relaxed text-fg-soft">{issue.description || 'Không có mô tả.'}</div></div>
+          </>
+        )}
+        {tab === 'continue' && <JiraContinue issue={issue} onDone={onClose} />}
+        {tab === 'update' && <JiraWrite issue={issue} />}
     </>
   )
   if (dock) {
     const tabs = [['changes', 'Thay đổi'], ['info', 'Chi tiết'], ['continue', 'Làm tiếp'], ['update', 'Cập nhật']] as const
-    const icon = { status: '⇄', comment: '💬', assignee: '👤', priority: '!', sprint: '⏱' }
     return (
       <>
         <div className="jr-dh">
@@ -68,38 +82,54 @@ export function JiraPanel({ issue, onClose, dock, events, onSeen, pinned, via, o
           ))}
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-4 pt-3.5 pb-[18px]">
-          {tab === 'changes' && (events?.length
-            ? <>
-                <div className="jr-seenbar"><span className="size-2 rounded-full bg-fg" /><span>{events.length} thay đổi chưa xem</span>{onSeen && <button className="btn sm" onClick={onSeen}>✓ Đánh dấu đã xem <span className="kbd">E</span></button>}</div>
-                <div>{events.map((e, n) => <div key={n} className="jr-ev"><span className="ic">{icon[e.kind]}</span><div>{e.text}<span className="newtag">MỚI</span></div></div>)}</div>
-              </>
-            : <div className="jr-empty !py-8"><b>Không có thay đổi chưa xem</b>DevDeck ghi lại thay đổi từ lúc ticket được theo dõi.</div>)}
-          {tab === 'info' && (
-            <>
-              <dl className="jr-kv">
-                <dt>Trạng thái</dt><dd><StatusPill issue={issue} /></dd>
-                <dt>Người nhận</dt><dd><Avatar name={issue.assignee} />{issue.assignee || 'Chưa giao'}</dd>
-                <dt>Ưu tiên</dt><dd>{issue.priority ? <Priority value={issue.priority} /> : '—'}</dd>
-                <dt>Loại</dt><dd><TypeBadge type={issue.type} />{issue.type}</dd>
-                <dt>Sprint</dt><dd>{issue.sprint || '—'}</dd>
-                {!!via?.length && <><dt>Theo dõi vì</dt><dd><span className="text-purple">◎ {via.join(', ')}</span></dd></>}
-              </dl>
-              <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3"><h5 className="m-0 text-[12px] font-semibold text-fg-soft">Mô tả</h5><div className="whitespace-pre-wrap text-[12.5px] leading-relaxed text-fg-soft">{issue.description || 'Không có mô tả.'}</div></div>
-            </>
-          )}
-          {tab === 'continue' && <JiraContinue issue={issue} onDone={onClose} />}
-          {tab === 'update' && <JiraWrite issue={issue} />}
+          {panes}
         </div>
         <div className="jr-foot"><span>Cập nhật {relTime(issue.updated)}</span><span className="ml-auto"><span className="kbd">P</span> ghim</span><span><span className="kbd">E</span> đã xem</span></div>
       </>
     )
   }
+  const mtabs = (events ? [['changes', 'Thay đổi'], ['info', 'Chi tiết'], ['continue', 'Làm tiếp'], ['update', 'Cập nhật']] : [['info', 'Chi tiết'], ['continue', 'Làm tiếp'], ['update', 'Cập nhật']]) as readonly (readonly [typeof tab, string])[]
   return (
-    <Modal onClose={onClose} titleId="jira-title" header={<h2 id="jira-title" className="flex min-w-0 items-center gap-2"><span className="mono flex-none">{issue.key}</span><span className="truncate">{issue.summary}</span></h2>}>
-      <div className="flex flex-col gap-2 p-4">
-        {info}
-        <JiraContinue issue={issue} onDone={onClose} />
-        <JiraWrite issue={issue} />
+    <Modal size="lg" onClose={onClose} titleId="jira-title" header={
+      <span className="flex min-w-0 items-center gap-2">
+        <TypeBadge type={issue.type} /><span className="mono flex-none text-[12.5px] text-fg-soft" id="jira-title">{issue.key}</span>
+        <span className="ml-auto flex flex-none items-center gap-0.5">
+          {onPin && <button className={'icon-btn sm ' + (pinned ? 'text-behind' : '')} aria-pressed={pinned} title={pinned ? 'Bỏ ghim' : 'Ghim'} aria-label={pinned ? 'Bỏ ghim' : 'Ghim'} onClick={onPin}>{pinned ? '★' : '☆'}</button>}
+          <button className="icon-btn sm" title="Chép mã" aria-label="Chép mã ticket" onClick={() => { void navigator.clipboard?.writeText(issue.key); toast({ kind: 'ok', title: 'Đã chép ' + issue.key }) }}><Icon name="copy" size={13} /></button>
+          {safeUrl(issue.url) && <a className="icon-btn sm" href={safeUrl(issue.url)} target="_blank" rel="noreferrer noopener" title="Mở trong Jira" aria-label="Mở trong Jira">↗</a>}
+        </span>
+      </span>
+    }>
+      <div className="flex h-full min-h-0 flex-col">
+        <div className="flex-none px-4 pt-3">
+          <h2 className="jr-mtitle" title={issue.summary}>{issue.summary}</h2>
+          <div className="jr-facts mt-2">
+            <StatusPill issue={issue} /><Avatar name={issue.assignee} me={mine} /><span>{issue.assignee || 'Chưa giao'}</span>
+            {issue.priority && <><span className="opacity-40">·</span><Priority value={issue.priority} /></>}
+            {issue.sprint && <><span className="opacity-40">·</span><span>{issue.sprint}</span></>}
+          </div>
+          <div role="tablist" className="jr-tabs !px-0">
+            {mtabs.map(([id, label]) => (
+              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={'jr-tab' + (tab === id ? ' on' : '')}>
+                {label}{id === 'changes' && !!events?.length && <em>{events.length}</em>}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_240px]">
+          <div className="flex min-h-0 min-w-0 flex-col gap-3 overflow-auto px-4 py-3.5">{panes}</div>
+          <aside className="flex min-h-0 flex-col gap-3 overflow-auto border-l border-border bg-surface-2 px-3.5 py-3.5">
+            <h6 className="m-0 text-[10.5px] font-semibold uppercase tracking-wider text-fg-mute">Thông tin</h6>
+            <dl className="jr-kv !grid-cols-[78px_1fr]">
+              <dt>Trạng thái</dt><dd><StatusPill issue={issue} /></dd>
+              <dt>Người nhận</dt><dd><Avatar name={issue.assignee} me={mine} />{issue.assignee || 'Chưa giao'}</dd>
+              <dt>Ưu tiên</dt><dd>{issue.priority ? <Priority value={issue.priority} /> : '—'}</dd>
+              <dt>Loại</dt><dd><TypeBadge type={issue.type} />{issue.type}</dd>
+              <dt>Sprint</dt><dd>{issue.sprint || '—'}</dd>
+            </dl>
+          </aside>
+        </div>
+        <div className="jr-foot"><span>Cập nhật {relTime(issue.updated)}</span></div>
       </div>
     </Modal>
   )

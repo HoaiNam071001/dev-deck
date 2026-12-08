@@ -21,6 +21,10 @@ export function BellButton() {
 }
 
 const hhmm = (at: number) => new Date(at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+const TAB_UI: Record<NoticeTab, { icon: string; color: string }> = {
+  ai: { icon: 'ai', color: '#a78bfa' }, jira: { icon: 'ticket', color: '#60a5fa' }, remotes: { icon: 'merge', color: '#f59e0b' },
+  jobs: { icon: 'terminal', color: '#34d399' }, git: { icon: 'git', color: '#f472b6' }
+}
 const GROUPS: DayGroup[] = ['Hôm nay', 'Hôm qua', 'Trước đó']
 
 function CenterModal() {
@@ -31,11 +35,13 @@ function CenterModal() {
   const now = Date.now()
   const close = () => setCenterOpen(false)
   return (
-    <Modal onClose={close} size="sm" tall header={<span>Thông báo{sum.count > 0 && <span className="text-fg-mute"> · {sum.count} chưa đọc</span>}</span>}>
+    <Modal onClose={close} size="lg" header={<span>Thông báo{sum.count > 0 && <span className="text-fg-mute"> · {sum.count} chưa đọc</span>}</span>}>
       <div className="flex h-full flex-col">
       <div className="flex flex-none flex-wrap gap-1 border-b border-border px-3 py-2">
-        <button className={'btn sm' + (tab === 'all' ? ' primary' : ' ghost')} onClick={() => setTab('all')}>Tất cả{sum.count > 0 ? ` ${sum.count}` : ''}</button>
-        {TABS.map((t) => <button key={t.id} className={'btn sm' + (tab === t.id ? ' primary' : ' ghost')} onClick={() => setTab(t.id)}>{t.label}{sum.byTab[t.id].count > 0 ? ` ${sum.byTab[t.id].count}` : ''}</button>)}
+        <button className={'btn sm nc-tab' + (tab === 'all' ? ' primary' : ' ghost')} onClick={() => setTab('all')}>Tất cả{sum.count > 0 && <span className="nc-cnt">{sum.count}</span>}</button>
+        {TABS.map((t) => <button key={t.id} className={'btn sm nc-tab' + (tab === t.id ? ' primary' : ' ghost')} style={{ ['--c' as string]: TAB_UI[t.id].color }} onClick={() => setTab(t.id)}>
+          <Icon name={TAB_UI[t.id].icon} size={13} />{t.label}{sum.byTab[t.id].count > 0 && <span className={'nc-cnt' + (sum.byTab[t.id].hasErr ? ' err' : '')}>{sum.byTab[t.id].count}</span>}
+        </button>)}
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {!shown.length && <span className="px-3 py-6 text-center text-[12.5px] text-fg-mute">Chưa có thông báo nào.</span>}
@@ -47,9 +53,15 @@ function CenterModal() {
               <div className="nc-group">{g}</div>
               {rows.map((n) => (
                 <button key={n.id} className={`nc-row lv-${n.level}` + (n.read ? '' : ' unread')} onClick={() => { markRead(n.id); if (n.target) { close(); openTarget(n.target) } }}>
-                  <span className="nc-meta">{tabLabel(n.tab)} · {hhmm(n.at)}</span>
-                  <span className={n.read ? 'text-fg-soft' : 'font-medium'}>{n.title}</span>
-                  {n.detail && <span className="nc-meta whitespace-pre-wrap break-words">{n.detail.split('\n').slice(0, 3).join('\n')}</span>}
+                  <span className="nc-ico" style={{ ['--c' as string]: TAB_UI[n.tab].color }}><Icon name={TAB_UI[n.tab].icon} size={16} /></span>
+                  <span className="nc-main">
+                    <span className="nc-top">
+                      <span className="nc-tag" style={{ ['--c' as string]: TAB_UI[n.tab].color }}>{tabLabel(n.tab)}</span>
+                      <span className="nc-meta">{hhmm(n.at)}</span>
+                    </span>
+                    <span className={n.read ? 'text-fg-soft' : 'font-medium'}>{n.title}</span>
+                    {n.detail && <span className="nc-meta whitespace-pre-wrap break-words">{n.detail.split('\n').slice(0, 3).join('\n')}</span>}
+                  </span>
                 </button>
               ))}
             </div>

@@ -86,13 +86,22 @@ async function whatsNew() {
     } catch (e) { errors.push({ accountId: f.account, name: 'Theo dõi “' + f.label + '”', error: e.message }) }
   }
   const capped = items.slice(0, 150)
+  // 13g: tóm tắt ticket liên quan của các ghim (ticket đã có trong danh sách thì dùng luôn, còn lại hỏi một lượt)
+  const rel = watch.relatedMap()
+  const relKeys = [...new Set(pins.flatMap((k) => rel[k] || []))]
+  const known = new Map(capped.map((i) => [i.key, i]))
+  const fetched = new Map((await byKeys(relKeys.filter((k) => !known.has(k)).slice(0, 50))).map((i) => [i.key, i]))
+  const relInfo = (parent, k) => {
+    const i = known.get(k) || fetched.get(k)
+    return { key: k, summary: i?.summary || '', status: i?.status || '', category: i?.category || 'todo', url: parent.url.replace(/[^/]+$/, k) }
+  }
   const ev = new Map(watch.compare(capped).map((e) => [e.key, e.events]))
   // Sự kiện hiện ra nếu qua luật của ít nhất một nguồn: của tôi / đã ghim (13f) hoặc nhóm theo dõi (tick loại).
   const visible = (i) => (ev.get(i.key) || []).filter((e) => (mineKeys.has(i.key) && watch.passes(e, cfg.mine)) || (pins.includes(i.key) && watch.passes(e, cfg.pinned)) || (scope.get(i.key)?.has(e.kind) ?? false))
   // Thay đổi bị lọc hết: tiến mốc đã xem để khi bật lại không báo dồn thay đổi cũ.
   watch.markSeen(capped.filter((i) => (ev.get(i.key) || []).length && !visible(i).length))
   return {
-    items: capped.map((i) => ({ issue: i, pinned: pins.includes(i.key), via: via.get(i.key) || [], events: visible(i) })),
+    items: capped.map((i) => ({ issue: i, pinned: pins.includes(i.key), mine: mineKeys.has(i.key), related: (pins.includes(i.key) ? rel[i.key] || [] : []).map((k) => relInfo(i, k)), via: via.get(i.key) || [], events: visible(i) })),
     follows: follows.map((f) => ({ id: f.id, label: f.label, jql: f.jql, account: f.account, events: f.events || watch.KINDS })),
     errors,
   }
@@ -194,8 +203,16 @@ async function act(input) {
   return { ok: true }
 }
 
-const pin = ({ key, on }) => ({ pinned: watch.pin(String(key || ''), on === true) })
+const pin = ({ key, on, related }) => ({ pinned: watch.pin(String(key || ''), on === true, related) })
+
+/** Gợi ý ticket liên quan cho một mã (issue link, parent / epic, sub-task trên Jira). Hỏi một lần lúc ghim. */
+async function related({ key }) {
+  const k = String(key || '').toUpperCase()
+  if (!KEY_OK.test(k)) throw new Error('Mã ticket không hợp lệ')
+  const [i] = await byKeys([k])
+  return { suggestions: i ? i.links || [] : [] }
+}
 
 const notify = (input) => ({ notify: input === undefined ? watch.notifyConfig() : watch.setNotify(input) })
 
-module.exports = { notify, worktime, users, follow, transitionsOf, act, setWrite, links, whatsNew, seen, pin, accounts, addAccount, removeAccount, testAccount, issues }
+module.exports = { related, notify, worktime, users, follow, transitionsOf, act, setWrite, links, whatsNew, seen, pin, accounts, addAccount, removeAccount, testAccount, issues }

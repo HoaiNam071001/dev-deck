@@ -7,11 +7,18 @@ export interface ReleaseNote { version: string; date: string; title: string; ite
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
-    version: '2.16.1',
-    date: '2026-12-06',
-    title: 'Báo bản mới trên macOS',
+    version: '2.17.0',
+    date: '2026-12-08',
+    title: 'Ghim Jira kèm ticket liên quan, lọc thay đổi do bạn làm',
     items: [
+      { tag: 'new', text: 'Jira › Đã ghim: khi ghim ticket, chọn thêm các ticket liên quan (lấy từ liên kết, epic / parent, sub-task trên Jira, hoặc nhập mã / dán link) để biết ghim này dùng để check cho ticket nào. Hiện thành chip dưới ghim, bấm để mở, sửa lại được bất cứ lúc nào.' },
+      { tag: 'new', text: 'Jira › Chọn loại thông báo: thêm ô "Bỏ thay đổi do tôi làm" cho Việc của tôi và Đã ghim, để không bị báo những thay đổi chính bạn vừa thực hiện.' },
+      { tag: 'new', text: 'Jira: avatar của ticket giao cho bạn có viền sáng nổi bật trong danh sách.' },
+      { tag: 'improve', text: 'Hộp thông báo to hơn; mỗi nguồn (AI, Jira, Remotes, Job, Git) có icon và màu riêng, nút tab hiện số chưa đọc (đỏ khi có lỗi).' },
       { tag: 'improve', text: 'macOS: app tự kiểm tra bản mới trên GitHub và báo "Có bản X" ở thanh trạng thái, kèm lệnh cập nhật để chép (`git pull && npm run install:mac` trong thư mục mã nguồn). Lệnh này build lại và thay app trong Applications.' },
+      { tag: 'improve', text: 'Modal ticket Jira (mở từ chip ticket trong MR / PR) làm lại: tiêu đề tối đa 2 dòng, chia tab Chi tiết / Làm tiếp / Cập nhật, cột thông tin bên phải.' },
+      { tag: 'fix', text: 'Hộp thoại có tiêu đề dài (vd modal ticket Jira) không còn bị tràn ngang, mất một phần nội dung.' },
+      { tag: 'fix', text: 'Cửa sổ app không còn mở lớn hơn màn hình làm mất một phần giao diện (khi đổi màn hình hoặc tỉ lệ hiển thị).' },
     ],
   },
   {

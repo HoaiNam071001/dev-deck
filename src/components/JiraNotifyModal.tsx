@@ -27,6 +27,7 @@ function Rule({ label, hint, rule, onChange }: { label: string; hint: string; ru
           {KINDS.map((k) => <label key={k.id} className="flex items-center gap-1.5"><input type="checkbox" disabled={!rule.on} checked={rule.kinds.includes(k.id)} onChange={() => toggle(k.id)} />{k.label}</label>)}
         </div>
         <label className="flex items-center gap-1.5"><input type="checkbox" disabled={!rule.on || !rule.kinds.includes('comment')} checked={rule.onlyMention} onChange={() => onChange({ ...rule, onlyMention: !rule.onlyMention })} />Comment chỉ khi nhắc tôi (@)</label>
+        <label className="flex items-center gap-1.5"><input type="checkbox" disabled={!rule.on} checked={rule.skipMine} onChange={() => onChange({ ...rule, skipMine: !rule.skipMine })} />Bỏ thay đổi do tôi làm</label>
         <label className="flex items-center gap-2">Trạng thái chỉ khi sang
           <input className="input flex-1" disabled={!rule.on || !rule.kinds.includes('status')} placeholder="để trống = mọi trạng thái; vd Done, In Review" value={text} maxLength={400}
             onChange={(e) => { setText(e.target.value); onChange({ ...rule, toStatuses: e.target.value.split(',').map((t) => t.trim()).filter(Boolean) }) }} />

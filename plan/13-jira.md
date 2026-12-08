@@ -75,6 +75,24 @@ Việc cần làm:
 
 Rủi ro: mention ADF khác DC; "bật lại không báo dồn" cần mốc seen vẫn tiến khi lọc.
 
+### 13g — Ghim có ticket liên quan + lọc thay đổi do tôi làm *(người dùng yêu cầu 2026-12-08)*
+
+Mục tiêu: (1) biết ghim này ghim để check cho ticket nào; (2) không bị báo những thay đổi chính mình làm.
+
+Đã chốt:
+- **Ticket liên quan của ghim**: lúc thêm ghim (dán link / mã) hiện danh sách ticket liên quan lấy từ Jira (issue link, parent / epic, sub-task) để tick chọn; **lấy một lần lúc thêm**, lưu cục bộ, không gọi lại mỗi lần tải. Có thể **sửa sau** (thêm / bỏ, nhập thêm mã tay). Hiện thành chip dưới ghim, bấm mở ticket đó. Không ghi gì lên Jira.
+- **Lọc người làm**: mỗi nguồn (Việc của tôi, Đã ghim) có công tắc "Bỏ thay đổi do tôi làm". Đọc changelog Jira để biết ai đổi status / người nhận / ưu tiên / sprint (comment của mình đã bị bỏ sẵn). Phần chọn loại thay đổi (trạng thái, comment…) đã có ở 13f, giữ nguyên.
+
+Việc cần làm:
+- [x] Server: `pinned` giữ dạng mảng mã, thêm `related: { KEY: [mã] }` trong `data/jira-watch.json` (dữ liệu cũ đọc bình thường); `pin` nhận `related`; endpoint lấy gợi ý ticket liên quan cho một mã; sửa danh sách bằng cùng `POST /api/jira/pin` (`GET /api/jira/related` trả gợi ý); validate mã (`KEY`), tối đa ~10 mã mỗi ghim; audit
+- [x] Server: đọc changelog (Cloud `expand=changelog`, DC tương đương) gắn `byMe` cho sự kiện; `notify.<nguồn>.skipMine` (mặc định tắt) trong `normRule` / `passes`; mốc `seen` vẫn tiến khi bị lọc
+- [x] Types + api.ts cho hai thay đổi trên
+- [x] Giao diện: bước chọn ticket liên quan khi ghim; chip liên quan + sửa trên dòng ghim (trang "Đã ghim"); công tắc "Bỏ thay đổi do tôi làm" trong `JiraNotifyModal`
+- [x] Test: dữ liệu ghim cũ vẫn đọc được; lọc `byMe`; mốc seen; chip mở đúng ticket
+- [ ] Kiểm bằng mắt trên Jira Cloud và Data Center thật
+
+Rủi ro: changelog làm response nặng hơn (chỉ lấy cho ticket đang theo dõi); DC và Cloud khác định dạng changelog / issue link; xác định "tôi" theo accountId / username như phần mention ở 13f.
+
 ## Tiêu chí xong
 
 - Nhánh `feature/ABC-123-...` hiện chip ABC-123 đúng trạng thái trên Jira.

@@ -17,7 +17,7 @@ assert.ok(mentionsMe({ kind: 'server', user: 'Hoài Nam' }, 'cc @Hoài Nam')) //
 {
   process.env.DEVDECK_DATA = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'jw-'))
   const w = require('./watch')
-  const rule = (o) => ({ on: true, kinds: w.KINDS, onlyMention: false, toStatuses: [], ...o })
+  const rule = (o) => ({ on: true, kinds: w.KINDS, onlyMention: false, skipMine: false, toStatuses: [], ...o })
   assert.ok(w.passes({ kind: 'comment' }, rule()))
   assert.ok(!w.passes({ kind: 'comment' }, rule({ on: false })))
   assert.ok(!w.passes({ kind: 'sprint' }, rule({ kinds: ['status'] })))
@@ -25,6 +25,24 @@ assert.ok(mentionsMe({ kind: 'server', user: 'Hoài Nam' }, 'cc @Hoài Nam')) //
   assert.ok(w.passes({ kind: 'status', to: 'done' }, rule({ toStatuses: ['Done'] })) && !w.passes({ kind: 'status', to: 'In Progress' }, rule({ toStatuses: ['Done'] })))
   assert.ok(w.passes({ kind: 'priority' }, rule({ toStatuses: ['Done'] }))) // luật trạng thái chỉ áp cho sự kiện trạng thái
   assert.deepStrictEqual(w.notifyConfig().mine, rule()) // mặc định: báo hết
+  // 13g: bỏ thay đổi do tôi làm (byMe lấy từ changelog); comment không bị ảnh hưởng
+  assert.ok(!w.passes({ kind: 'status', byMe: true }, rule({ skipMine: true })) && w.passes({ kind: 'status', byMe: false }, rule({ skipMine: true })) && w.passes({ kind: 'status', byMe: true }, rule()))
+  const d0 = w.diff({ status: 'To Do', assignee: 'A', priority: '', sprint: '', lastComment: '' }, { status: 'Done', assignee: 'B', priority: '', sprint: '', comments: [], lastByMe: { status: true } })
+  assert.deepStrictEqual(d0.map((e) => [e.kind, e.byMe]), [['status', true], ['assignee', false]])
+  // 13g: ticket liên quan của ghim: lưu theo ghim, bỏ trùng / chính nó, tối đa 10, bỏ ghim thì xóa
+  w.pin('ZZ-1', true, ['zz-2', 'ZZ-2', 'ZZ-1', 'YY-9'])
+  assert.deepStrictEqual(w.relatedMap()['ZZ-1'], ['ZZ-2', 'YY-9'])
+  w.pin('ZZ-1', true) // không truyền related = giữ nguyên
+  assert.deepStrictEqual(w.relatedMap()['ZZ-1'], ['ZZ-2', 'YY-9'])
+  assert.throws(() => w.pin('ZZ-1', true, ['x']), /không hợp lệ/)
+  assert.throws(() => w.pin('ZZ-1', true, Array.from({ length: 11 }, (_, i) => 'A-' + (i + 1))), /Tối đa/)
+  w.pin('ZZ-1', true, []); assert.strictEqual(w.relatedMap()['ZZ-1'], undefined)
+  w.pin('ZZ-1', true, ['ZZ-2']); w.pin('ZZ-1', false); assert.deepStrictEqual(w.relatedMap(), {}); assert.ok(!w.pinned().includes('ZZ-1'))
+  const cl = require('./client')
+  const nrm = cl.normalize({ baseUrl: 'https://j', user: 'Tôi', userId: 'u1' }, { key: 'A-1', fields: { parent: { key: 'A-0', fields: { summary: 'Epic' } }, issuelinks: [{ type: { outward: 'blocks' }, outwardIssue: { key: 'A-2', fields: { summary: 's' } } }], subtasks: [{ key: 'A-3', fields: {} }] },
+    changelog: { histories: [{ created: '2026-01-01T00:00:00Z', author: { displayName: 'B' }, items: [{ field: 'status' }] }, { created: '2026-01-02T00:00:00Z', author: { displayName: 'Tôi', accountId: 'u1' }, items: [{ field: 'status' }, { field: 'Sprint' }] }, { created: '2026-01-03T00:00:00Z', author: { displayName: 'B' }, items: [{ field: 'assignee' }] }] } })
+  assert.deepStrictEqual(nrm.links.map((l) => [l.key, l.rel]), [['A-0', 'Cha'], ['A-2', 'blocks'], ['A-3', 'Sub-task']])
+  assert.deepStrictEqual(nrm.lastByMe, { status: true, sprint: true, assignee: false })
   assert.strictEqual(w.setNotify({ mine: { on: false, kinds: ['status', 'bad'], toStatuses: ['Done', 'Done'] } }).mine.kinds.length, 1)
   assert.deepStrictEqual(w.notifyConfig().mine.toStatuses, ['Done']); assert.strictEqual(w.notifyConfig().mine.on, false)
   assert.throws(() => w.setNotify({ mine: { toStatuses: ['x'.repeat(51)] } }))

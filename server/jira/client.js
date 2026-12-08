@@ -2,7 +2,7 @@
 // Chỉ gọi tới đúng baseUrl của account. Ghi (transition / comment / worklog) chỉ được gọi từ index.js sau khi kiểm account đã bật ghi.
 const { request } = require('../remotes/http')
 
-const FIELDS = 'summary,status,assignee,priority,issuetype,customfield_10020,description,updated,comment'
+const FIELDS = 'summary,status,assignee,priority,issuetype,customfield_10020,description,updated,comment,issuelinks,parent,subtasks'
 const KEY_RE = /\b[A-Z][A-Z0-9]+-\d+\b/g
 
 const api = (acc) => acc.baseUrl + (acc.kind === 'cloud' ? '/rest/api/3' : '/rest/api/2')
@@ -44,6 +44,31 @@ function mentionsMe(acc, body) {
   return !id && !!acc.user && text.includes('@' + acc.user)
 }
 
+/** Ticket liên kết với issue: issue link (blocks, relates…), parent / epic, sub-task. Dùng gợi ý "ticket liên quan" khi ghim. */
+function relatedOf(f) {
+  const out = []
+  const add = (i, rel) => { if (i?.key && !out.some((x) => x.key === i.key)) out.push({ key: i.key, summary: i.fields?.summary || '', rel }) }
+  add(f.parent, 'Cha')
+  for (const l of f.issuelinks || []) { add(l.outwardIssue, l.type?.outward || l.type?.name || 'Liên kết'); add(l.inwardIssue, l.type?.inward || l.type?.name || 'Liên kết') }
+  for (const s of f.subtasks || []) add(s, 'Sub-task')
+  return out.slice(0, 20)
+}
+
+/** Với mỗi trường theo dõi: lần đổi gần nhất do tôi làm không (đọc changelog). Không có changelog thì rỗng. */
+const CHANGE_FIELDS = { status: 'status', assignee: 'assignee', priority: 'priority', sprint: 'sprint' }
+function lastByMe(acc, i) {
+  const latest = {}
+  for (const h of i.changelog?.histories || []) {
+    const t = Date.parse(h.created) || 0
+    for (const it of h.items || []) {
+      const k = CHANGE_FIELDS[String(it.field || '').toLowerCase()]
+      if (k && (!latest[k] || t >= latest[k].t)) latest[k] = { t, by: h.author?.displayName || '', id: h.author?.accountId || h.author?.name || h.author?.key || '' }
+    }
+  }
+  const mine = (a) => !!a && ((!!acc.userId && a.id === acc.userId) || (!!acc.user && a.by === acc.user))
+  return Object.fromEntries(Object.entries(latest).map(([k, v]) => [k, mine(v)]))
+}
+
 const CATEGORY = { new: 'todo', indeterminate: 'doing', done: 'done' }
 /** Chuẩn hóa một issue (cả hai bản API) về dạng chung cho giao diện. */
 function normalize(acc, i) {
@@ -63,6 +88,8 @@ function normalize(acc, i) {
     description: desc.slice(0, 4000),
     url: `${acc.baseUrl}/browse/${i.key}`,
     updated: f.updated || '',
+    links: relatedOf(f),
+    lastByMe: lastByMe(acc, i),
     comments: (f.comment?.comments || []).slice(-20).map((c) => ({ id: String(c.id), author: c.author?.displayName || '', mine: !!acc.user && c.author?.displayName === acc.user, mentionsMe: mentionsMe(acc, c.body), body: adfText(c.body).trim().slice(0, 200) })),
   }
 }
@@ -76,7 +103,7 @@ async function projectKeys(acc) {
   return (Array.isArray(p) ? p : []).map((x) => x.key).filter(Boolean)
 }
 async function search(acc, jql, max = 50) {
-  const q = new URLSearchParams({ jql, fields: FIELDS, maxResults: String(max) })
+  const q = new URLSearchParams({ jql, fields: FIELDS, maxResults: String(max), expand: 'changelog' })
   // Jira Cloud đã gỡ /search (HTTP 410), thay bằng /search/jql; Server / DC vẫn dùng /search
   const r = await get(acc, (acc.kind === 'cloud' ? '/search/jql?' : '/search?') + q)
   return (r?.issues || []).map((i) => normalize(acc, i))

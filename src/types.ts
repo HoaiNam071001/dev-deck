@@ -315,9 +315,12 @@ export interface JiraIssue {
   assignee: string; priority: string; type: string; sprint: string; description: string; url: string; accountId: string; updated: string
 }
 export interface JiraEvent { kind: 'status' | 'assignee' | 'priority' | 'sprint' | 'comment'; text: string }
-export interface JiraNewItem { issue: JiraIssue; pinned: boolean; via: string[]; events: JiraEvent[] }
+/** Ticket liên quan của một ghim (13g) */
+export interface JiraRelated { key: string; summary: string; status: string; category: 'todo' | 'doing' | 'done'; url: string }
+export interface JiraRelatedSuggestion { key: string; summary: string; rel: string }
+export interface JiraNewItem { issue: JiraIssue; pinned: boolean; /** Ticket giao cho tôi */ mine: boolean; related: JiraRelated[]; via: string[]; events: JiraEvent[] }
 export interface JiraFollow { id: string; label: string; jql: string; account: string; events: JiraEvent['kind'][] }
-export interface JiraNotifyRule { on: boolean; kinds: string[]; onlyMention: boolean; toStatuses: string[] }
+export interface JiraNotifyRule { on: boolean; kinds: string[]; onlyMention: boolean; skipMine: boolean; toStatuses: string[] }
 export interface JiraNotify { mine: JiraNotifyRule; pinned: JiraNotifyRule }
 export interface JiraNew { items: JiraNewItem[]; follows: JiraFollow[]; errors: { accountId: string; name: string; error: string }[] }
 export interface JiraRepoLink { path: string; name: string; branches: string[]; suggested: boolean }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ScriptPackages, ScriptRun, ScriptLog, ActionResult, CloneJob, DeleteRepoInfo, ChangeRequest, ChangeRequestDetail, RemoteBranchesResponse, RemoteReposResponse, RemoteLocalJobs, PipelineRun, PipelineJob, CrListResponse, CrScope, CrState, RemoteAccount, ClaudeAccount, JobsConfig, JobsResponse, ReporterStatus, ClaudeProfile, BrowseResult, DiffKind, FileDiff, StashFile, GitConfig, Overview, RepoDetail, ReposResponse, UsageRow, UsageSource, AiNotifyConfig, AiNotifyState, AiDoneEvent, AiRunning, AiFocusResult, JiraAccount, JiraIssue, JiraNew, JiraRepoLink, JiraTransition, JiraFollow, JiraWorktime, JiraNotify } from './types'
+import type { ScriptPackages, ScriptRun, ScriptLog, ActionResult, CloneJob, DeleteRepoInfo, ChangeRequest, ChangeRequestDetail, RemoteBranchesResponse, RemoteReposResponse, RemoteLocalJobs, PipelineRun, PipelineJob, CrListResponse, CrScope, CrState, RemoteAccount, ClaudeAccount, JobsConfig, JobsResponse, ReporterStatus, ClaudeProfile, BrowseResult, DiffKind, FileDiff, StashFile, GitConfig, Overview, RepoDetail, ReposResponse, UsageRow, UsageSource, AiNotifyConfig, AiNotifyState, AiDoneEvent, AiRunning, AiFocusResult, JiraAccount, JiraIssue, JiraNew, JiraRepoLink, JiraTransition, JiraFollow, JiraWorktime, JiraNotify, JiraRelatedSuggestion } from './types'
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init)
@@ -107,8 +107,9 @@ export const api = {
   jiraSetNotify: (n: JiraNotify) =>
     request<{ notify: JiraNotify }>('/api/jira/notify', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(n) }),
   jiraNew: () => request<JiraNew>('/api/jira/new'),
-  jiraPin: (key: string, on: boolean) =>
-    request<{ pinned: string[] }>('/api/jira/pin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key, on }) }),
+  jiraPin: (key: string, on: boolean, related?: string[]) =>
+    request<{ pinned: string[] }>('/api/jira/pin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key, on, related }) }),
+  jiraRelated: (key: string) => request<{ suggestions: JiraRelatedSuggestion[] }>('/api/jira/related?key=' + encodeURIComponent(key)),
   jiraSeen: (marks: Record<string, string>) =>
     request<{ ok: true }>('/api/jira/seen', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ marks }) }),
   changeRequest: (key: string) => request<ChangeRequestDetail>('/api/remotes/cr?key=' + encodeURIComponent(key)),
