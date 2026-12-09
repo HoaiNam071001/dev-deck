@@ -7,6 +7,15 @@ export interface ReleaseNote { version: string; date: string; title: string; ite
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.19.0',
+    date: '2026-12-09',
+    title: 'Ticket liên quan gọn hơn: mã, trạng thái, người nhận',
+    items: [
+      { tag: 'improve', text: 'Mục "Liên quan" ở tab Đã ghim hiện mã ticket kèm badge trạng thái và avatar người nhận, không còn tiêu đề bị cắt dở.' },
+      { tag: 'new', text: 'Rê chuột vào ticket liên quan để xem tên đầy đủ, trạng thái và người nhận trong một khung màu theo trạng thái.' },
+    ],
+  },
+  {
     version: '2.18.2',
     date: '2026-12-08',
     title: 'Hạn mức Codex theo tài khoản ChatGPT',
