@@ -93,7 +93,7 @@ async function whatsNew() {
   const fetched = new Map((await byKeys(relKeys.filter((k) => !known.has(k)).slice(0, 50))).map((i) => [i.key, i]))
   const relInfo = (parent, k) => {
     const i = known.get(k) || fetched.get(k)
-    return { key: k, summary: i?.summary || '', status: i?.status || '', category: i?.category || 'todo', url: parent.url.replace(/[^/]+$/, k) }
+    return { key: k, summary: i?.summary || '', status: i?.status || '', assignee: i?.assignee || '', category: i?.category || 'todo', url: parent.url.replace(/[^/]+$/, k) }
   }
   const ev = new Map(watch.compare(capped).map((e) => [e.key, e.events]))
   // Sự kiện hiện ra nếu qua luật của ít nhất một nguồn: của tôi / đã ghim (13f) hoặc nhóm theo dõi (tick loại).

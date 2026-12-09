@@ -135,8 +135,15 @@ export function JiraPage() {
         <div className="rel" onClick={(e) => e.stopPropagation()}>
           {related.length > 0 && <span className="lb">Liên quan</span>}
           {related.map((r) => (
-            <a key={r.key} className={'jrel ' + r.category} href={r.url} target="_blank" rel="noreferrer" title={`${r.key}${r.summary ? ' · ' + r.summary : ''}${r.status ? ' · ' + r.status : ''}`}>
-              <i /><span className="k">{r.key}</span>{r.summary && <span className="s">{r.summary}</span>}
+            <a key={r.key} className={'jrel ' + r.category} href={r.url} target="_blank" rel="noreferrer" aria-label={`${r.key}${r.summary ? ' · ' + r.summary : ''}${r.status ? ' · ' + r.status : ''}`}>
+              <span className="k">{r.key}</span>
+              {r.status && <span className={'jst ' + r.category}>{r.status}</span>}
+              <Avatar name={r.assignee} size={16} />
+              <span className="tip">
+                <span className="th"><b>{r.key}</b>{r.status && <span className={'jst ' + r.category}>{r.status}</span>}</span>
+                {r.summary && <span className="tt">{r.summary}</span>}
+                <span className="tf"><Avatar name={r.assignee} size={18} /><span>{r.assignee || 'Chưa giao'}</span></span>
+              </span>
             </a>
           ))}
           <button className="jrel-edit" title="Chọn ticket liên quan: ghim này để check cho ticket nào" onClick={() => setPinFor({ key: i.key, initial: related.map((r) => r.key), edit: true })}>{related.length ? '✎ Sửa' : '+ Liên quan'}</button>
