@@ -7,6 +7,14 @@ export interface ReleaseNote { version: string; date: string; title: string; ite
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.19.1',
+    date: '2026-12-26',
+    title: 'Logo mới',
+    items: [
+      { tag: 'improve', text: 'Logo mới hình tròn: cột biểu đồ to và rõ hơn, dễ nhận ra trên thanh taskbar và ở cỡ nhỏ.' },
+    ],
+  },
+  {
     version: '2.19.0',
     date: '2026-12-09',
     title: 'Ticket liên quan gọn hơn: mã, trạng thái, người nhận',
