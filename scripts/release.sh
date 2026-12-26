@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phát hành: tăng số phiên bản, đẩy main + tag vX.Y.Z; tag kích hoạt workflow "Release Windows".
+# Phát hành: tăng số phiên bản, đẩy main + tag vX.Y.Z; tag kích hoạt workflow "Release" (Windows + macOS).
 # Dùng: scripts/release.sh [x|y|z|1.3.0]   (bỏ trống = z: 1.2.2 → 1.2.3)
 set -euo pipefail
 cd "$(dirname "$0")/.."

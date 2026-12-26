@@ -4,7 +4,7 @@ export const MOD = isMac ? '⌘' : 'Ctrl+'
 
 /** Cầu nối với vỏ desktop (giai đoạn 6b). Chạy trong trình duyệt thì không có. */
 export interface UpdateStatus {
-  /** manual: macOS có bản mới nhưng phải tự build lại (app không ký nên không tự cài được) */
+  /** manual: macOS có bản mới nhưng app không ghi được vào nơi đang cài, phải tự tải và thay */
   state: 'idle' | 'checking' | 'none' | 'downloading' | 'ready' | 'manual' | 'error' | 'unsupported'
   version?: string
   percent?: number

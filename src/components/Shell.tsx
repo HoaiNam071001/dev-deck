@@ -50,7 +50,7 @@ function UpdateButton() {
     idle: 'Kiểm tra cập nhật', checking: 'Đang kiểm tra…', none: 'Đã là bản mới nhất',
     downloading: `Đang tải ${s.version ?? ''} ${s.percent ?? 0}%`, ready: `Cài ${s.version ?? 'bản mới'} và khởi động lại`,
     manual: `Có bản ${s.version ?? 'mới'} · cách cập nhật`,
-    error: 'Không kiểm tra được · thử lại'
+    error: 'Không cập nhật được · thử lại'
   }[s.state]
   const title = s.state === 'error' ? s.message : undefined
   const onClick = async () => {

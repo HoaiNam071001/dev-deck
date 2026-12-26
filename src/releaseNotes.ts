@@ -7,6 +7,15 @@ export interface ReleaseNote { version: string; date: string; title: string; ite
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.20.0',
+    date: '2026-12-26',
+    title: 'macOS tự cập nhật',
+    items: [
+      { tag: 'new', text: 'macOS: app tự tải bản mới, bấm "Cập nhật ngay" là cài xong và mở lại, không cần mã nguồn hay gõ lệnh.' },
+      { tag: 'new', text: 'macOS: mỗi bản phát hành có sẵn file tải về cho máy Apple Silicon và Intel.' },
+    ],
+  },
+  {
     version: '2.19.1',
     date: '2026-12-26',
     title: 'Logo mới',

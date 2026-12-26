@@ -45,6 +45,7 @@ Ghi chú: dùng Tailwind v4 (`@tailwindcss/vite`), token của design ánh xạ 
 Ghi chú 6b:
 - Chọn Electron: chạy thẳng server Node sẵn có trong cùng tiến trình, không cần sidecar; đổi lại bản cài nặng hơn Tauri.
 - IPC (`electron/preload.cjs`): VS Code/Terminal/Explorer chỉ nhận đường dẫn có trong danh sách repo đã quét (`knownRepo`), dùng `execFile`/`spawn` không qua shell; trên Windows từ chối tên thư mục chứa ký tự `& | < > ^ % "` vì `code` là `.cmd`.
+- [x] macOS tự cập nhật (2026-12-26): CI đính zip arm64 / x64 vào Release, app tự tải, so sha256, thay `.app` và mở lại (`electron/mac-update.cjs`). Đã chạy trọn vòng trên máy Apple Silicon với Release giả lập; chưa thử với Release thật và máy Intel. Không ký ad-hoc lại gói app: chữ ký đổi theo từng bản sẽ làm macOS hỏi lại quyền Keychain / Trợ năng sau mỗi lần cập nhật.
 - Chưa làm: thông báo khi có repo mới lệch remote (hiện chỉ báo Push/Pull lỗi), macOS `.dmg` (chưa thử), token phiên giữa app và server, đóng cửa sổ vẫn thoát app (chưa thu về khay).
 - Chưa chạy thử Electron thật, cần `npm run desktop` kiểm tra bằng mắt.
 - Tương phản: `--fg-mute` #A3B1C6 (4.5–6.7:1 trên các nền khối), `--danger` #F78C8C; nút `.btn.danger` dùng chữ tối #1A0808 (7:1).

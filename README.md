@@ -24,11 +24,13 @@ npm run release   # tăng số phiên bản (x|y|z|X.Y.Z), đẩy main + tag vX.
 npm run install:mac  # macOS: build từ mã nguồn rồi thay /Applications/DevDeck.app (thoát app cũ, mở lại)
 ```
 
-Tag `v*.*.*` kích hoạt workflow *Release Windows* (`.github/workflows/release-windows.yml`): build trên GitHub, đính bộ cài vào Release.
+Tag `v*.*.*` kích hoạt workflow *Release* (`.github/workflows/release.yml`): build Windows rồi macOS trên GitHub, đính vào Release.
 App hỏi Release mới nhất sau 5 giây khi mở, tải xong thì hỏi khởi động lại để cài. Chỉ `git push` thì app không biết, phải có tag mới.
 Dữ liệu (`config.json`, `audit.log`) nằm ở `%APPDATA%/devdeck/data`. Bản build chưa ký số nên Windows SmartScreen sẽ cảnh báo.
 
-macOS: Release chỉ có bản Windows và app Mac không ký, nên không tự cài bản mới. App Mac hỏi GitHub Release (5 giây sau khi mở, rồi mỗi 6 giờ); có bản mới thì báo và thanh trạng thái hiện "Có bản X" kèm lệnh `git pull && npm run install:mac` để chạy trong thư mục mã nguồn.
+macOS: cùng tag đó build thêm `DevDeck-<ver>-mac-arm64.zip` (Apple Silicon) và `-mac-x64.zip` (Intel). App không ký Developer ID nên không dùng được bộ cập nhật chuẩn (Squirrel); `electron/mac-update.cjs` tự làm: hỏi Release (5 giây sau khi mở, rồi mỗi 6 giờ), tải zip, so sha256 do GitHub công bố, hỏi khởi động lại, rồi thay `.app` tại chỗ và mở lại. Không cần mã nguồn. Nhật ký thay app: `~/Library/Application Support/devdeck/update.log`.
+
+Cài lần đầu trên Mac: tải zip từ Release, giải nén, kéo DevDeck vào Applications. File tải bằng trình duyệt bị macOS chặn vì app chưa ký ("bị hỏng" / "không thể mở"), chạy một lần: `xattr -dr com.apple.quarantine /Applications/DevDeck.app`. Các lần cập nhật sau app tự tải nên không gặp lại.
 
 ### Chạy nền không cần Electron
 
@@ -53,7 +55,7 @@ Kiểm thử:
 
 ```bash
 npm test              # vitest: hàm thuần ở src/ (relTime, rootOf, nameFromUrl, CSV, gom biểu đồ…)
-npm run test:server   # node: parseStatus, kiểm tra tên, thao tác nhánh / repo trên repo tạm, parser log AI
+npm run test:server   # node: parseStatus, kiểm tra tên, thao tác nhánh / repo trên repo tạm, parser log AI, tự cập nhật macOS
 npm run typecheck
 ```
 
